@@ -85,14 +85,41 @@ page 50726 "Update and Delete Log List"
                     Hyperlink(WebhookSubscriberUrlTxt);
                 end;
             }
+            action(ShowRecord)
+            {
+                Caption = 'Show record';
+                ToolTip = 'Open the table with this log entry''s record selected (table = Table No., record = Record SystemId).';
+                ApplicationArea = All;
+                Image = ViewDetails;
+
+                trigger OnAction()
+                begin
+                    ShowLoggedRecord();
+                end;
+            }
         }
         area(Promoted)
         {
             actionref(WebhookSubscriber_Promoted; WebhookSubscriber)
             {
             }
+            actionref(ShowRecord_Promoted; ShowRecord)
+            {
+            }
         }
     }
+
+    local procedure ShowLoggedRecord()
+    var
+        RecRef: RecordRef;
+        Rec2: Variant;
+    begin
+        // Page 0 = the table's default list page; SystemId filter -> that record, or blank list if deleted.
+        RecRef.Open(Rec."Table No.");
+        RecRef.Field(RecRef.SystemIdNo()).SetRange(Rec."Record SystemId");
+        Rec2 := RecRef;
+        Page.Run(0, Rec2);
+    end;
 
     var
         WebhookSubscriberUrlTxt: Label 'https://businesscentral.dynamics.com/a60762e1-df10-4e4b-8f44-174c51589110/NL_Test?table=2000000095', Locked = true;
