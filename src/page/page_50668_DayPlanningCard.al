@@ -209,6 +209,12 @@ page 50668 "Day Planning Card Opt"
                     ApplicationArea = All;
                     StyleExpr = OwnerStyle;
                 }
+                field(Posted; Rec.Posted)
+                {
+                    ApplicationArea = All;
+                    Editable = false;
+                    StyleExpr = OwnerStyle;
+                }
             }
 
             Group(WorkOrder)

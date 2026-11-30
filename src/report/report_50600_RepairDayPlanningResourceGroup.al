@@ -1,6 +1,6 @@
 report 50600 "RepairData"
 {
-    Permissions = tabledata "Default Dimension" = rd,
+    Permissions = tabledata "Default Dimension" = rmd,
                   tabledata "Day Planning" = rimd,
                   tabledata "Res. Capacity Entry" = rimd,
                   tabledata Vendor = r,
@@ -20,6 +20,43 @@ report 50600 "RepairData"
     }
 
     trigger OnPreReport()
+    begin
+        ClearDefaultDimensionValuePosting();
+    end;
+
+    /// <summary>
+    /// All companies: Default Dimension of Job (167), Job Task (1001) and Resource (156) with Value Posting
+    /// <> blank -> set to blank (0). Modify(false) so no Default Dimension triggers/checks run.
+    /// </summary>
+    local procedure ClearDefaultDimensionValuePosting()
+    var
+        Company: Record Company;
+        DefaultDimension: Record "Default Dimension";
+        Fixed: Integer;
+        TotalFixed: Integer;
+        CompanyCount: Integer;
+    begin
+        if Company.FindSet() then
+            repeat
+                CompanyCount += 1;
+                Clear(DefaultDimension);
+                DefaultDimension.ChangeCompany(Company.Name);
+                DefaultDimension.SetFilter("Table ID", '%1|%2|%3', Database::Job, Database::"Job Task", Database::Resource);
+                DefaultDimension.SetFilter("Value Posting", '<>%1', DefaultDimension."Value Posting"::" ");
+                Fixed := 0;
+                if DefaultDimension.FindSet(true) then
+                    repeat
+                        DefaultDimension."Value Posting" := DefaultDimension."Value Posting"::" ";
+                        DefaultDimension.Modify(false);
+                        Fixed += 1;
+                    until DefaultDimension.Next() = 0;
+                TotalFixed += Fixed;
+            until Company.Next() = 0;
+        Message('%1 Default Dimension(s) (Job, Job Task, Resource) set to Value Posting blank across %2 company(ies).', TotalFixed, CompanyCount);
+    end;
+
+    // Previous one-off repair, kept for reference (not called).
+    local procedure DeleteAccountTypeDefaultDimensions()
     var
         Company: Record Company;
         DefaultDimension: Record "Default Dimension";
