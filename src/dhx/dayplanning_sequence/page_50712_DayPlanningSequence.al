@@ -319,19 +319,10 @@ page 50712 "Day Planning Sequence"
                     RefreshTimeline();
                 end;
 
-                trigger OnBarOpenResource(eventId: Text)
+                trigger OnEventContextMenu(eventId: Text; action: Text)
                 begin
-                    DayPlanningSequenceMgt.OpenResourceByEventId(eventId);
-                end;
-
-                trigger OnBarOpenCapacity(eventId: Text)
-                begin
-                    DayPlanningSequenceMgt.OpenCapacityByEventId(eventId);
-                end;
-
-                trigger OnBarOpenResourceScheduler(eventId: Text)
-                begin
-                    DayPlanningSequenceMgt.OpenResourceSchedulerByEventId(eventId);
+                    DayPlanningSequenceMgt.HandleBarContextMenu(eventId, action);
+                    RefreshTimeline();
                 end;
 
                 trigger OnOpenProject(jobNo: Text)

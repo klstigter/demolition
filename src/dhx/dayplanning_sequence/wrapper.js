@@ -634,9 +634,9 @@ function attachScaleInteraction() {
 
     // Right-click: row label -> Open Project / Open Project Task; bar -> Apply Template / Open Resource / Open Capacity.
     root.addEventListener("contextmenu", function (e) {
-        if (!dps_showContext) return; // standalone page 50712 only: the FastTab part 50711 has no handlers for these actions
         var label = e.target.closest(".dps-row-label");
         if (label) {
+            if (!dps_showContext) return; // Project/Task menu: standalone page 50712 only (card is already on that task)
             var section = dps_sectionsByKey[label.getAttribute("data-section-key")];
             if (!section || !section.jobNo) return;
             e.preventDefault();
@@ -652,10 +652,26 @@ function attachScaleInteraction() {
         if (id == null || !scheduler.getEvent(id)) return;
         e.preventDefault();
         hideTooltip();
+        // Same items/order as the Task Scheduler (Visual) bar menu (projectschedule/wrapper.js), minus "Sequences" (already here).
+        var act = function (a) { return function () { dpsInvoke("OnEventContextMenu", [String(id), a]); }; };
+        var sep = { sep: true };
         showRowContextMenu(e.clientX, e.clientY, [
-            { text: "Resource", fn: function () { dpsInvoke("OnBarOpenResource", [String(id)]); } },
-            { text: "Capacity", fn: function () { dpsInvoke("OnBarOpenCapacity", [String(id)]); } },
-            { text: "Resource Scheduler", fn: function () { dpsInvoke("OnBarOpenResourceScheduler", [String(id)]); } }
+            { icon: '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/View.png") + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', text: "View", fn: act("OpenDayPlanningCard") },
+            { icon: "&#128197;", text: "Day Plannings", fn: act("OpenDayPlanning") },
+            { icon: "&#128202;", text: "Capacity", fn: act("OpenCapacity") },
+            sep,
+            { icon: "&#128196;", text: "Job Task Card", fn: act("OpenTask") },
+            { icon: "&#128100;", text: "Job Task Resources", fn: act("ShowJobResources") },
+            { icon: "&#128248;", text: "Job Task Scheduler", fn: act("OpenDayPlanningVisual") },
+            sep,
+            { icon: "&#128101;", text: "Resource Scheduler", fn: act("OpenResSchedulerTimeline") },
+            sep,
+            { icon: "&#128101;", text: "Resource Scheduler (assigned)", fn: act("OpenResourceSchedulerAssigned") },
+            { icon: "&#128101;", text: "Resource Scheduler (Requested)", fn: act("OpenResourceSchedulerRequested") },
+            { icon: "&#128100;", text: "Resource Card (assigned)", fn: act("OpenAssignedResourceCard") },
+            { icon: "&#128100;", text: "Resource Card (Requested)", fn: act("OpenRequestedResourceCard") },
+            sep,
+            { icon: "&#10005;", text: "Cancel", fn: function () {} }
         ]);
     });
 }
@@ -681,8 +697,10 @@ function showRowContextMenu(x, y, items) {
     m.className = "dps-context-menu";
     items.forEach(function (it) {
         var d = document.createElement("div");
+        if (it.sep) { d.style.cssText = "height:1px;margin:3px 0;background:#ddd;"; m.appendChild(d); return; }
         d.className = "dps-context-item";
-        d.textContent = it.text;
+        if (it.icon) d.innerHTML = '<span style="display:inline-block;width:22px;text-align:center;margin-right:4px;">' + it.icon + '</span>' + escapeHtml(it.text);
+        else d.textContent = it.text;
         d.addEventListener("click", function () { hideRowContextMenu(); it.fn(); });
         m.appendChild(d);
     });

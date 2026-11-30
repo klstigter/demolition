@@ -667,70 +667,47 @@ codeunit 50695 "Day Planning Sequence Mgt."
         DayPlanningCard.RunModal();
     end;
 
-    /// <summary>Bar right-click "Open Resource": Assigned Resource, else Requested Resource.</summary>
-    procedure OpenResourceByEventId(EventId: Text)
+    /// <summary>
+    /// Bar right-click: same actions as the Task Scheduler (Visual) bar menu. DHX Data Handler expects the
+    /// 4-part id Job|Task|PlanDate|LineNo, so the sequence add-in's Job|Task|LineNo id is converted first.
+    /// </summary>
+    procedure HandleBarContextMenu(EventId: Text; Action: Text)
     var
         DayPlanning: Record "Day Planning";
-        Resource: Record Resource;
-    begin
-        if not GetDayPlanningByEventId(EventId, DayPlanning) then
-            exit;
-        if not Resource.Get(ResourceNoOf(DayPlanning)) then begin
-            Message('No Requested or Assigned Resource.');
-            exit;
-        end;
-        Page.Run(Page::"Resource Card", Resource);
-    end;
-
-    /// <summary>Bar right-click "Open Capacity": Res. Capacity Entries of the line's resource on its Plan Date.</summary>
-    procedure OpenCapacityByEventId(EventId: Text)
-    var
-        DayPlanning: Record "Day Planning";
-        ResCapacityEntry: Record "Res. Capacity Entry";
-        Resource: Record Resource;
-        ResourceNo: Code[20];
-    begin
-        if not GetDayPlanningByEventId(EventId, DayPlanning) then
-            exit;
-        ResourceNo := ResourceNoOf(DayPlanning);
-        if not Resource.Get(ResourceNo) then begin
-            Message('No Requested or Assigned Resource.');
-            exit;
-        end;
-        ResCapacityEntry.SetRange("Resource No.", ResourceNo);
-        ResCapacityEntry.SetRange(Date, DayPlanning."Plan Date");
-        Page.Run(Page::"Res. Capacity Entries", ResCapacityEntry);
-    end;
-
-    /// <summary>Bar right-click "Resource Scheduler": page 50706 filtered by the line's resource, job, task and skill.</summary>
-    procedure OpenResourceSchedulerByEventId(EventId: Text)
-    var
-        DayPlanning: Record "Day Planning";
-        ResScheduler: Page "Resource Scheduler - TimeLine";
-    begin
-        if not GetDayPlanningByEventId(EventId, DayPlanning) then
-            exit;
-        ResScheduler.SetContextFilters(ResourceNoOf(DayPlanning), DayPlanning.Skill, DayPlanning."Job No.", DayPlanning."Job Task No.");
-        if DayPlanning."Plan Date" <> 0D then
-            ResScheduler.SetAnchorDate(DayPlanning."Plan Date");
-        ResScheduler.Run();
-    end;
-
-    local procedure GetDayPlanningByEventId(EventId: Text; var DayPlanning: Record "Day Planning"): Boolean
-    var
+        DHXDataHandler: Codeunit "DHX Data Handler";
         JobNo: Code[20];
         JobTaskNo: Code[20];
         DayLineNo: Integer;
+        SchedId: Text;
     begin
         ParseEventId(EventId, JobNo, JobTaskNo, DayLineNo);
-        exit(DayPlanning.Get(JobNo, JobTaskNo, DayLineNo));
-    end;
-
-    local procedure ResourceNoOf(DayPlanning: Record "Day Planning"): Code[20]
-    begin
-        if DayPlanning."Assigned Resource No." <> '' then
-            exit(DayPlanning."Assigned Resource No.");
-        exit(DayPlanning."Requested Resource No.");
+        if not DayPlanning.Get(JobNo, JobTaskNo, DayLineNo) then
+            exit;
+        SchedId := StrSubstNo('%1|%2|%3|%4', JobNo, JobTaskNo, Format(DayPlanning."Plan Date"), DayLineNo);
+        case Action of
+            'ShowJobResources':
+                DHXDataHandler.ShowJobResourcesForEvent(SchedId);
+            'OpenTask':
+                DHXDataHandler.OpenJobTaskCardFromEventId(SchedId);
+            'OpenDayPlanning':
+                DHXDataHandler.OpenDayPlanning(SchedId);
+            'OpenDayPlanningCard':
+                DHXDataHandler.OpenDayPlanningCard(SchedId);
+            'OpenCapacity':
+                DHXDataHandler.OpenCapacityFromEventId(SchedId);
+            'OpenDayPlanningVisual':
+                DHXDataHandler.OpenDayPlanningVisual(SchedId);
+            'OpenResourceSchedulerAssigned':
+                DHXDataHandler.OpenResourceSchedulerAssigned(SchedId);
+            'OpenResSchedulerTimeline':
+                DHXDataHandler.OpenResSchedulerTimeline(SchedId);
+            'OpenResourceSchedulerRequested':
+                DHXDataHandler.OpenResourceSchedulerRequested(SchedId);
+            'OpenRequestedResourceCard':
+                DHXDataHandler.OpenRequestedResourceCard(SchedId);
+            'OpenAssignedResourceCard':
+                DHXDataHandler.OpenAssignedResourceCard(SchedId);
+        end;
     end;
 
     #endregion Single-bar CRUD
