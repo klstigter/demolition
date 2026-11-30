@@ -93,12 +93,6 @@ page 50668 "Day Planning Card Opt"
                     }
                 }
 
-                field(DaylineNo; Rec."Day Line No.")
-                {
-                    ApplicationArea = All;
-                    StyleExpr = OwnerStyle;
-                }
-
                 field("task date fixation"; Rec."Task Date Fixation")
                 {
                     ApplicationArea = All;
