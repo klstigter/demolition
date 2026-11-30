@@ -12,15 +12,18 @@ page 50668 "Day Planning Card Opt"
         {
             group(General)
             {
+                Editable = IsPlannerOwned;
                 Group(Project)
                 {
                     field(JobNo; Rec."Job No.")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field(JobTaskNo; Rec."Job Task No.")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                 }
                 Group(SequenceGroup)
@@ -30,10 +33,12 @@ page 50668 "Day Planning Card Opt"
                     field(skill; Rec."Skill")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field(sequence; Rec."Sequence No.")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                 }
                 Group(Planning)
@@ -41,34 +46,41 @@ page 50668 "Day Planning Card Opt"
                     field("Task Date"; Rec."Plan Date")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                         caption = 'Plan Date';
                     }
                     field("Plan Status"; Rec."Plan Status")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("Data Owner"; Rec."Data Owner")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("Project Manager Status"; Rec."Project Manager Status")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                         Visible = false;
                     }
                     field("Planner Status"; Rec."Planner Status")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                         Visible = false;
                     }
                     field("Vendor Status"; Rec."Vendor Status")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                         Visible = false;
                     }
                     field("Approved Project Manager"; Rec."Approved Project Manager")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                         Visible = false;
                     }
                 }
@@ -76,44 +88,53 @@ page 50668 "Day Planning Card Opt"
                 field(DaylineNo; Rec."Day Line No.")
                 {
                     ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
                 }
                 field("task date fixation"; Rec."Task Date Fixation")
                 {
                     ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
                 }
 
 
             }
             Group(Resource)
             {
+                Editable = IsPlannerOwned;
                 group(Requested)
                 {
                     field("Requested Pool Resource No."; Rec."Requested Pool Resource No.")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                         ToolTip = 'Specifies the pool resource number.';
 
                     }
                     field("Requested Resource No."; Rec."Requested Resource No.")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
 
                     field("Start Time Requested"; Rec."Start Time Requested")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("End Time Requested"; Rec."End Time Requested")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("Non Working Minutes Requested"; Rec."Idle Minutes Requested")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("Requested Hours"; Rec."Requested Hours")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
 
                 }
@@ -122,38 +143,46 @@ page 50668 "Day Planning Card Opt"
                     field(Assigned; Rec.Assigned)
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                         ToolTip = 'Specifies whether the day planning line is assigned.';
                     }
                     field("Assigned Pool Resource No."; Rec."Assigned Pool Resource No.")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                         ToolTip = 'Specifies the pool resource number.';
                     }
 
                     field("Assigned Resource No."; Rec."Assigned Resource No.")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("Start Time Assigned"; Rec."Start Time Assigned")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("End Time Assigned"; Rec."End Time Assigned")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("Non Working Minutes"; Rec."Idle Minutes Assigned")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                     field("Assigned Hours"; Rec."Assigned Hours")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
 
                     field(Capacity; Rec."Capacity")
                     {
                         ApplicationArea = All;
+                        StyleExpr = OwnerStyle;
                     }
                 }
 
@@ -161,25 +190,31 @@ page 50668 "Day Planning Card Opt"
             }
             group(Realized)
             {
+                Editable = IsPlannerOwned;
                 field("Realized Hours"; Rec."Realized Hours")
                 {
                     ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
                 }
                 field("Start Time Realized"; Rec."Start Time Realized")
                 {
                     ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
                 }
                 field("End Time Realized"; Rec."End Time Realized")
                 {
                     ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
                 }
             }
 
             Group(WorkOrder)
             {
+                Editable = IsPlannerOwned;
                 field("Work Order No."; Rec."Order Intake No.")
                 {
                     ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
                 }
             }
         }
@@ -208,8 +243,19 @@ page 50668 "Day Planning Card Opt"
             }
         }
     }
+    trigger OnAfterGetRecord()
+    begin
+        IsPlannerOwned := Rec."Data Owner" = Rec."Data Owner"::Planner;
+        if IsPlannerOwned then
+            OwnerStyle := 'Standard'
+        else
+            OwnerStyle := 'Subordinate';
+    end;
+
     trigger OnNewRecord(BelowRecord: Boolean)
     begin
+        IsPlannerOwned := true;
+        OwnerStyle := 'Standard';
         Rec.FilterGroup(2);
         if (Rec."Plan Date" = 0D) and (Rec.GetFilter("Plan Date") <> '') then
             Rec."Plan Date" := Rec.GetRangeMin("Plan Date");
@@ -234,5 +280,6 @@ page 50668 "Day Planning Card Opt"
     end;
 
     var
-        myInt: Integer;
+        OwnerStyle: Text;
+        IsPlannerOwned: Boolean;
 }
