@@ -95,6 +95,7 @@ page 50630 "Day Plannings"
                 field("Data Owner"; Rec."Data Owner")
                 {
                     Caption = 'Data Owner';
+                    StyleExpr = StyleStr;
                 }
                 field("Task Date"; Rec."Plan Date")
                 {
@@ -665,6 +666,9 @@ page 50630 "Day Plannings"
                 end;
         end;
         StyleStr := Format(StyleOpt);
+        // Rows not owned by the Planner cannot be modified/deleted by BC users: grey them out.
+        if Rec."Data Owner" <> Rec."Data Owner"::Planner then
+            StyleStr := 'Subordinate';
     end;
 
     procedure GetTotalAssignedHours(): Decimal
