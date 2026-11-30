@@ -177,6 +177,12 @@ page 50711 "Day Planning Sequence Part"
                     DayPlanningSequenceMgt.OpenDayPlanningCardByEventId(eventId);
                     RefreshTimeline();
                 end;
+
+                trigger OnEventContextMenu(eventId: Text; action: Text)
+                begin
+                    DayPlanningSequenceMgt.HandleBarContextMenu(eventId, action);
+                    RefreshTimeline();
+                end;
             }
         }
     }

@@ -10,7 +10,7 @@ controladdin DHXDayPlanningSequenceAddin
     HorizontalStretch = true;
     HorizontalShrink = true;
 
-    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png';
+    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png';
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
@@ -35,9 +35,8 @@ controladdin DHXDayPlanningSequenceAddin
     event OnOpenProject(jobNo: Text);
     event OnOpenProjectTask(jobNo: Text; jobTaskNo: Text);
     // Right-click bar menu (eventId = Day Planning event id).
-    event OnBarOpenResource(eventId: Text);
-    event OnBarOpenCapacity(eventId: Text);
-    event OnBarOpenResourceScheduler(eventId: Text);
+    // Same actions as the Task Scheduler (Visual) bar menu (page 50621).
+    event OnEventContextMenu(eventId: Text; action: Text);
     // "New sequence" dialog Requested Resource No. assist-edit (only shown when the page has a resource context).
     event OnLookupNewSequenceResource();
     event OnFilterIconClick();
