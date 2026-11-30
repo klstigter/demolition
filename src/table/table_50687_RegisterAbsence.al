@@ -2,6 +2,8 @@ table 50687 "Register Absence"
 {
     Caption = 'Register Absence';
     DataClassification = CustomerContent;
+    LookupPageId = "Register Absence List";
+    DrillDownPageId = "Register Absence List";
 
     fields
     {
