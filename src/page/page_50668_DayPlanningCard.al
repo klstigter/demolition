@@ -19,11 +19,19 @@ page 50668 "Day Planning Card Opt"
                     {
                         ApplicationArea = All;
                         StyleExpr = OwnerStyle;
+                        editable = false;
                     }
                     field(JobTaskNo; Rec."Job Task No.")
                     {
                         ApplicationArea = All;
                         StyleExpr = OwnerStyle;
+                        editable = false;
+                    }
+                    field(DaylineNo; Rec."Day Line No.")
+                    {
+                        ApplicationArea = All;
+                        editable = false;
+
                     }
                 }
                 Group(SequenceGroup)
@@ -90,6 +98,7 @@ page 50668 "Day Planning Card Opt"
                     ApplicationArea = All;
                     StyleExpr = OwnerStyle;
                 }
+
                 field("task date fixation"; Rec."Task Date Fixation")
                 {
                     ApplicationArea = All;
