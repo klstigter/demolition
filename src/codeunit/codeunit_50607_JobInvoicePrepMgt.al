@@ -3,7 +3,7 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
     // Day-Planning-to-JobPlanning (Release 1).
     //
     // Turns posted, not-yet-linked resource usage into billable Job Planning Lines,
-    // summarized per Skill's "Invoice Resource No.", and records one "Job Ledger Invoice
+    // summarized per Skill's "Invoice Resource No.", and records one standard "Job Usage
     // Link" row per included usage entry for traceability.
     //
     // Driven from Day Planning, not Job Ledger Entry: "Day Planning".Posted = true is the
@@ -12,7 +12,7 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
     // "Event Subs."'s UpdateDayPlanningAfterJobLedgEntryInsert recorded that Job Ledger
     // Entry's Entry No. at posting time. Pass 1 below therefore loops Day Planning
     // (SetRange Job No./Job Task No./Posted = true) and reads "Job Entry No." directly -
-    // including into "Job Ledger Invoice Link"."Job Ledger Entry No." - rather than looping
+    // including into "Job Usage Link"."Entry No." - rather than looping
     // Job Ledger Entry independently and relying on an unenforced coincidental equality
     // between the two. The matching Job Ledger Entry is still fetched (via
     // JobLedgerEntry.Get("Day Planning"."Job Entry No.")) purely to read Quantity/UOM and
@@ -56,7 +56,7 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
     //     rely on in-place mutation persisting. This is safe regardless of List's value/
     //     reference assignment semantics in a given AL version. So a missing
     //     "Invoice Resource No." on any Skill in play raises Error() before anything is
-    //     written. Pass 2 then creates the Job Planning Lines and Job Ledger Invoice Link
+    //     written. Pass 2 then creates the Job Planning Lines and Job Usage Link
     //     rows. Since no COMMIT() is issued anywhere in this codeunit, a runtime error
     //     during pass 2 rolls back the whole run via BC's ambient transaction (the caller's
     //     page action) - all-or-nothing without needing an explicit transaction wrapper.
@@ -79,7 +79,7 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
     /// resource usage for the given Job (optionally scoped to one Job Task).
     /// </summary>
     /// <param name="ProcessedCount">Out: number of Day Planning rows successfully grouped into a Project Planning Line.</param>
-    /// <param name="AlreadyLinkedCount">Out: number of rows skipped because a Job Ledger Invoice Link already exists for them.</param>
+    /// <param name="AlreadyLinkedCount">Out: number of rows skipped because a Job Usage Link already exists for them.</param>
     /// <param name="NotPostedCount">Out: number of rows skipped because they are not (yet) posted to a Job Ledger Entry.</param>
     /// <param name="SkippedOtherCount">Out: number of rows skipped for other reasons (Job Ledger Entry not found, or not Usage/Resource).</param>
     /// <returns>The number of Job Planning Lines created.</returns>
@@ -101,7 +101,7 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
     /// for the Job/Job Task, this only considers the rows present in SelectedDayPlanning.
     /// </summary>
     /// <param name="ProcessedCount">Out: number of Day Planning rows successfully grouped into a Project Planning Line.</param>
-    /// <param name="AlreadyLinkedCount">Out: number of rows skipped because a Job Ledger Invoice Link already exists for them.</param>
+    /// <param name="AlreadyLinkedCount">Out: number of rows skipped because a Job Usage Link already exists for them.</param>
     /// <param name="NotPostedCount">Out: number of rows skipped because they are not (yet) posted to a Job Ledger Entry.</param>
     /// <param name="SkippedOtherCount">Out: number of rows skipped for other reasons (Job Ledger Entry not found, or not Usage/Resource).</param>
     /// <returns>The number of Job Planning Lines created.</returns>
@@ -119,7 +119,7 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
     /// posting time) rather than looking it up via Day Planning, and reuses the same
     /// grouping/CreateJobPlanningLine Pass 2 as the Day-Planning-driven path.
     /// </summary>
-    /// <param name="AlreadyLinkedCount">Out: number of entries skipped because a Job Ledger Invoice Link already exists for them.</param>
+    /// <param name="AlreadyLinkedCount">Out: number of entries skipped because a Job Usage Link already exists for them.</param>
     /// <param name="ProcessedCount">Out: number of entries successfully grouped into a Job Planning Line.</param>
     /// <returns>The number of Job Planning Lines created.</returns>
     procedure PrepareJobPlanningLinesFromJobLedgerEntry(var JobLedgerEntry: Record "Job Ledger Entry";
@@ -389,13 +389,10 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
     end;
 
     /// <summary>
-    /// Creates one Job Planning Line for the group, plus a "Job Ledger Invoice Link" row per
-    /// included entry for this feature's own traceability. Also dual-writes a standard BC
-    /// "Job Usage Link" row per entry (Job No./Job Task No./Line No. = the new planning
-    /// line, Entry No. = the usage entry), gated by the Job's own "Apply Usage Link" flag,
-    /// exactly like native BC gates its automatic Job Usage Link creation. This keeps the
-    /// base-app Job Ledger Entries page's "Show Linked Project Planning Lines" action
-    /// working for usage entries this feature processed, not just our own custom link table.
+    /// Creates one Job Planning Line for the group, plus a standard BC "Job Usage Link" row
+    /// per included entry (Job No./Job Task No./Line No. = the new planning line, Entry No. =
+    /// the usage entry). This is the traceability record, and keeps the base-app Job Ledger
+    /// Entries page's "Show Linked Project Planning Lines" action working.
     /// The Job record is fetched once per group (same Job for the whole call), not once per
     /// entry inside the loop.
     ///

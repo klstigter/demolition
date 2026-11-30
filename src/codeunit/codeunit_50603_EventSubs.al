@@ -92,8 +92,8 @@ codeunit 50603 "EventSubs"
 
     // Day-Planning-to-Invoice (Release 1): when a generated invoice planning line is
     // deleted (BC's own delete logic already allowed it - we react after the fact and
-    // never fight standard BC delete logic here), drop the matching Job Ledger Invoice
-    // Link rows so the underlying usage entries become invoiceable again on the next
+    // never fight standard BC delete logic here), drop the matching Job Usage Link
+    // rows so the underlying usage entries become invoiceable again on the next
     // "Prepare Invoice Lines" run.
     [EventSubscriber(ObjectType::Table, Database::"Job Planning Line", 'OnAfterDeleteEvent', '', false, false)]
     local procedure JobPlanningLine_OnAfterDeleteEvent(var Rec: Record "Job Planning Line"; RunTrigger: Boolean)

@@ -1,8 +1,8 @@
 report 50606 "Job Planning Line Usage Detail"
 {
     // Day-Planning-to-Invoice (Release 1): given one or more Job Planning Lines, shows the
-    // posted usage (Job Ledger Entry) rows behind each one, via the "Job Ledger Invoice
-    // Link" traceability table, plus a per-Resource hours summary per planning line.
+    // posted usage (Job Ledger Entry) rows behind each one, via the standard "Job Usage
+    // Link" table, plus a per-Resource hours summary per planning line.
     //
     // Unlike this project's other reports (all ProcessingOnly = true batch jobs), this one
     // is deliberately NOT ProcessingOnly - it exists to display data, not process it - so it
