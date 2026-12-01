@@ -795,7 +795,8 @@ codeunit 50695 "Day Planning Sequence Mgt."
         DayPlanning.SetCurrentKey("Job No.", "Job Task No.", "Plan Date", "Day Line No.");
         if DayPlanning.FindSet() then
             repeat
-                if (OnlySectionKeys.Count() = 0) or OnlySectionKeys.Contains(BuildSectionId(DayPlanning."Job No.", DayPlanning."Job Task No.", DayPlanning.Skill, DayPlanning."Sequence No.")) then begin
+                // A line without Plan Date has no place on the timeline and would drag EarliestDate to 0D (view starts Jan 1, hiding the real dates).
+                if (DayPlanning."Plan Date" <> 0D) and ((OnlySectionKeys.Count() = 0) or OnlySectionKeys.Contains(BuildSectionId(DayPlanning."Job No.", DayPlanning."Job Task No.", DayPlanning.Skill, DayPlanning."Sequence No."))) then begin
                     if not JobNameCache.Get(DayPlanning."Job No.", ProjectName) then begin
                         ProjectName := '';
                         if Job.Get(DayPlanning."Job No.") then
