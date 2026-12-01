@@ -1,0 +1,4616 @@
+{
+  "info": {
+    "name": "Daily Optimizer - Incoming Request Log simulation (NL_Test / CRONUS NL)",
+    "description": "Simulated third-party calls for the custom API pages (BC365Optimizer/Planning/v1.0). See README.md. Run top to bottom in the Collection Runner; only TEST (ZZTEST-*) records are created, changed and deleted.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 SETUP (parents for the tests; ignore these log rows)",
+      "item": [
+        {
+          "name": "SETUP Job POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Jobs",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Jobs"
+              ]
+            },
+            "description": "SETUP: parent TEST job used by the Day Planning / Job Task pages. Ignore its log row; deleted in 99 CLEANUP.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no_\": \"{{test_job_no}}\",\n  \"description\": \"SETUP parent job for Postman run\",\n  \"status\": \"Open\",\n  \"billtoCustomerNo\": \"{{customer_no}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_setup_job\", j.systemId);",
+                  "  pm.test(\"id captured (id_setup_job)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP JobTask POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTasks",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTasks"
+              ]
+            },
+            "description": "SETUP: Posting task under the TEST job.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobNo_\": \"{{test_job_no}}\",\n  \"jobTaskNo_\": \"{{test_task_no}}\",\n  \"taskType\": \"Posting\",\n  \"description\": \"SETUP parent task for Postman run\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_setup_task\", j.systemId);",
+                  "  pm.test(\"id captured (id_setup_task)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Resource POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Resources",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Resources"
+              ]
+            },
+            "description": "SETUP: resource used by the Resource Skill page.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no_\": \"ZZTEST-RS\",\n  \"name\": \"SETUP resource for ResourceSkill\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_setup_resource\", j.systemId);",
+                  "  pm.test(\"id captured (id_setup_resource)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP SkillCode POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/SkillCodes",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "SkillCodes"
+              ]
+            },
+            "description": "SETUP: skill used by the Resource Skill page.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"ZZTEST-SK\",\n  \"description\": \"SETUP skill for ResourceSkill\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_setup_skill\", j.systemId);",
+                  "  pm.test(\"id captured (id_setup_skill)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP DayPlanning A POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings"
+              ]
+            },
+            "description": "SETUP: Day Planning referenced by the Job Journal full case (page 50616/50623).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobNo_\": \"{{test_job_no}}\",\n  \"jobTaskNo_\": \"{{test_task_no}}\",\n  \"taskDate\": \"{{test_date}}\",\n  \"description\": \"SETUP day planning A (for Job Journal full case)\",\n  \"skill\": \"{{test_skill}}\",\n  \"startTimeRequested\": \"08:00:00\",\n  \"endTimeRequested\": \"16:00:00\",\n  \"requestedHours\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_setup_dp_a\", j.systemId);",
+                  "  pm.test(\"id captured (id_setup_dp_a)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP DayPlanning B POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings"
+              ]
+            },
+            "description": "SETUP: Day Planning referenced by the Job Journal partial case.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobNo_\": \"{{test_job_no}}\",\n  \"jobTaskNo_\": \"{{test_task_no}}\",\n  \"taskDate\": \"{{test_date2}}\",\n  \"description\": \"SETUP day planning B (for Job Journal partial case)\",\n  \"skill\": \"{{test_skill}}\",\n  \"startTimeRequested\": \"08:00:00\",\n  \"endTimeRequested\": \"16:00:00\",\n  \"requestedHours\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_setup_dp_b\", j.systemId);",
+                  "  pm.test(\"id captured (id_setup_dp_b)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Creates a TEST job, a Posting task, a TEST resource, a TEST skill and two Day Plannings. Everything is removed in 99 CLEANUP."
+    },
+    {
+      "name": "50603 Job (Jobs)",
+      "item": [
+        {
+          "name": "50603 Job POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Jobs",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Jobs"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no_\": \"ZZTEST-J1\",\n  \"description\": \"TEST Job POST\",\n  \"billtoCustomerNo\": \"{{customer_no}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50603\", j.systemId);",
+                  "  pm.test(\"id captured (id_50603)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50603 Job PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Jobs({{id_50603}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Jobs({{id_50603}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST Job PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50603 Job PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Jobs({{id_50603}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Jobs({{id_50603}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST Job PUT\",\n  \"status\": \"Planning\",\n  \"billtoCustomerNo\": \"{{customer_no}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50603 Job DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Jobs({{id_50603}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Jobs({{id_50603}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50605 JobTask (jobTasks)",
+      "item": [
+        {
+          "name": "50605 JobTask POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTasks",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTasks"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobNo_\": \"{{test_job_no}}\",\n  \"jobTaskNo_\": \"ZZTEST-T1\",\n  \"taskType\": \"Posting\",\n  \"description\": \"TEST JobTask POST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50605\", j.systemId);",
+                  "  pm.test(\"id captured (id_50605)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50605 JobTask PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTasks({{id_50605}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTasks({{id_50605}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST JobTask PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50605 JobTask PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTasks({{id_50605}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTasks({{id_50605}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskType\": \"Posting\",\n  \"description\": \"TEST JobTask PUT\",\n  \"address\": \"Teststraat 1\",\n  \"city\": \"Arnhem\",\n  \"regionCode\": \"NL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50605 JobTask DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTasks({{id_50605}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTasks({{id_50605}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50606 DayPlanning (DayPlannings)",
+      "item": [
+        {
+          "name": "50606 DayPlanning POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobNo_\": \"{{test_job_no}}\",\n  \"jobTaskNo_\": \"{{test_task_no}}\",\n  \"taskDate\": \"{{test_date}}\",\n  \"description\": \"TEST DayPlanning POST\",\n  \"skill\": \"{{test_skill}}\",\n  \"startTimeRequested\": \"08:00:00\",\n  \"endTimeRequested\": \"16:00:00\",\n  \"requestedHours\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50606\", j.systemId);",
+                  "  pm.test(\"id captured (id_50606)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50606 DayPlanning PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings({{id_50606}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings({{id_50606}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST DayPlanning PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50606 DayPlanning PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings({{id_50606}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings({{id_50606}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST DayPlanning PUT\",\n  \"skill\": \"{{test_skill}}\",\n  \"startTimeRequested\": \"08:00:00\",\n  \"endTimeRequested\": \"15:00:00\",\n  \"requestedHours\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50606 DayPlanning DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings({{id_50606}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings({{id_50606}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50606_50674 DayPlanningHeader (CreateDayPlannings)",
+      "item": [
+        {
+          "name": "50674 CreateDayPlanning POST (header + 2 lines)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/CreateDayPlannings",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "CreateDayPlannings"
+              ]
+            },
+            "description": "Deep insert: 1 header + 2 lines. Header page is POST-only (ModifyAllowed/DeleteAllowed = false). The 2 created Day Planning ids are read from postResult and used by 50675 and 99 CLEANUP. Needs MEMBER1 to hold skill DATABASE (set test_resource_no / test_skill otherwise).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobNo_\": \"{{test_job_no}}\",\n  \"jobTaskNo_\": \"{{test_task_no}}\",\n  \"dayPlanningLines\": [\n    {\n      \"jobNo_\": \"{{test_job_no}}\",\n      \"jobTaskNo_\": \"{{test_task_no}}\",\n      \"taskDate\": \"{{test_date}}\",\n      \"description\": \"TEST deep-insert line 1\",\n      \"skill\": \"{{test_skill}}\",\n      \"requestedHours\": 4,\n      \"startTimeRequested\": \"08:00:00\",\n      \"endTimeRequested\": \"12:00:00\"\n    },\n    {\n      \"jobNo_\": \"{{test_job_no}}\",\n      \"jobTaskNo_\": \"{{test_task_no}}\",\n      \"taskDate\": \"{{test_date2}}\",\n      \"description\": \"TEST deep-insert line 2\",\n      \"skill\": \"{{test_skill}}\",\n      \"requestedHours\": 4,\n      \"startTimeRequested\": \"08:00:00\",\n      \"endTimeRequested\": \"12:00:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });try {  const j = pm.response.json();  let pr = j.postResult; if (typeof pr === \"string\") { pr = JSON.parse(pr); }  const rows = (pr && pr.DayPlanningLines) || [];  for (let i = 0; i < 2; i++) { pm.collectionVariables.set(\"id_50675_\" + (i + 1), rows[i] ? String(rows[i].systemId).replace(/[{}]/g, \"\") : \"\"); }  pm.test(\"2 ids captured from postResult\", function () { pm.expect(rows.length).to.eql(2); });} catch (e) { pm.test(\"postResult readable\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50611 Resource (Resources)",
+      "item": [
+        {
+          "name": "50611 Resource POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Resources",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Resources"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no_\": \"ZZTEST-R1\",\n  \"name\": \"TEST Resource POST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50611\", j.systemId);",
+                  "  pm.test(\"id captured (id_50611)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50611 Resource PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Resources({{id_50611}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Resources({{id_50611}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST Resource PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50611 Resource PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Resources({{id_50611}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Resources({{id_50611}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST Resource PUT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50611 Resource DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Resources({{id_50611}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Resources({{id_50611}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50615 ResourceGroup (ResourceGroups)",
+      "item": [
+        {
+          "name": "50615 ResourceGroup POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ResourceGroups",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ResourceGroups"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no_\": \"ZZTEST-G1\",\n  \"name\": \"TEST ResourceGroup POST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50615\", j.systemId);",
+                  "  pm.test(\"id captured (id_50615)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50615 ResourceGroup PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ResourceGroups({{id_50615}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ResourceGroups({{id_50615}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST ResourceGroup PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50615 ResourceGroup PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ResourceGroups({{id_50615}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ResourceGroups({{id_50615}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST ResourceGroup PUT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50615 ResourceGroup DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ResourceGroups({{id_50615}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ResourceGroups({{id_50615}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50616 JobJournal (JobJournals)",
+      "item": [
+        {
+          "name": "50616 JobJournal POST (full property set, triggerPost=false)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/JobJournals",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "JobJournals"
+              ]
+            },
+            "description": "Header + 1 line into an EXISTING journal batch (the header page needs the batch to exist; it is NOT created). Not posted (triggerPost=false). The line is deleted in folder 50623.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"{{journal_template}}\",\n  \"batchName\": \"{{journal_batch}}\",\n  \"jobJournalLines\": [\n    {\n      \"lineType\": \"Billable\",\n      \"postingDate\": \"{{test_date}}\",\n      \"documentDate\": \"{{test_date}}\",\n      \"documentNo\": \"ZZTEST-JNL-A\",\n      \"externalDocumentNo\": \"ZZTEST-EXT-A\",\n      \"DayPlanningSystemId\": \"{{id_setup_dp_a}}\",\n      \"type\": \"Resource\",\n      \"no\": \"{{test_resource_no}}\",\n      \"description\": \"TEST Job Journal line (full)\",\n      \"quantity\": 8,\n      \"unitOfMeasureCode\": \"{{uom_code}}\",\n      \"unitCost\": 50,\n      \"unitPrice\": 75,\n      \"genProdPostingGroup\": \"{{gen_prod_posting_group}}\",\n      \"skill\": \"{{test_skill}}\",\n      \"invoiceResourceNo\": \"{{invoice_resource_no}}\",\n      \"triggerPost\": false,\n      \"jobNo\": \"{{test_job_no}}\",\n      \"jobTaskNo\": \"{{test_task_no}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50616 JobJournal POST (partial property set, triggerPost=false)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/JobJournals",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "JobJournals"
+              ]
+            },
+            "description": "Same, but with fewer properties: the log payload must only contain these sent properties.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"{{journal_template}}\",\n  \"batchName\": \"{{journal_batch}}\",\n  \"jobJournalLines\": [\n    {\n      \"postingDate\": \"{{test_date2}}\",\n      \"documentNo\": \"ZZTEST-JNL-B\",\n      \"DayPlanningSystemId\": \"{{id_setup_dp_b}}\",\n      \"type\": \"Resource\",\n      \"no\": \"{{test_resource_no}}\",\n      \"quantity\": 4,\n      \"unitOfMeasureCode\": \"{{uom_code}}\",\n      \"invoiceResourceNo\": \"{{invoice_resource_no}}\",\n      \"triggerPost\": false,\n      \"jobNo\": \"{{test_job_no}}\",\n      \"jobTaskNo\": \"{{test_task_no}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50649 ProjectType (projectTypes)",
+      "item": [
+        {
+          "name": "50649 ProjectType POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/projectTypes",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "projectTypes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"ZZTEST-PT\",\n  \"description\": \"TEST ProjectType POST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50649\", j.systemId);",
+                  "  pm.test(\"id captured (id_50649)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50649 ProjectType PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/projectTypes({{id_50649}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "projectTypes({{id_50649}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST ProjectType PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50649 ProjectType PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/projectTypes({{id_50649}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "projectTypes({{id_50649}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST ProjectType PUT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50649 ProjectType DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/projectTypes({{id_50649}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "projectTypes({{id_50649}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50658 Customer (Customers)",
+      "item": [
+        {
+          "name": "50658 Customer POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Customers",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Customers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no\": \"ZZTEST-C1\",\n  \"name\": \"TEST Customer POST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50658\", j.systemId);",
+                  "  pm.test(\"id captured (id_50658)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50658 Customer PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Customers({{id_50658}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Customers({{id_50658}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST Customer PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50658 Customer PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Customers({{id_50658}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Customers({{id_50658}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST Customer PUT\",\n  \"address\": \"Teststraat 1\",\n  \"address2\": \"Unit 2\",\n  \"city\": \"Arnhem\",\n  \"County\": \"Gelderland\",\n  \"postCode\": \"1705 RE\",\n  \"countryRegionId\": \"NL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50658 Customer DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Customers({{id_50658}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Customers({{id_50658}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50659 Vendor (Vendors)",
+      "item": [
+        {
+          "name": "50659 Vendor POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Vendors",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Vendors"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no\": \"ZZTEST-V1\",\n  \"name\": \"TEST Vendor POST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50659\", j.systemId);",
+                  "  pm.test(\"id captured (id_50659)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50659 Vendor PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Vendors({{id_50659}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Vendors({{id_50659}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST Vendor PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50659 Vendor PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Vendors({{id_50659}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Vendors({{id_50659}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST Vendor PUT\",\n  \"address\": \"Teststraat 1\",\n  \"address2\": \"Unit 2\",\n  \"city\": \"Arnhem\",\n  \"County\": \"Gelderland\",\n  \"postCode\": \"1705 RE\",\n  \"countryRegionId\": \"NL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50659 Vendor DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Vendors({{id_50659}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Vendors({{id_50659}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50671 SkillCode (SkillCodes)",
+      "item": [
+        {
+          "name": "50671 SkillCode POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/SkillCodes",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "SkillCodes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"ZZTEST-S1\",\n  \"description\": \"TEST SkillCode POST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50671\", j.systemId);",
+                  "  pm.test(\"id captured (id_50671)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50671 SkillCode PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/SkillCodes({{id_50671}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "SkillCodes({{id_50671}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST SkillCode PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50671 SkillCode PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/SkillCodes({{id_50671}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "SkillCodes({{id_50671}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST SkillCode PUT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50671 SkillCode DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/SkillCodes({{id_50671}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "SkillCodes({{id_50671}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50672 ResourceSkill (ResourceSkills)",
+      "item": [
+        {
+          "name": "50672 ResourceSkill POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ResourceSkills",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ResourceSkills"
+              ]
+            },
+            "description": "Links the SETUP resource and SETUP skill. The page exposes ONLY key fields (resourceNo, skillCode), so PATCH/PUT re-send the same values (no rename); BC may or may not call OnModifyRecord for an unchanged value - if no PATCH/PUT log row appears that is why.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceNo\": \"ZZTEST-RS\",\n  \"skillCode\": \"ZZTEST-SK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50672\", j.systemId);",
+                  "  pm.test(\"id captured (id_50672)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50672 ResourceSkill PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ResourceSkills({{id_50672}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ResourceSkills({{id_50672}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceNo\": \"ZZTEST-RS\",\n  \"skillCode\": \"ZZTEST-SK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50672 ResourceSkill PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ResourceSkills({{id_50672}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ResourceSkills({{id_50672}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceNo\": \"ZZTEST-RS\",\n  \"skillCode\": \"ZZTEST-SK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50672 ResourceSkill DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ResourceSkills({{id_50672}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ResourceSkills({{id_50672}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50673 capacity (Capacities)",
+      "item": [
+        {
+          "name": "50673 Capacity POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Capacities",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Capacities"
+              ]
+            },
+            "description": "The page source table is TEMPORARY: the insert is only in memory, nothing is written to Res. Capacity Entry, but OnInsertRecord still logs. Entry No. 2100000001 avoids a clash with the entries OnOpenPage loads.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"maxEntryNo\": 2100000001,\n  \"date\": \"{{test_date}}\",\n  \"resourceNo\": \"{{test_resource_no}}\",\n  \"capacity\": 8,\n  \"startTime\": \"08:00:00\",\n  \"endTime\": \"16:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50698 OrderIntakeHeader (OrderIntakeHeaders)",
+      "item": [
+        {
+          "name": "50698 OrderIntakeHeader POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/OrderIntakeHeaders",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "OrderIntakeHeaders"
+              ]
+            },
+            "description": "Explicit No. needs \"Order Intake Nos\" to allow manual numbers (the demo data series OI does).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no_\": \"ZZTEST-OI1\",\n  \"customerNo_\": \"{{customer_no}}\",\n  \"shortDescription\": \"TEST OrderIntake POST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50698\", j.systemId);",
+                  "  pm.test(\"id captured (id_50698)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50698 OrderIntakeHeader PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/OrderIntakeHeaders({{id_50698}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "OrderIntakeHeaders({{id_50698}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shortDescription\": \"TEST OrderIntake PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50698 OrderIntakeHeader PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/OrderIntakeHeaders({{id_50698}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "OrderIntakeHeaders({{id_50698}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shortDescription\": \"TEST OrderIntake PUT\",\n  \"status\": \"Open\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50698 OrderIntakeHeader DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/OrderIntakeHeaders({{id_50698}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "OrderIntakeHeaders({{id_50698}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50699 ProjectLocation (ProjectLocations)",
+      "item": [
+        {
+          "name": "50699 ProjectLocation POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ProjectLocations",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ProjectLocations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locationNo_\": \"ZZTEST-LOC1\",\n  \"description\": \"TEST ProjectLocation POST\",\n  \"locationType\": \"Generic\",\n  \"status\": \"Active\",\n  \"customerNo_\": \"{{customer_no}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50699\", j.systemId);",
+                  "  pm.test(\"id captured (id_50699)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50699 ProjectLocation PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ProjectLocations({{id_50699}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ProjectLocations({{id_50699}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST ProjectLocation PATCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50699 ProjectLocation PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ProjectLocations({{id_50699}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ProjectLocations({{id_50699}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"TEST ProjectLocation PUT\",\n  \"description2\": \"TEST second line\",\n  \"searchName\": \"ZZTEST LOC\",\n  \"address\": \"Teststraat 1\",\n  \"postCode\": \"1705 RE\",\n  \"city\": \"Arnhem\",\n  \"countryRegionCode\": \"NL\",\n  \"status\": \"Active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50699 ProjectLocation DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/ProjectLocations({{id_50699}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "ProjectLocations({{id_50699}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50700 RegisterAbsence (RegisterAbsences)",
+      "item": [
+        {
+          "name": "50700 RegisterAbsence POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/RegisterAbsences",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "RegisterAbsences"
+              ]
+            },
+            "description": "Only stages an absence line; it is never posted. absence_reason_code is blank by default (valid); set a real Cause of Absence code in the collection variables to see it in the log.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceNo_\": \"{{test_resource_no}}\",\n  \"date\": \"{{test_date}}\",\n  \"absenceReasonCode\": \"{{absence_reason_code}}\",\n  \"hours\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50700\", j.systemId);",
+                  "  pm.test(\"id captured (id_50700)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50700 RegisterAbsence PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/RegisterAbsences({{id_50700}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "RegisterAbsences({{id_50700}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hours\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50700 RegisterAbsence PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/RegisterAbsences({{id_50700}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "RegisterAbsences({{id_50700}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{test_date}}\",\n  \"absenceReasonCode\": \"{{absence_reason_code}}\",\n  \"hours\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50700 RegisterAbsence DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/RegisterAbsences({{id_50700}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "RegisterAbsences({{id_50700}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50701 DayPlanningJournalLine (DayPlanningJournalLines)",
+      "item": [
+        {
+          "name": "50701 DayPlanningJournalLine POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlanningJournalLines",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlanningJournalLines"
+              ]
+            },
+            "description": "Needs journal_template/journal_batch to exist (relation to Job Journal Batch). Key = template, batch, date, line no. 99999.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateName\": \"{{journal_template}}\",\n  \"batchName\": \"{{journal_batch}}\",\n  \"dayPlanningDate\": \"{{test_date}}\",\n  \"dayPlanningLineNo_\": 99999,\n  \"documentNo_\": \"ZZTEST-DPJ1\",\n  \"jobNo_\": \"{{test_job_no}}\",\n  \"jobTaskNo_\": \"{{test_task_no}}\",\n  \"resourceNo_\": \"{{test_resource_no}}\",\n  \"hours\": 8,\n  \"skill\": \"{{test_skill}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+                  "try {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set(\"id_50701\", j.systemId);",
+                  "  pm.test(\"id captured (id_50701)\", function () { pm.expect(j.systemId).to.be.a(\"string\").and.not.empty; });",
+                  "} catch (e) { pm.test(\"response is JSON with systemId\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50701 DayPlanningJournalLine PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlanningJournalLines({{id_50701}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlanningJournalLines({{id_50701}})"
+              ]
+            },
+            "description": "Changes one harmless field of the TEST record created by the POST above. Logged as PATCH/PUT with only the sent property.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hours\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50701 DayPlanningJournalLine PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlanningJournalLines({{id_50701}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlanningJournalLines({{id_50701}})"
+              ]
+            },
+            "description": "Same TEST record; body = the safe writable properties (key fields and read-only properties left out). Logged as PATCH/PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentNo_\": \"ZZTEST-DPJ2\",\n  \"hours\": 6,\n  \"skill\": \"{{test_skill}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50701 DayPlanningJournalLine DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlanningJournalLines({{id_50701}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlanningJournalLines({{id_50701}})"
+              ]
+            },
+            "description": "Deletes only the TEST record created earlier in this run. Logged as DELETE (payload is {} because no properties are sent)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50728 JobBatchHeader (jobBatches)",
+      "item": [
+        {
+          "name": "50728 jobBatch POST (header + 2 jobs)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobBatches",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobBatches"
+              ]
+            },
+            "description": "Header is temporary (never stored); each nested line creates a real Job. Nested key = the part EntitySetName \"jobRecords\" (the part control itself is named \"jobs\"; if only the header is logged and postResult is empty, try the key \"jobs\").",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 9001,\n  \"batchName\": \"ZZTEST-BATCH\",\n  \"jobRecords\": [\n    {\n      \"no_\": \"ZZTEST-JB1\",\n      \"description\": \"TEST batch job 1\",\n      \"billtoCustomerNo\": \"{{customer_no}}\"\n    },\n    {\n      \"no_\": \"ZZTEST-JB2\",\n      \"description\": \"TEST batch job 2\",\n      \"billtoCustomerNo\": \"{{customer_no}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });try {  const j = pm.response.json();  let pr = j.postResult; if (typeof pr === \"string\") { pr = JSON.parse(pr); }  const rows = (pr && pr.Jobs) || [];  for (let i = 0; i < 2; i++) { pm.collectionVariables.set(\"id_50729_\" + (i + 1), rows[i] ? String(rows[i].systemId).replace(/[{}]/g, \"\") : \"\"); }  pm.test(\"2 ids captured from postResult\", function () { pm.expect(rows.length).to.eql(2); });} catch (e) { pm.test(\"postResult readable\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "50730 JobTaskBatchHeader (jobTaskBatches)",
+      "item": [
+        {
+          "name": "50730 jobTaskBatch POST (header + 2 tasks)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTaskBatches",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTaskBatches"
+              ]
+            },
+            "description": "Creates 2 real Job Tasks under the SETUP job. Nested key = part EntitySetName \"jobTaskRecords\" (part control is named \"jobTasks\"; try that key if no lines are created).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 9002,\n  \"batchName\": \"ZZTEST-TBATCH\",\n  \"jobTaskRecords\": [\n    {\n      \"jobNo_\": \"{{test_job_no}}\",\n      \"jobTaskNo_\": \"2000\",\n      \"taskType\": \"Posting\",\n      \"description\": \"TEST batch task 1\"\n    },\n    {\n      \"jobNo_\": \"{{test_job_no}}\",\n      \"jobTaskNo_\": \"2010\",\n      \"taskType\": \"Posting\",\n      \"description\": \"TEST batch task 2\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });try {  const j = pm.response.json();  let pr = j.postResult; if (typeof pr === \"string\") { pr = JSON.parse(pr); }  const rows = (pr && pr.JobTasks) || [];  for (let i = 0; i < 2; i++) { pm.collectionVariables.set(\"id_50731_\" + (i + 1), rows[i] ? String(rows[i].systemId).replace(/[{}]/g, \"\") : \"\"); }  pm.test(\"2 ids captured from postResult\", function () { pm.expect(rows.length).to.eql(2); });} catch (e) { pm.test(\"postResult readable\", function () { throw e; }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "99 CLEANUP (removes the SETUP records and the 2nd deep-insert records)",
+      "item": [
+        {
+          "name": "CLEANUP DayPlanning A DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings({{id_setup_dp_a}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings({{id_setup_dp_a}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP DayPlanning B DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings({{id_setup_dp_b}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings({{id_setup_dp_b}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP DayPlanning (deep-insert line 1) DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings({{id_50675_1}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings({{id_50675_1}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP DayPlanning (deep-insert line 2) DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/DayPlannings({{id_50675_2}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "DayPlannings({{id_50675_2}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP Job (batch job 1) DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Jobs({{id_50729_1}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Jobs({{id_50729_1}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP Job (batch job 2) DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Jobs({{id_50729_2}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Jobs({{id_50729_2}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP JobTask (batch task 1) DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTasks({{id_50731_1}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTasks({{id_50731_1}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP JobTask (batch task 2) DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTasks({{id_50731_2}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTasks({{id_50731_2}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP JobTask DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/jobTasks({{id_setup_task}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "jobTasks({{id_setup_task}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP Job DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Jobs({{id_setup_job}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Jobs({{id_setup_job}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP Resource DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/Resources({{id_setup_resource}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "Resources({{id_setup_resource}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLEANUP SkillCode DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "https://api.businesscentral.dynamics.com/v2.0/{{company_name}}/api/BC365Optimizer/Planning/v1.0/companies({{CompVar}})/SkillCodes({{id_setup_skill}})",
+              "protocol": "https",
+              "host": [
+                "api.businesscentral.dynamics.com"
+              ],
+              "path": [
+                "v2.0",
+                "{{company_name}}",
+                "api",
+                "BC365Optimizer",
+                "Planning",
+                "v1.0",
+                "companies({{CompVar}})",
+                "SkillCodes({{id_setup_skill}})"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// deterministic TEST dates: 4 weeks ahead, rolled forward to weekdays (recomputed every request, same value all day)",
+          "const d = new Date(); d.setDate(d.getDate() + 28);",
+          "while (d.getDay() === 0 || d.getDay() === 6) { d.setDate(d.getDate() + 1); }",
+          "const e = new Date(d); do { e.setDate(e.getDate() + 1); } while (e.getDay() === 0 || e.getDay() === 6);",
+          "const f = x => x.getFullYear() + \"-\" + String(x.getMonth() + 1).padStart(2, \"0\") + \"-\" + String(x.getDate()).padStart(2, \"0\");",
+          "pm.collectionVariables.set(\"test_date\", f(d));",
+          "pm.collectionVariables.set(\"test_date2\", f(e));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "customer_no",
+      "value": "10000",
+      "type": "string"
+    },
+    {
+      "key": "vendor_no",
+      "value": "10000",
+      "type": "string"
+    },
+    {
+      "key": "test_resource_no",
+      "value": "MEMBER1",
+      "type": "string"
+    },
+    {
+      "key": "test_skill",
+      "value": "DATABASE",
+      "type": "string"
+    },
+    {
+      "key": "invoice_resource_no",
+      "value": "DATABASE INVOICE",
+      "type": "string"
+    },
+    {
+      "key": "journal_template",
+      "value": "PROJECT",
+      "type": "string"
+    },
+    {
+      "key": "journal_batch",
+      "value": "CONTOSO",
+      "type": "string"
+    },
+    {
+      "key": "uom_code",
+      "value": "UUR",
+      "type": "string"
+    },
+    {
+      "key": "gen_prod_posting_group",
+      "value": "SERVICES",
+      "type": "string"
+    },
+    {
+      "key": "absence_reason_code",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "test_job_no",
+      "value": "ZZTEST-JOB",
+      "type": "string"
+    },
+    {
+      "key": "test_task_no",
+      "value": "1000",
+      "type": "string"
+    }
+  ]
+}

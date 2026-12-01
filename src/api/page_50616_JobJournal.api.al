@@ -26,10 +26,18 @@ page 50616 "JobJournal Opt"
                 field(templateName; Rec."Journal Template Name")
                 {
                     Caption = 'Journal Template Name';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('templateName');
+                    end;
                 }
                 field(batchName; Rec.Name)
                 {
                     Caption = 'Name';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('batchName');
+                    end;
                 }
                 field(postResult; GetPostresult())
                 {
@@ -55,13 +63,15 @@ page 50616 "JobJournal Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
         JobJournalBatch: Record "Job Journal Batch";
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"JobJournal Opt", 'JobJournals', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"JobJournal Opt", 'JobJournals', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
         // Validate the referenced batch exists before accepting any journal lines
         if not JobJournalBatch.Get(Rec."Journal Template Name", Rec.Name) then
             Error('Journal Batch ''%1 / %2'' does not exist. Create the batch in Business Central first.', Rec."Journal Template Name", Rec.Name);
 
         // Copy real batch data into the temp Rec so SubPageLink fields are correct
         Rec.TransferFields(JobJournalBatch, false);
+        IncomingRequestLogger.MarkCompleted(Page::"JobJournal Opt", 'POST');
         exit(true); // insert into temp table so the nested part can resolve its SubPageLink
     end;
 
@@ -166,5 +176,14 @@ page 50616 "JobJournal Opt"
         ResultJson.Add('unpostedLines', LinesArray);
         ResultJson.WriteTo(ResultText);
         exit(ResultText);
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('Journal Template Name', 'templateName');
+        FieldMap.Add('Name', 'batchName');
     end;
 }

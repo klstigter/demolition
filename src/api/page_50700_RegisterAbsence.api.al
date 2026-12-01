@@ -20,30 +20,58 @@ page 50700 "RegisterAbsenceApi Opt"
                 field(systemId; Rec.SystemId)
                 {
                     Caption = 'System Id';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemId');
+                    end;
                 }
                 field(lineNo_; Rec."Line No.")
                 {
                     Caption = 'Line No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('lineNo_');
+                    end;
                 }
                 field(resourceNo_; Rec."Resource No.")
                 {
                     Caption = 'Resource No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('resourceNo_');
+                    end;
                 }
                 field(date; Rec.Date)
                 {
                     Caption = 'Date';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('date');
+                    end;
                 }
                 field(absenceReasonCode; Rec."Absence Reason Code")
                 {
                     Caption = 'Absence Reason Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('absenceReasonCode');
+                    end;
                 }
                 field(hours; Rec.Hours)
                 {
                     Caption = 'Hours';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('hours');
+                    end;
                 }
                 field(existingCapacity; Rec."Existing Capacity")
                 {
                     Caption = 'Existing Capacity';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('existingCapacity');
+                    end;
                 }
             }
         }
@@ -59,7 +87,9 @@ page 50700 "RegisterAbsenceApi Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec);
+        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"RegisterAbsenceApi Opt", 'PATCH/PUT');
         exit(true);
     end;
 
@@ -67,7 +97,9 @@ page 50700 "RegisterAbsenceApi Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('DELETE', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec);
+        IncomingRequestLogger.LogRecordWithMap('DELETE', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"RegisterAbsenceApi Opt", 'DELETE');
         exit(true);
     end;
 
@@ -76,9 +108,25 @@ page 50700 "RegisterAbsenceApi Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
         APIKeyMgt: Codeunit "API Key Mgt Opt.";
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
         if Rec."Line No." = -1 then
             Rec."Line No." := APIKeyMgt.GetNextAbsenceLineNo();
+        IncomingRequestLogger.MarkCompleted(Page::"RegisterAbsenceApi Opt", 'POST');
         exit(true);
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('SystemId', 'systemId');
+        FieldMap.Add('Line No.', 'lineNo_');
+        FieldMap.Add('Resource No.', 'resourceNo_');
+        FieldMap.Add('Date', 'date');
+        FieldMap.Add('Absence Reason Code', 'absenceReasonCode');
+        FieldMap.Add('Hours', 'hours');
+        FieldMap.Add('Existing Capacity', 'existingCapacity');
     end;
 }

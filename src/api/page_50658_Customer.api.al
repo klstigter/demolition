@@ -20,38 +20,74 @@ page 50658 CustomersOpt
                 field(systemId; Rec.SystemId)
                 {
                     Caption = 'System Id';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemId');
+                    end;
                 }
                 field(no; Rec."No.")
                 {
                     Caption = 'No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('no');
+                    end;
                 }
                 field(name; Rec.Name)
                 {
                     Caption = 'Name';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('name');
+                    end;
                 }
                 field(address; Rec.Address)
                 {
                     Caption = 'Address';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('address');
+                    end;
                 }
                 field(address2; Rec."Address 2")
                 {
                     Caption = 'Address 2';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('address2');
+                    end;
                 }
                 field(city; Rec.City)
                 {
                     Caption = 'City';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('city');
+                    end;
                 }
                 field(County; Rec.County)
                 {
                     Caption = 'County';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('County');
+                    end;
                 }
                 field(postCode; Rec."Post Code")
                 {
                     Caption = 'Postal Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('postCode');
+                    end;
                 }
                 field(countryRegionId; Rec."Country/Region Code")
                 {
                     Caption = 'Country Region Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('countryRegionId');
+                    end;
                 }
                 field(blocked; BlockedText)
                 {
@@ -71,10 +107,18 @@ page 50658 CustomersOpt
                 field(systemCreatedAt; Rec.SystemCreatedAt)
                 {
                     Caption = 'Created At';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemCreatedAt');
+                    end;
                 }
                 field(systemModifiedAt; Rec.SystemModifiedAt)
                 {
                     Caption = 'Modified At';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemModifiedAt');
+                    end;
                 }
             }
         }
@@ -111,7 +155,9 @@ page 50658 CustomersOpt
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"CustomersOpt", 'Customers', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"CustomersOpt", 'Customers', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"CustomersOpt", 'POST');
         exit(true);
     end;
 
@@ -120,7 +166,9 @@ page 50658 CustomersOpt
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"CustomersOpt", 'Customers', Rec);
+        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"CustomersOpt", 'Customers', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"CustomersOpt", 'PATCH/PUT');
         exit(true);
     end;
 
@@ -128,7 +176,27 @@ page 50658 CustomersOpt
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('DELETE', Page::"CustomersOpt", 'Customers', Rec);
+        IncomingRequestLogger.LogRecordWithMap('DELETE', Page::"CustomersOpt", 'Customers', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"CustomersOpt", 'DELETE');
         exit(true);
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('SystemId', 'systemId');
+        FieldMap.Add('No.', 'no');
+        FieldMap.Add('Name', 'name');
+        FieldMap.Add('Address', 'address');
+        FieldMap.Add('Address 2', 'address2');
+        FieldMap.Add('City', 'city');
+        FieldMap.Add('County', 'County');
+        FieldMap.Add('Post Code', 'postCode');
+        FieldMap.Add('Country/Region Code', 'countryRegionId');
+        FieldMap.Add('SystemCreatedAt', 'systemCreatedAt');
+        FieldMap.Add('SystemModifiedAt', 'systemModifiedAt');
     end;
 }

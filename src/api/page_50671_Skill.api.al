@@ -20,22 +20,42 @@ page 50671 "SkillCodeApi Opt"
                 field(systemId; Rec.SystemId)
                 {
                     Caption = 'System Id';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemId');
+                    end;
                 }
                 field(code; Rec."Code")
                 {
                     Caption = 'Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('code');
+                    end;
                 }
                 field(description; Rec.Description)
                 {
                     Caption = 'Description';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('description');
+                    end;
                 }
                 field(systemCreatedAt; Rec.SystemCreatedAt)
                 {
                     Caption = 'Created At';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemCreatedAt');
+                    end;
                 }
                 field(systemModifiedAt; Rec.SystemModifiedAt)
                 {
                     Caption = 'Modified At';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemModifiedAt');
+                    end;
                 }
             }
         }
@@ -45,7 +65,9 @@ page 50671 "SkillCodeApi Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"SkillCodeApi Opt", 'POST');
         exit(true);
     end;
 
@@ -54,7 +76,9 @@ page 50671 "SkillCodeApi Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"SkillCodeApi Opt", 'SkillCodes', Rec);
+        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"SkillCodeApi Opt", 'SkillCodes', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"SkillCodeApi Opt", 'PATCH/PUT');
         exit(true);
     end;
 
@@ -62,7 +86,21 @@ page 50671 "SkillCodeApi Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('DELETE', Page::"SkillCodeApi Opt", 'SkillCodes', Rec);
+        IncomingRequestLogger.LogRecordWithMap('DELETE', Page::"SkillCodeApi Opt", 'SkillCodes', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"SkillCodeApi Opt", 'DELETE');
         exit(true);
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('SystemId', 'systemId');
+        FieldMap.Add('Code', 'code');
+        FieldMap.Add('Description', 'description');
+        FieldMap.Add('SystemCreatedAt', 'systemCreatedAt');
+        FieldMap.Add('SystemModifiedAt', 'systemModifiedAt');
     end;
 }

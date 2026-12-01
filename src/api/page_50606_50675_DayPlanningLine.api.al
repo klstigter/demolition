@@ -22,139 +22,286 @@ page 50675 "DayPlanning Line Opt"
                 {
                     Caption = 'System Id';
                     Editable = false;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemId');
+                    end;
                 }
                 field(jobNo_; Rec."Job No.")
                 {
                     Caption = 'No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('jobNo_');
+                    end;
                 }
                 field(jobTaskNo_; Rec."Job Task No.")
                 {
                     Caption = 'Task No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('jobTaskNo_');
+                    end;
                 }
                 field(dayLineNo_; Rec."Day Line No.")
                 {
                     Caption = 'Day Line No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('dayLineNo_');
+                    end;
                 }
                 field(sequnceNo_; Rec."Sequence No.")
                 {
                     Caption = 'Sequence No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('sequnceNo_');
+                    end;
                 }
                 field(taskDate; Rec."Plan Date")
                 {
                     Caption = 'Plan Date';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('taskDate');
+                    end;
                 }
                 field(requestedResourceNo; Rec."Requested Resource No.")
                 {
                     Caption = 'Requested Resource No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('requestedResourceNo');
+                    end;
                 }
                 field(requestedPoolResourceNo; Rec."Requested Pool Resource No.")
                 {
                     Caption = 'Requested Pool Resource No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('requestedPoolResourceNo');
+                    end;
                 }
                 field(assignedResourceNo; Rec."Assigned Resource No.")
                 {
                     Caption = 'Assigned Resource No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('assignedResourceNo');
+                    end;
                 }
                 field(assignedPoolResourceNo; Rec."Assigned Pool Resource No.")
                 {
                     Caption = 'Assigned Pool Resource No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('assignedPoolResourceNo');
+                    end;
                 }
                 field(description; Rec.Description)
                 {
                     Caption = 'Description';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('description');
+                    end;
                 }
                 field(skill; Rec."Skill")
                 {
                     Caption = 'Skill';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('skill');
+                    end;
                 }
                 field(planStatus; Rec."Plan Status")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('planStatus');
+                    end;
                 }
                 field(projectManagerStatus; Rec."Project Manager Status")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('projectManagerStatus');
+                    end;
                 }
                 field(plannerStatus; Rec."Planner Status")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('plannerStatus');
+                    end;
                 }
                 field(vendorStatus; Rec."Vendor Status")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('vendorStatus');
+                    end;
                 }
                 field(approvedProjectManager; Rec."Approved Project Manager")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('approvedProjectManager');
+                    end;
                 }
                 field(startTimeRequested; Rec."Start Time Requested")
                 {
                     Caption = 'Start Time Requested';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('startTimeRequested');
+                    end;
                 }
                 field(endTimeRequested; Rec."End Time Requested")
                 {
                     Caption = 'End Time Requested';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('endTimeRequested');
+                    end;
                 }
                 field(nonWorkingMinutesRequested; Rec."Idle Minutes Requested")
                 {
                     Caption = 'Non Working Minutes Requested';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('nonWorkingMinutesRequested');
+                    end;
                 }
                 field(startTimeAssigned; Rec."Start Time Assigned")
                 {
                     Caption = 'Start Time Assigned';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('startTimeAssigned');
+                    end;
                 }
                 field(endTimeAssigned; Rec."End Time Assigned")
                 {
                     Caption = 'End Time Assigned';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('endTimeAssigned');
+                    end;
                 }
                 field(nonWorkingMinutesAssigned; Rec."Idle Minutes Assigned")
                 {
                     Caption = 'Non Working Minutes Assigned';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('nonWorkingMinutesAssigned');
+                    end;
                 }
                 field(requestedHours; Rec."Requested Hours")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('requestedHours');
+                    end;
                 }
                 field(assignedHours; Rec."Assigned Hours")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('assignedHours');
+                    end;
                 }
 
-                field(startTimeRealized; Rec."Start Time Realized") { }
-                field(endTimeRealized; Rec."End Time Realized") { }
-                field(realizedHours; Rec."Realized Hours") { }
+                field(startTimeRealized; Rec."Start Time Realized") {
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('startTimeRealized');
+                    end;
+                }
+                field(endTimeRealized; Rec."End Time Realized") {
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('endTimeRealized');
+                    end;
+                }
+                field(realizedHours; Rec."Realized Hours") {
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('realizedHours');
+                    end;
+                }
 
                 field(workedHours; Rec."Worked Hours")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('workedHours');
+                    end;
                 }
                 field(dataOwner; Rec."Data Owner")
                 {
                     Caption = 'Data Owner';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('dataOwner');
+                    end;
                 }
                 field(requestedLeader; Rec."Requested Leader")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('requestedLeader');
+                    end;
                 }
                 field(requestedTeamLeader; Rec."Requested Team Leader")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('requestedTeamLeader');
+                    end;
                 }
                 field(assignedLeader; Rec."Assigned Leader")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('assignedLeader');
+                    end;
                 }
                 field(assignedTeamLeader; Rec."Assigned Team Leader")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('assignedTeamLeader');
+                    end;
                 }
                 field(orderIntakeNo; Rec."Order Intake No.")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('orderIntakeNo');
+                    end;
                 }
                 field(sequenceNo; Rec."Sequence No.")
                 {
                     ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('sequenceNo');
+                    end;
                 }
             }
         }
@@ -182,7 +329,9 @@ page 50675 "DayPlanning Line Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec);
+        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"DayPlanning Line Opt", 'PATCH/PUT');
         exit(true);
     end;
 
@@ -190,7 +339,9 @@ page 50675 "DayPlanning Line Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('DELETE', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec);
+        IncomingRequestLogger.LogRecordWithMap('DELETE', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"DayPlanning Line Opt", 'DELETE');
         exit(true);
     end;
 
@@ -206,11 +357,14 @@ page 50675 "DayPlanning Line Opt"
         HeaderMismatchErr: Label 'Day Planning line Job No. %1 / Job Task No. %2 does not match the header Job No. %3 / Job Task No. %4.';
         NoDefaultSkillErr: Label 'Cannot insert this Day Planning line: no Skill was submitted, and "Daily Optimizer Setup"."Default Skill" is not set. Configure a Default Skill, or submit a Skill value.';
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
         // Step 1: snapshot ALL incoming API data FIRST, before Rec is touched
         TempLine.Copy(Rec);
-        if GlobalSessionVar.IsHeaderInsertPending() then
+        if GlobalSessionVar.IsHeaderInsertPending() then begin
+            IncomingRequestLogger.MarkCompleted(Page::"DayPlanning Line Opt", 'POST');
             exit(false); // phantom pre-header bind of the first line - the real deep-insert pass follows
+        end;
 
         TempLine.TestField("Job No.");
         TempLine.TestField("Job Task No.");
@@ -282,9 +436,52 @@ page 50675 "DayPlanning Line Opt"
         GlobalSessionVar.SetDayPlanningTemp(NewLine); // stash the inserted line in a global temp table for retrieval by the parent header API
 
         // BC must NOT insert again
+        IncomingRequestLogger.MarkCompleted(Page::"DayPlanning Line Opt", 'POST');
         exit(false);
     end;
 
     var
         GlobalSessionVar: Codeunit "Global Session Var Opt.";
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('SystemId', 'systemId');
+        FieldMap.Add('Job No.', 'jobNo_');
+        FieldMap.Add('Job Task No.', 'jobTaskNo_');
+        FieldMap.Add('Day Line No.', 'dayLineNo_');
+        FieldMap.Add('Sequence No.', 'sequnceNo_|sequenceNo');
+        FieldMap.Add('Plan Date', 'taskDate');
+        FieldMap.Add('Requested Resource No.', 'requestedResourceNo');
+        FieldMap.Add('Requested Pool Resource No.', 'requestedPoolResourceNo');
+        FieldMap.Add('Assigned Resource No.', 'assignedResourceNo');
+        FieldMap.Add('Assigned Pool Resource No.', 'assignedPoolResourceNo');
+        FieldMap.Add('Description', 'description');
+        FieldMap.Add('Skill', 'skill');
+        FieldMap.Add('Plan Status', 'planStatus');
+        FieldMap.Add('Project Manager Status', 'projectManagerStatus');
+        FieldMap.Add('Planner Status', 'plannerStatus');
+        FieldMap.Add('Vendor Status', 'vendorStatus');
+        FieldMap.Add('Approved Project Manager', 'approvedProjectManager');
+        FieldMap.Add('Start Time Requested', 'startTimeRequested');
+        FieldMap.Add('End Time Requested', 'endTimeRequested');
+        FieldMap.Add('Idle Minutes Requested', 'nonWorkingMinutesRequested');
+        FieldMap.Add('Start Time Assigned', 'startTimeAssigned');
+        FieldMap.Add('End Time Assigned', 'endTimeAssigned');
+        FieldMap.Add('Idle Minutes Assigned', 'nonWorkingMinutesAssigned');
+        FieldMap.Add('Requested Hours', 'requestedHours');
+        FieldMap.Add('Assigned Hours', 'assignedHours');
+        FieldMap.Add('Start Time Realized', 'startTimeRealized');
+        FieldMap.Add('End Time Realized', 'endTimeRealized');
+        FieldMap.Add('Realized Hours', 'realizedHours');
+        FieldMap.Add('Worked Hours', 'workedHours');
+        FieldMap.Add('Data Owner', 'dataOwner');
+        FieldMap.Add('Requested Leader', 'requestedLeader');
+        FieldMap.Add('Requested Team Leader', 'requestedTeamLeader');
+        FieldMap.Add('Assigned Leader', 'assignedLeader');
+        FieldMap.Add('Assigned Team Leader', 'assignedTeamLeader');
+        FieldMap.Add('Order Intake No.', 'orderIntakeNo');
+    end;
 }
