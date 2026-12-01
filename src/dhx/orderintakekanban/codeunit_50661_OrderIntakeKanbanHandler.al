@@ -17,7 +17,7 @@ codeunit 50661 "Order Intake Kanban Handler"
     procedure BuildKanbanJson(): Text
     var
         OrderIntake: Record "Order Intake Header Opt.";
-        StatusEnum: Enum "DayPlanning Order Intake Status";
+        StatusEnum: Enum "Order Intake Status";
         Columns: JsonArray;
         Cards: JsonArray;
         CustomerOptionsArr: JsonArray;
@@ -161,12 +161,12 @@ codeunit 50661 "Order Intake Kanban Handler"
     procedure UpdateCardStatus(EntryNo: Code[20]; NewStatusInt: Integer)
     var
         OrderIntake: Record "Order Intake Header Opt.";
-        NewStatus: Enum "DayPlanning Order Intake Status";
+        NewStatus: Enum "Order Intake Status";
     begin
         if not OrderIntake.Get(EntryNo) then
             exit;
 
-        NewStatus := Enum::"DayPlanning Order Intake Status".FromInteger(NewStatusInt);
+        NewStatus := Enum::"Order Intake Status".FromInteger(NewStatusInt);
 
         if OrderIntake.Status = NewStatus then
             exit; // No change – nothing to write
@@ -285,7 +285,7 @@ codeunit 50661 "Order Intake Kanban Handler"
         OrderIntake: Record "Order Intake Header Opt.";
     begin
         OrderIntake.Init();
-        OrderIntake.Status := Enum::"DayPlanning Order Intake Status".FromInteger(ColumnIdInt);
+        OrderIntake.Status := Enum::"Order Intake Status".FromInteger(ColumnIdInt);
         OrderIntake."Order Date" := Today();
         OrderIntake.Insert(true);
     end;

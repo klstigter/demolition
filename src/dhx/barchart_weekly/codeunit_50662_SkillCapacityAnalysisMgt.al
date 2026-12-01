@@ -83,9 +83,9 @@ codeunit 50662 "Skill Capacity Analysis Mgt."
     /// Builds the JSON payload for the stacked "Capacity vs Requested" chart on page 50692,
     /// ready to hand straight to CurrPage.DhxBarChart.LoadData. Covers the full Monday..Sunday
     /// period (PeriodStartDate is expected to already be a Monday, same convention as the page's own
-    /// PeriodStartDate) - two categories per weekday ("<Wkd>|Capacity" / "<Wkd>|Requested",
+    /// PeriodStartDate) - two categories per weekday ("&lt;Wkd>|Capacity" / "&lt;Wkd>|Requested",
     /// left-to-right, Capacity first - still unique per bar for DHTMLX's positioning, but
-    /// wrapper.js's textTemplate strips the "<Wkd>|" prefix for display), with the weekday name
+    /// wrapper.js's textTemplate strips the "&lt;Wkd>|" prefix for display), with the weekday name
     /// ALSO carried separately in the top-level "dayLabels" array (one entry per day, same
     /// order) so wrapper.js can render it as its own merged row spanning that day's 2 bars.
     /// Each category is a stack of series segments, bottom to top: "Assigned Capacity" (a single

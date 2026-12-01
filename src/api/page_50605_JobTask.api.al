@@ -90,10 +90,29 @@ page 50605 "JobTaskApi Opt"
         Rec."Job Task No." := AutoKeyTok; // the API framework rejects a blank key before OnInsertRecord; replaced there when still untouched
     end;
 
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"JobTaskApi Opt", 'jobTasks', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"JobTaskApi Opt", 'jobTasks', Rec);
+        exit(true);
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         APIKeyMgt: Codeunit "API Key Mgt Opt.";
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"JobTaskApi Opt", 'jobTasks', Rec);
         if Rec."Job Task No." = AutoKeyTok then begin
             Rec.TestField("Job No.");
             Rec."Job Task No." := APIKeyMgt.GetNextJobTaskNo(Rec."Job No.");

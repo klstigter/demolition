@@ -89,5 +89,28 @@ page 50673 "CapacityApi Opt"
         CapacityPerDayPerResource.Close();
     end;
 
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('POST', Page::"CapacityApi Opt", 'Capacities', Rec);
+        exit(true);
+    end;
 
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"CapacityApi Opt", 'Capacities', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"CapacityApi Opt", 'Capacities', Rec);
+        exit(true);
+    end;
 }

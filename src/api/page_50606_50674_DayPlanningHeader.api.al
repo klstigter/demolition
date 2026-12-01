@@ -55,9 +55,11 @@ page 50674 "DayPlanning Header Opt"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         JobTask: Record "Job Task";
         GlobalSessionVar: Codeunit "Global Session Var Opt.";
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"DayPlanning Header Opt", 'CreateDayPlannings', Rec);
         GlobalSessionVar.SetHeaderInsertPending(false);
 
         // Validate the referenced Job Task exists before accepting any day planning lines
@@ -112,5 +114,4 @@ page 50674 "DayPlanning Header Opt"
         ResultJson.WriteTo(ResultText);
         exit(ResultText);
     end;
-
 }

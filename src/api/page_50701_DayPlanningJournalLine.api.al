@@ -81,8 +81,28 @@ page 50701 "DayPlanningJournalLineApi Opt"
         }
     }
 
-    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"DayPlanningJournalLineApi Opt", 'DayPlanningJournalLines', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"DayPlanningJournalLineApi Opt", 'DayPlanningJournalLines', Rec);
+        exit(true);
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('POST', Page::"DayPlanningJournalLineApi Opt", 'DayPlanningJournalLines', Rec);
         Rec.TestField("Template Name");
         Rec.TestField("Batch Name");
         Rec.TestField("DayPlanning Line No.");

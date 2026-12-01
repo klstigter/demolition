@@ -5010,7 +5010,7 @@ codeunit 50604 "DHX Data Handler"
     /// loop's own SetFilter below, so they can't manufacture a spurious tree branch; that case is
     /// handled separately via the "No Skill Assigned" bucket (ResourceHasAny).
     ///
-    /// CombinedSkills is keyed by composite "<Resource No.>|<Skill Code>" (mirrors the tree's leaf
+    /// CombinedSkills is keyed by composite "&lt;Resource No.>|&lt;Skill Code>" (mirrors the tree's leaf
     /// key format) for O(1) single-pair membership tests. ResourceHasAny is keyed by plain
     /// Resource No. and answers "does this resource have ANY skill entry at all" - used to decide
     /// "No Skill Assigned" bucket membership without re-deriving it from CombinedSkills.
@@ -5019,7 +5019,7 @@ codeunit 50604 "DHX Data Handler"
     /// enumerate which skill branches to duplicate a Capacity bar onto - a Dictionary keyed by
     /// composite text like CombinedSkills can't be enumerated by "all skills for one resource").
     ///
-    /// RegisteredSkills is keyed by the same composite "<Resource No.>|<Skill Code>" format as
+    /// RegisteredSkills is keyed by the same composite "&lt;Resource No.>|&lt;Skill Code>" format as
     /// CombinedSkills, but only ever populated from Source 1 ("Resource Skill" master-data
     /// registrations) - never from Sources 2/3 (Day-Planning-observed pairs). It lets a caller
     /// distinguish, for a given (resource, skill) pair that IS in CombinedSkills, whether that
@@ -5089,8 +5089,8 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
-    /// Extracts the plain Resource "No." from a composite tree/section key ("<No.>|<SkillCode>"
-    /// or "<No.>|~NOSKILL~"). Falls back to returning the input unchanged if it isn't composite,
+    /// Extracts the plain Resource "No." from a composite tree/section key ("&lt;No.>|&lt;SkillCode>"
+    /// or "&lt;No.>|~NOSKILL~"). Falls back to returning the input unchanged if it isn't composite,
     /// so callers stay safe against any legacy plain-key value. Callers must still guard against
     /// "SKILL|..." folder-node keys themselves before calling this.
     /// </summary>
@@ -5201,7 +5201,7 @@ codeunit 50604 "DHX Data Handler"
     /// trailing "No Skill Assigned" node - omitted entirely when SkillFilter is set, since a
     /// specific skill filter can never match a resource that has none. Skill/Resource nodes with
     /// no (matching) children are omitted entirely, same convention as GetYUnitElementsJSON_Pool.
-    /// Leaf key is the composite "<Resource No.>|<Skill Code>" (or "<Resource No.>|~NOSKILL~"),
+    /// Leaf key is the composite "&lt;Resource No.>|&lt;Skill Code>" (or "&lt;Resource No.>|~NOSKILL~"),
     /// so a Day Planning/Capacity bar's section_id can target the specific skill row it belongs
     /// on (see SkillResScheduler_ExtractResourceNo for turning this back into a plain Resource
     /// No.); event resource_id stays the plain Resource No. for tooltip/lookup purposes. Skill
@@ -5403,7 +5403,7 @@ codeunit 50604 "DHX Data Handler"
 
     /// <summary>
     /// True when at least one skill in SkillList satisfies SkillFilter's filter expression (via a
-    /// throwaway temporary "Skill Code" table so full BC filter syntax - "A|B", ranges, "<>X" -
+    /// throwaway temporary "Skill Code" table so full BC filter syntax - "A|B", ranges, "&lt;&gt;X" -
     /// works against an in-memory list rather than a real query). Blank SkillFilter always
     /// matches, same not-blank convention as ResourceMatchesNoFilter/ResourceMatchesSkillFilter.
     /// Used by SkillResScheduler_BuildCapacityJson to decide whether a resource's Res. Capacity
@@ -5537,7 +5537,7 @@ codeunit 50604 "DHX Data Handler"
 
     /// <summary>
     /// "HH:mm" text for a Time value, blank when 0T (used by the JS-side progress-split
-    /// segment math). Built via explicit zero-padding rather than the "<Hours24,2>" custom
+    /// segment math). Built via explicit zero-padding rather than the "&lt;Hours24,2>" custom
     /// format placeholder - that placeholder space-pads single-digit hours/minutes here (e.g.
     /// "08:00" comes back as " 8:00"), which the JS-side parseHHmm expects zero-padded.
     /// </summary>
@@ -6301,9 +6301,9 @@ codeunit 50604 "DHX Data Handler"
     /// Day Planning/Capacity activity in the visible week still appears as long as it has at
     /// least one matching Resource.
     ///
-    /// Leaf key is the composite "<Resource No.>|<Resource Group No.>" (or "<Resource No.>|
-    /// ~NONE~" for the None bucket) - structurally parallel to the Skill tree's "<Resource No.>|
-    /// <Skill Code>" leaf key, so SkillResScheduler_ExtractResourceNo (splits on '|', takes part
+    /// Leaf key is the composite "&lt;Resource No.>|&lt;Resource Group No.>" (or "&lt;Resource No.>|
+    /// ~NONE~" for the None bucket) - structurally parallel to the Skill tree's "&lt;Resource No.>|
+    /// &lt;Skill Code>" leaf key, so SkillResScheduler_ExtractResourceNo (splits on '|', takes part
     /// 1) works unchanged on either key style. Group node key is "GROUP|" + Resource Group No.
     /// (or "GROUP|~NONE~"), which can never collide with a leaf key, mirroring the Skill tree's
     /// "SKILL|" prefix convention.
@@ -7402,7 +7402,7 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
-    /// Parses a Day Task Line id ("<Job No.>|<Job Task No.>|<Day Line No.>") back into its parts
+    /// Parses a Day Task Line id ("&lt;Job No.>|&lt;Job Task No.>|&lt;Day Line No.>") back into its parts
     /// so the caller can Day Planning.Get(JobNo, JobTaskNo, DayLineNo).
     /// </summary>
     local procedure ReqAssign_ParseId(IdTxt: Text; var JobNo: Code[20]; var JobTaskNo: Code[20]; var DayLineNo: Integer)

@@ -57,8 +57,10 @@ page 50728 "JobBatch Header Opt"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         GlobalSessionVar: Codeunit "Global Session Var Opt.";
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"JobBatch Header Opt", 'jobBatches', Rec);
         GlobalSessionVar.SetHeaderInsertPending(false);
         exit(true); // insert into the temp table only, so the nested part can resolve its SubPageLink
     end;

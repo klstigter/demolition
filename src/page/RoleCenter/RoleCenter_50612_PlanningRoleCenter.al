@@ -324,6 +324,13 @@ page 50612 "Planning Role Center"
                     ApplicationArea = All;
                     RunObject = page "Update and Delete Log List";
                 }
+                action("Incoming Request Log Entries")
+                {
+                    Caption = 'Incoming Request Log Entries';
+                    Image = Setup;
+                    ApplicationArea = All;
+                    RunObject = page "Incoming Request Log Entries";
+                }
             }
         }
     }

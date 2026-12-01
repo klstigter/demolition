@@ -54,10 +54,29 @@ page 50700 "RegisterAbsenceApi Opt"
         Rec."Line No." := -1; // the API framework rejects a zero key before OnInsertRecord; replaced there when still untouched
     end;
 
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec);
+        exit(true);
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         APIKeyMgt: Codeunit "API Key Mgt Opt.";
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"RegisterAbsenceApi Opt", 'RegisterAbsences', Rec);
         if Rec."Line No." = -1 then
             Rec."Line No." := APIKeyMgt.GetNextAbsenceLineNo();
         exit(true);

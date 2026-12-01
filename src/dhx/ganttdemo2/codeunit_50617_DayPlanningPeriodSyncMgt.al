@@ -36,9 +36,9 @@ codeunit 50617 "DayPlanning Period Sync Mgt."
     /// new Task Dates per scenario spec. Populates TempPreviewBuffer with only affected records.
     /// Returns TRUE if at least one record is affected.
     ///
-    /// Scenario 1.1 – Shift Left/Right:    OldStart <> NewStart AND OldEnd <> NewEnd
-    /// Scenario 1.2 – Right Bar change:    OldStart = NewStart  AND OldEnd <> NewEnd
-    /// Scenario 1.3 – Left Bar change:     OldStart <> NewStart AND OldEnd = NewEnd
+    /// Scenario 1.1 – Shift Left/Right:    OldStart &lt;&gt; NewStart AND OldEnd &lt;&gt; NewEnd
+    /// Scenario 1.2 – Right Bar change:    OldStart = NewStart  AND OldEnd &lt;&gt; NewEnd
+    /// Scenario 1.3 – Left Bar change:     OldStart &lt;&gt; NewStart AND OldEnd = NewEnd
     ///
     /// Active-day resolution: the Work-Hour Template used to decide which weekdays are
     /// active is the Job Task's own "Work Hour Template" if set, else Daily Optimizer

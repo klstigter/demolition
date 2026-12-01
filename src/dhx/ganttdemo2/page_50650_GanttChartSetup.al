@@ -110,7 +110,6 @@ page 50650 "Gantt Chart Setup"
     end;
 
     var
-        [InDataSet]
         DateRangeVisible: Boolean;
         CalculateVisible: Boolean;
 
