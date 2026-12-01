@@ -21,7 +21,28 @@ report 50600 "RepairData"
 
     trigger OnPreReport()
     begin
-        ClearDefaultDimensionValuePosting();
+        ResetDayPlanningPosted('3fac955c-6fed-f111-84e4-70a8a581be72');
+    end;
+
+    /// <summary>
+    /// One-off repair: Day Planning (by SystemId) back to not posted, so it can be posted again from a test.
+    /// Posted = false and the Job / Resource Entry No. links cleared. Modify(false): no trigger runs.
+    /// </summary>
+    local procedure ResetDayPlanningPosted(DayPlanningSystemId: Text)
+    var
+        DayPlanning: Record "Day Planning";
+        SysId: Guid;
+    begin
+        Evaluate(SysId, DayPlanningSystemId);
+        if not DayPlanning.GetBySystemId(SysId) then begin
+            Message('Day Planning %1 not found in this company.', DayPlanningSystemId);
+            exit;
+        end;
+        DayPlanning.Posted := false;
+        DayPlanning."Job Entry No." := 0;
+        DayPlanning."Resource Entry No." := 0;
+        DayPlanning.Modify(false);
+        Message('Day Planning %1 / %2 / %3 set to Posted = No.', DayPlanning."Job No.", DayPlanning."Job Task No.", DayPlanning."Day Line No.");
     end;
 
     /// <summary>

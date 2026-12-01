@@ -11,7 +11,10 @@ codeunit 50602 "Incoming Request Log Test"
     local procedure Initialize()
     var
         LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
     begin
+        // Tests read the log right after logging: use the in-session insert (StartSession is not allowed in these tests anyway).
+        Logger.SetSynchronousForTest(true);
         TestCustNo := 'IRLTST-CUST';
         LogEntry.DeleteAll();
         UnregisterPage(Page::"SkillCodeApi Opt");
@@ -211,6 +214,59 @@ codeunit 50602 "Incoming Request Log Test"
     end;
 
     [Test]
+    procedure GivenFieldMap_WhenFieldNotInSentFields_ThenNotLogged()
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+        FieldMap: Dictionary of [Text, Text];
+        SentFields: List of [Text];
+        Payload: JsonObject;
+    begin
+        Initialize();
+        CreateCustomer(Customer);
+        FieldMap.Add('No.', 'no');
+        FieldMap.Add('Name', 'displayName');
+        SentFields.Add('displayName');
+
+        Logger.LogRecordWithMap('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer, FieldMap, SentFields);
+
+        GetLastEntry(LogEntry);
+        GetPayload(LogEntry, Payload);
+        AssertAreEqual('Log Test Customer', GetPayloadValue(Payload, 'displayName'), 'Sent mapped field uses API name.');
+        AssertAreEqual('<missing>', GetPayloadValue(Payload, 'no'), 'Mapped field not sent must be omitted.');
+        AssertAreEqual('<missing>', GetPayloadValue(Payload, 'Name'), 'Table field name must not be used.');
+        AssertAreEqual('<missing>', GetPayloadValue(Payload, 'Credit Limit (LCY)'), 'Unmapped field must be omitted.');
+    end;
+
+    [Test]
+    procedure GivenFieldMap_WhenSentFieldIsBlank_ThenStillLogged()
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+        FieldMap: Dictionary of [Text, Text];
+        SentFields: List of [Text];
+        Payload: JsonObject;
+    begin
+        Initialize();
+        CreateCustomer(Customer);
+        Customer.Address := '';
+        Customer."Credit Limit (LCY)" := 0;
+        FieldMap.Add('Address', 'addressLine1');
+        FieldMap.Add('Credit Limit (LCY)', 'creditLimit');
+        SentFields.Add('addressLine1');
+        SentFields.Add('creditLimit');
+
+        Logger.LogRecordWithMap('PATCH/PUT', Page::"SkillCodeApi Opt", 'SkillCodes', Customer, FieldMap, SentFields);
+
+        GetLastEntry(LogEntry);
+        GetPayload(LogEntry, Payload);
+        AssertAreEqual('', GetPayloadValue(Payload, 'addressLine1'), 'Sent blank text must be logged.');
+        AssertAreEqual('0', GetPayloadValue(Payload, 'creditLimit'), 'Sent zero must be logged.');
+    end;
+
+    [Test]
     procedure GivenMultipleCalls_WhenOpeningListPage_ThenDescendingReadOnly()
     var
         Customer: Record Customer;
@@ -335,5 +391,147 @@ codeunit 50602 "Incoming Request Log Test"
         Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
         Logger.LogRecord('PATCH/PUT', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
         Logger.LogRecord('DELETE', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+    end;
+
+    [Test]
+    procedure GivenSessionCannotStart_WhenLogRecord_ThenFallsBackToInSessionInsert()
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+        Payload: JsonObject;
+    begin
+        // In this test run StartSession is refused ('Sessions can only be started in tests ... TestIsolation Disabled'),
+        // so the async path must swallow that and fall back to a normal insert: the row must exist.
+        Initialize();
+        CreateCustomer(Customer);
+        Logger.SetSynchronousForTest(false);
+
+        Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+
+        Logger.SetSynchronousForTest(true);
+        AssertAreEqual(1, LogEntry.Count(), 'Log entry count after StartSession fallback.');
+        GetLastEntry(LogEntry);
+        GetPayload(LogEntry, Payload);
+        AssertAreEqual(TestCustNo, GetPayloadValue(Payload, 'No.'), 'Fallback payload No.');
+    end;
+
+    [Test]
+    procedure GivenLoggedRequest_WhenNotMarked_ThenStatusIsReceivedWithLogId()
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+    begin
+        Initialize();
+        CreateCustomer(Customer);
+
+        Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+
+        GetLastEntry(LogEntry);
+        AssertAreEqual(Format(LogEntry."Request Status"::Received), Format(LogEntry."Request Status"), 'Default status.');
+        AssertAreEqual(0, LogEntry."Success HTTP Code", 'Success HTTP Code before completion.');
+        AssertAreEqual('', LogEntry."Error Text", 'Error text before failure.');
+        if IsNullGuid(LogEntry."Log ID") then
+            Error('Log ID must be filled.');
+        AssertAreEqual(Format(LogEntry."Log ID"), Format(Logger.GetLastLogId(Page::"SkillCodeApi Opt")), 'Remembered Log ID.');
+    end;
+
+    [Test]
+    procedure GivenLoggedRequest_WhenMarkCompleted_ThenCompletedWithMethodCode()
+    begin
+        Initialize();
+        AssertCompletedCode('POST', 201);
+        AssertCompletedCode('PATCH/PUT', 200);
+        AssertCompletedCode('PUT', 200);
+        AssertCompletedCode('PATCH', 200);
+        AssertCompletedCode('DELETE', 204);
+    end;
+
+    local procedure AssertCompletedCode(Method: Text[10]; ExpectedCode: Integer)
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+    begin
+        CreateCustomer(Customer);
+        Logger.LogRecord(Method, Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+
+        Logger.MarkCompleted(Page::"SkillCodeApi Opt", Method);
+
+        GetLastEntry(LogEntry);
+        AssertAreEqual(Format(LogEntry."Request Status"::Completed), Format(LogEntry."Request Status"), 'Status after MarkCompleted ' + Method);
+        AssertAreEqual(ExpectedCode, LogEntry."Success HTTP Code", 'Success HTTP Code ' + Method);
+        AssertAreEqual(Format(LogEntry."Request Status"::Completed), Format(LogEntry."Request Status"), 'Still completed.');
+    end;
+
+    [Test]
+    procedure GivenCompletedRow_WhenMarkCompletedAgainOrNothingLogged_ThenNoOtherRowTouched()
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+    begin
+        Initialize();
+        CreateCustomer(Customer);
+        Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+        Logger.MarkCompleted(Page::"SkillCodeApi Opt", 'POST');
+        // second row logged but never marked; a repeated MarkCompleted must not touch the first row's id again
+        Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+        SetCapture(false);
+        // capture off: nothing logged, the remembered id is forgotten, so MarkCompleted is a no-op
+        Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+        Logger.MarkCompleted(Page::"SkillCodeApi Opt", 'POST');
+
+        AssertAreEqual(2, LogEntry.Count(), 'Log entry count.');
+        LogEntry.FindLast();
+        AssertAreEqual(Format(LogEntry."Request Status"::Received), Format(LogEntry."Request Status"), 'Second row stays Received.');
+        LogEntry.FindFirst();
+        AssertAreEqual(Format(LogEntry."Request Status"::Completed), Format(LogEntry."Request Status"), 'First row Completed.');
+    end;
+
+    [Test]
+    procedure GivenLoggedRequest_WhenMarkFailed_ThenErrorTextStoredAndTruncated()
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+        LongText: Text;
+        i: Integer;
+    begin
+        Initialize();
+        CreateCustomer(Customer);
+        Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+        Logger.MarkFailed(Page::"SkillCodeApi Opt", 'Short error');
+        GetLastEntry(LogEntry);
+        AssertAreEqual('Short error', LogEntry."Error Text", 'Error text.');
+        AssertAreEqual(Format(LogEntry."Request Status"::Received), Format(LogEntry."Request Status"), 'Failed row stays Received.');
+
+        Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+        for i := 1 to 400 do
+            LongText += '0123456789';
+        Logger.MarkFailed(Page::"SkillCodeApi Opt", LongText);
+        GetLastEntry(LogEntry);
+        AssertAreEqual(2048, StrLen(LogEntry."Error Text"), 'Error text truncated to field length.');
+    end;
+
+    [Test]
+    procedure GivenSessionCannotStart_WhenMarkCompleted_ThenFallsBackToInSessionUpdate()
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+    begin
+        // StartSession is refused in this test run: the status update must fall back to an update in the caller's session.
+        Initialize();
+        CreateCustomer(Customer);
+        Logger.LogRecord('DELETE', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+        Logger.SetSynchronousForTest(false);
+
+        Logger.MarkCompleted(Page::"SkillCodeApi Opt", 'DELETE');
+
+        Logger.SetSynchronousForTest(true);
+        GetLastEntry(LogEntry);
+        AssertAreEqual(204, LogEntry."Success HTTP Code", 'Fallback Success HTTP Code.');
     end;
 }

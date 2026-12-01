@@ -21,58 +21,114 @@ page 50731 "JobTaskBatch Line Opt"
                 {
                     Caption = 'System Id';
                     Editable = false;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemId');
+                    end;
                 }
                 field(jobNo_; Rec."Job No.")
                 {
                     Caption = 'Job No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('jobNo_');
+                    end;
                 }
                 field(jobTaskNo_; Rec."Job Task No.")
                 {
                     Caption = 'Task No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('jobTaskNo_');
+                    end;
                 }
                 field(taskType; Rec."Job Task Type")
                 {
                     Caption = 'Task Type';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('taskType');
+                    end;
                 }
                 field(description; Rec.Description)
                 {
                     Caption = 'Description';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('description');
+                    end;
                 }
                 field(projectManager; Rec."Project Manager")
                 {
                     Caption = 'Project Manager';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('projectManager');
+                    end;
                 }
                 field(plannedStartDate; Rec.VisualBarStartDate)
                 {
                     Caption = 'Planned Start Date';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('plannedStartDate');
+                    end;
                 }
                 field(plannedEndDate; Rec.VisualBarEndDate)
                 {
                     Caption = 'Planned End Date';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('plannedEndDate');
+                    end;
                 }
                 field(address; Rec."Sell-to Address")
                 {
                     Caption = 'Sell-to Address';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('address');
+                    end;
                 }
                 field(address2; Rec."Sell-to Address 2")
                 {
                     Caption = 'Sell-to Address 2';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('address2');
+                    end;
                 }
                 field(city; Rec."Sell-to City")
                 {
                     Caption = 'Sell-to City';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('city');
+                    end;
                 }
                 field(county; Rec."Sell-to County")
                 {
                     Caption = 'Sell-to County';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('county');
+                    end;
                 }
                 field(regionCode; Rec."Sell-to Country/Region Code")
                 {
                     Caption = 'Sell-to Country/Region Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('regionCode');
+                    end;
                 }
                 field(billtoCustomerNo; Rec."Bill-to Customer No.")
                 {
                     Caption = 'Bill-to Customer No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('billtoCustomerNo');
+                    end;
                 }
             }
         }
@@ -88,7 +144,9 @@ page 50731 "JobTaskBatch Line Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec);
+        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"JobTaskBatch Line Opt", 'PATCH/PUT');
         exit(true);
     end;
 
@@ -96,7 +154,9 @@ page 50731 "JobTaskBatch Line Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('DELETE', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec);
+        IncomingRequestLogger.LogRecordWithMap('DELETE', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"JobTaskBatch Line Opt", 'DELETE');
         exit(true);
     end;
 
@@ -122,7 +182,8 @@ page 50731 "JobTaskBatch Line Opt"
         InRegion: Code[10];
         InBillTo: Code[20];
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
         // Snapshot incoming API data first, before Rec is touched
         InSystemId := Rec.SystemId;
         InJobNo := Rec."Job No.";
@@ -139,8 +200,10 @@ page 50731 "JobTaskBatch Line Opt"
         InRegion := Rec."Sell-to Country/Region Code";
         InBillTo := Rec."Bill-to Customer No.";
 
-        if GlobalSessionVar.IsHeaderInsertPending() then
+        if GlobalSessionVar.IsHeaderInsertPending() then begin
+            IncomingRequestLogger.MarkCompleted(Page::"JobTaskBatch Line Opt", 'POST');
             exit(false); // phantom pre-header bind of the first line - the real deep-insert pass follows
+        end;
 
         if InJobNo = '' then
             Error(MandatoryFieldErr, 'jobNo_');
@@ -185,10 +248,32 @@ page 50731 "JobTaskBatch Line Opt"
         ResultLine.Add('description', NewTask.Description);
         GlobalSessionVar.AddPostResult(ResultLine);
 
+        IncomingRequestLogger.MarkCompleted(Page::"JobTaskBatch Line Opt", 'POST');
         exit(false); // BC must NOT insert again
     end;
 
     var
         AutoKeyTok: Label '#AUTO#', Locked = true;
         MandatoryFieldErr: Label 'The field "%1" is mandatory and must have a value in every jobTaskRecords line.', Comment = '%1 = JSON field name';
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('SystemId', 'systemId');
+        FieldMap.Add('Job No.', 'jobNo_');
+        FieldMap.Add('Job Task No.', 'jobTaskNo_');
+        FieldMap.Add('Job Task Type', 'taskType');
+        FieldMap.Add('Description', 'description');
+        FieldMap.Add('Project Manager', 'projectManager');
+        FieldMap.Add('VisualBarStartDate', 'plannedStartDate');
+        FieldMap.Add('VisualBarEndDate', 'plannedEndDate');
+        FieldMap.Add('Sell-to Address', 'address');
+        FieldMap.Add('Sell-to Address 2', 'address2');
+        FieldMap.Add('Sell-to City', 'city');
+        FieldMap.Add('Sell-to County', 'county');
+        FieldMap.Add('Sell-to Country/Region Code', 'regionCode');
+        FieldMap.Add('Bill-to Customer No.', 'billtoCustomerNo');
+    end;
 }

@@ -37,134 +37,266 @@ page 50623 "Job Journal Line API Opt."
                 {
                     Caption = 'System Id';
                     Editable = false;
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemId');
+                    end;
                 }
                 field(lineNo; Rec."Line No.")
                 {
                     Caption = 'Line No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('lineNo');
+                    end;
                 }
                 field(lineType; Rec."Line Type")
                 {
                     Caption = 'Line Type';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('lineType');
+                    end;
                 }
                 field(postingDate; Rec."Posting Date")
                 {
                     Caption = 'Posting Date';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('postingDate');
+                    end;
                 }
                 field(documentDate; Rec."Document Date")
                 {
                     Caption = 'Document Date';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('documentDate');
+                    end;
                 }
                 field(documentNo; Rec."Document No.")
                 {
                     Caption = 'Document No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('documentNo');
+                    end;
                 }
                 field(externalDocumentNo; Rec."External Document No.")
                 {
                     Caption = 'External Document No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('externalDocumentNo');
+                    end;
                 }
                 field(jobNo; Rec."Job No.")
                 {
                     Caption = 'Job No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('jobNo');
+                    end;
                 }
                 field(jobTaskNo; Rec."Job Task No.")
                 {
                     Caption = 'Job Task No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('jobTaskNo');
+                    end;
                 }
                 field(DayPlanningSystemId; DayPlanningSystemId)
                 {
                     Caption = 'DayPlanning System Id';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('DayPlanningSystemId');
+                    end;
                 }
                 field(type; Rec.Type)
                 {
                     Caption = 'Type';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('type');
+                    end;
                 }
                 field(no; Rec."No.")
                 {
                     Caption = 'No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('no');
+                    end;
                 }
                 field(description; Rec.Description)
                 {
                     Caption = 'Description';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('description');
+                    end;
                 }
                 field(description2; Rec."Description 2")
                 {
                     Caption = 'Description 2';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('description2');
+                    end;
                 }
                 field(quantity; Rec.Quantity)
                 {
                     Caption = 'Quantity';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('quantity');
+                    end;
                 }
                 field(unitOfMeasureCode; Rec."Unit of Measure Code")
                 {
                     Caption = 'Unit of Measure Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('unitOfMeasureCode');
+                    end;
                 }
                 field(unitCost; Rec."Unit Cost")
                 {
                     Caption = 'Unit Cost';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('unitCost');
+                    end;
                 }
                 field(unitCostLCY; Rec."Unit Cost (LCY)")
                 {
                     Caption = 'Unit Cost (LCY)';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('unitCostLCY');
+                    end;
                 }
                 field(totalCost; Rec."Total Cost")
                 {
                     Caption = 'Total Cost';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('totalCost');
+                    end;
                 }
                 field(totalCostLCY; Rec."Total Cost (LCY)")
                 {
                     Caption = 'Total Cost (LCY)';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('totalCostLCY');
+                    end;
                 }
                 field(unitPrice; Rec."Unit Price")
                 {
                     Caption = 'Unit Price';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('unitPrice');
+                    end;
                 }
                 field(lineAmount; Rec."Line Amount")
                 {
                     Caption = 'Line Amount';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('lineAmount');
+                    end;
                 }
                 field(lineDiscountAmount; Rec."Line Discount Amount")
                 {
                     Caption = 'Line Discount Amount';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('lineDiscountAmount');
+                    end;
                 }
                 field(lineDiscountPercentage; Rec."Line Discount %")
                 {
                     Caption = 'Line Discount %';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('lineDiscountPercentage');
+                    end;
                 }
                 field(genBusPostingGroup; Rec."Gen. Bus. Posting Group")
                 {
                     Caption = 'Gen. Bus. Posting Group';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('genBusPostingGroup');
+                    end;
                 }
                 field(genProdPostingGroup; Rec."Gen. Prod. Posting Group")
                 {
                     Caption = 'Gen. Prod. Posting Group';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('genProdPostingGroup');
+                    end;
                 }
                 field(skill; Rec.Skill)
                 {
                     Caption = 'Skill';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('skill');
+                    end;
                 }
                 field(invoiceResourceNo; Rec."Invoice Resource No.")
                 {
                     Caption = 'Invoice Resource No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('invoiceResourceNo');
+                    end;
                 }
                 field(approvedProjectManager; Rec."Approved Project Manager")
                 {
                     Caption = 'Approved Project Manager';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('approvedProjectManager');
+                    end;
                 }
                 field(workTypeCode; Rec."Work Type Code")
                 {
                     Caption = 'Work Type Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('workTypeCode');
+                    end;
                 }
                 field(locationCode; Rec."Location Code")
                 {
                     Caption = 'Location Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('locationCode');
+                    end;
                 }
                 field(shortcutDimension1Code; Rec."Shortcut Dimension 1 Code")
                 {
                     Caption = 'Shortcut Dimension 1 Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('shortcutDimension1Code');
+                    end;
                 }
                 field(shortcutDimension2Code; Rec."Shortcut Dimension 2 Code")
                 {
                     Caption = 'Shortcut Dimension 2 Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('shortcutDimension2Code');
+                    end;
                 }
                 field(triggerPost; TriggerPost)
                 {
@@ -172,6 +304,10 @@ page 50623 "Job Journal Line API Opt."
                     // When true, OnInsertRecord posts the entire batch in one run
                     // so all lines share a single Job Register entry.
                     Caption = 'Trigger Post';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('triggerPost');
+                    end;
                 }
             }
         }
@@ -193,7 +329,9 @@ page 50623 "Job Journal Line API Opt."
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec);
+        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"Job Journal Line API Opt.", 'PATCH/PUT');
         exit(true);
     end;
 
@@ -201,7 +339,9 @@ page 50623 "Job Journal Line API Opt."
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('DELETE', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec);
+        IncomingRequestLogger.LogRecordWithMap('DELETE', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"Job Journal Line API Opt.", 'DELETE');
         exit(true);
     end;
 
@@ -209,6 +349,33 @@ page 50623 "Job Journal Line API Opt."
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
         LogExtra: JsonObject;
+        ErrorText: Text;
+        RethrowLbl: Label '%1', Locked = true;
+    begin
+        // triggerPost and DayPlanningSystemId are page variables, not fields of Rec: add them to the log explicitly.
+        if SentFields.Contains('triggerPost') then
+            LogExtra.Add('triggerPost', TriggerPost);
+        if SentFields.Contains('DayPlanningSystemId') then
+            LogExtra.Add('DayPlanningSystemId', DayPlanningSystemId);
+        IncomingRequestLogger.LogRecordWithMapAndExtra('POST', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec, GetPayloadFieldMap(), SentFields, LogExtra);
+        Clear(SentFields);
+
+        // The body runs inside a TryFunction only to capture the error text for the log row; the SAME error is raised
+        // again right after, so the caller's response and the rollback of the request are unchanged.
+        if not TryInsertJournalLine() then begin
+            ErrorText := GetLastErrorText();
+            IncomingRequestLogger.MarkFailed(Page::"Job Journal Line API Opt.", ErrorText);
+            Error(RethrowLbl, ErrorText);
+        end;
+        IncomingRequestLogger.MarkCompleted(Page::"Job Journal Line API Opt.", 'POST');
+
+        // BC must NOT insert again
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryInsertJournalLine()
+    var
         TempLine: Record "Job Journal Line" temporary;
         ExistingLine: Record "Job Journal Line";
         DayPlanning: Record "Day Planning";
@@ -218,11 +385,6 @@ page 50623 "Job Journal Line API Opt."
         ModifyRec: Boolean;
         ErrLbl: Label 'The specified Day Planning (System Id = %1) has already been posted and cannot be referenced in a Job Journal Line.';
     begin
-        // triggerPost and DayPlanningSystemId are page variables, not fields of Rec: add them to the log explicitly.
-        LogExtra.Add('triggerPost', TriggerPost);
-        LogExtra.Add('DayPlanningSystemId', DayPlanningSystemId);
-        IncomingRequestLogger.LogRecordWithExtra('POST', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec, LogExtra);
-
         // Step 1: snapshot ALL incoming API data FIRST, before Rec is touched
         TempLine.Copy(Rec);
         TempLine.TestField("Journal Template Name");
@@ -239,6 +401,10 @@ page 50623 "Job Journal Line API Opt."
         ExistingLine.SetRange("Journal Batch Name", TempLine."Journal Batch Name");
         ExistingLine.SetRange("Opt. DayPlanning Date", DayPlanning."Plan Date");
         ExistingLine.SetRange("Opt. DayPlanning Line No.", DayPlanning."Day Line No.");
+        // One Day Planning can have several journal lines (e.g. one Item line and one Resource line): only a line of the
+        // same Type and No. is the same line again.
+        ExistingLine.SetRange(Type, TempLine.Type);
+        ExistingLine.SetRange("No.", TempLine."No.");
         if ExistingLine.FindFirst() then begin
             // Modify path: load existing PK into Rec; payload comes from TempLine (incoming)
             ModifyRec := true;
@@ -293,8 +459,8 @@ page 50623 "Job Journal Line API Opt."
         Rec."No." := TempLine."No.";
         Rec.Description := TempLine.Description;
         Rec."Description 2" := TempLine."Description 2";
-        Rec.Quantity := TempLine.Quantity;
         Rec."Unit of Measure Code" := TempLine."Unit of Measure Code";
+        Rec."Qty. per Unit of Measure" := TempLine."Qty. per Unit of Measure";
         Rec."Unit Cost" := TempLine."Unit Cost";
         Rec."Unit Price" := TempLine."Unit Price";
         Rec."Work Type Code" := TempLine."Work Type Code";
@@ -303,6 +469,9 @@ page 50623 "Job Journal Line API Opt."
         Rec."Shortcut Dimension 2 Code" := TempLine."Shortcut Dimension 2 Code";
         Rec."Gen. Bus. Posting Group" := TempLine."Gen. Bus. Posting Group";
         Rec."Gen. Prod. Posting Group" := TempLine."Gen. Prod. Posting Group";
+        // Quantity must go through Validate (last, after unit of measure, cost and price are set): it fills
+        // "Quantity (Base)" and the total cost / line amount that the posting needs.
+        Rec.Validate(Quantity, TempLine.Quantity);
 
         // Validation
         Rec.TestField("Posting Date");
@@ -321,9 +490,6 @@ page 50623 "Job Journal Line API Opt."
         // If this is the last line, post the entire batch in one run
         if TriggerPost then
             PostBatchInline(Rec."Journal Template Name", Rec."Journal Batch Name");
-
-        // BC must NOT insert again
-        exit(false);
     end;
 
     var
@@ -374,5 +540,44 @@ page 50623 "Job Journal Line API Opt."
         JobJnlLine.SetRange("Journal Batch Name", BatchName);
         if JobJnlLine.FindFirst() then
             JobJnlPostBatch.Run(JobJnlLine);
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('SystemId', 'systemId');
+        FieldMap.Add('Line No.', 'lineNo');
+        FieldMap.Add('Line Type', 'lineType');
+        FieldMap.Add('Posting Date', 'postingDate');
+        FieldMap.Add('Document Date', 'documentDate');
+        FieldMap.Add('Document No.', 'documentNo');
+        FieldMap.Add('External Document No.', 'externalDocumentNo');
+        FieldMap.Add('Job No.', 'jobNo');
+        FieldMap.Add('Job Task No.', 'jobTaskNo');
+        FieldMap.Add('Type', 'type');
+        FieldMap.Add('No.', 'no');
+        FieldMap.Add('Description', 'description');
+        FieldMap.Add('Description 2', 'description2');
+        FieldMap.Add('Quantity', 'quantity');
+        FieldMap.Add('Unit of Measure Code', 'unitOfMeasureCode');
+        FieldMap.Add('Unit Cost', 'unitCost');
+        FieldMap.Add('Total Cost', 'totalCost');
+        FieldMap.Add('Unit Cost (LCY)', 'unitCostLCY');
+        FieldMap.Add('Total Cost (LCY)', 'totalCostLCY');
+        FieldMap.Add('Unit Price', 'unitPrice');
+        FieldMap.Add('Line Amount', 'lineAmount');
+        FieldMap.Add('Line Discount Amount', 'lineDiscountAmount');
+        FieldMap.Add('Line Discount %', 'lineDiscountPercentage');
+        FieldMap.Add('Gen. Bus. Posting Group', 'genBusPostingGroup');
+        FieldMap.Add('Gen. Prod. Posting Group', 'genProdPostingGroup');
+        FieldMap.Add('Skill', 'skill');
+        FieldMap.Add('Invoice Resource No.', 'invoiceResourceNo');
+        FieldMap.Add('Approved Project Manager', 'approvedProjectManager');
+        FieldMap.Add('Work Type Code', 'workTypeCode');
+        FieldMap.Add('Location Code', 'locationCode');
+        FieldMap.Add('Shortcut Dimension 1 Code', 'shortcutDimension1Code');
+        FieldMap.Add('Shortcut Dimension 2 Code', 'shortcutDimension2Code');
     end;
 }

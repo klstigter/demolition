@@ -51,6 +51,26 @@ table 50705 "Incoming Request Log Entry"
             Caption = 'Request ID';
             DataClassification = SystemMetadata;
         }
+        field(11; "Log ID"; Guid)
+        {
+            Caption = 'Log ID';
+            DataClassification = SystemMetadata;
+        }
+        field(12; "Request Status"; Enum "Incoming Request Status")
+        {
+            Caption = 'Request Status';
+            DataClassification = SystemMetadata;
+        }
+        field(13; "Success HTTP Code"; Integer)
+        {
+            Caption = 'Success HTTP Code';
+            DataClassification = SystemMetadata;
+        }
+        field(14; "Error Text"; Text[2048])
+        {
+            Caption = 'Error Text';
+            DataClassification = CustomerContent;
+        }
     }
 
     keys
@@ -61,6 +81,9 @@ table 50705 "Incoming Request Log Entry"
             Clustered = true;
         }
         key(RequestID; "Request ID")
+        {
+        }
+        key(LogID; "Log ID")
         {
         }
         key(RequestDateTime; "Request DateTime")

@@ -27,10 +27,18 @@ page 50730 "JobTaskBatch Header Opt"
                 field(id; Rec.ID)
                 {
                     Caption = 'Id';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('id');
+                    end;
                 }
                 field(batchName; Rec.Name)
                 {
                     Caption = 'Batch Name';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('batchName');
+                    end;
                 }
                 field(postResult; GetPostresult())
                 {
@@ -60,8 +68,10 @@ page 50730 "JobTaskBatch Header Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
         GlobalSessionVar: Codeunit "Global Session Var Opt.";
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"JobTaskBatch Header Opt", 'jobTaskBatches', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"JobTaskBatch Header Opt", 'jobTaskBatches', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
         GlobalSessionVar.SetHeaderInsertPending(false);
+        IncomingRequestLogger.MarkCompleted(Page::"JobTaskBatch Header Opt", 'POST');
         exit(true); // insert into the temp table only, so the nested part can resolve its SubPageLink
     end;
 
@@ -70,5 +80,14 @@ page 50730 "JobTaskBatch Header Opt"
         GlobalSessionVar: Codeunit "Global Session Var Opt.";
     begin
         exit(GlobalSessionVar.GetPostResultsText('JobTasks'));
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('ID', 'id');
+        FieldMap.Add('Name', 'batchName');
     end;
 }

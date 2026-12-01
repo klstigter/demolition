@@ -20,14 +20,26 @@ page 50615 "Resource Group API Opt."
                 field(systemId; Rec.SystemId)
                 {
                     Caption = 'System Id';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemId');
+                    end;
                 }
                 field(no_; Rec."No.")
                 {
                     Caption = 'No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('no_');
+                    end;
                 }
                 field(name; Rec.Name)
                 {
                     Caption = 'Name';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('name');
+                    end;
                 }
                 // field(dimension1Code; Rec."Global Dimension 1 Code")
                 // {
@@ -40,10 +52,18 @@ page 50615 "Resource Group API Opt."
                 field(systemCreatedAt; Rec.SystemCreatedAt)
                 {
                     Caption = 'Created At';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemCreatedAt');
+                    end;
                 }
                 field(systemModifiedAt; Rec.SystemModifiedAt)
                 {
                     Caption = 'Modified At';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemModifiedAt');
+                    end;
                 }
             }
         }
@@ -53,7 +73,9 @@ page 50615 "Resource Group API Opt."
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"Resource Group API Opt.", 'ResourceGroups', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"Resource Group API Opt.", 'ResourceGroups', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"Resource Group API Opt.", 'POST');
         exit(true);
     end;
 
@@ -62,7 +84,9 @@ page 50615 "Resource Group API Opt."
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"Resource Group API Opt.", 'ResourceGroups', Rec);
+        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"Resource Group API Opt.", 'ResourceGroups', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"Resource Group API Opt.", 'PATCH/PUT');
         exit(true);
     end;
 
@@ -70,7 +94,21 @@ page 50615 "Resource Group API Opt."
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('DELETE', Page::"Resource Group API Opt.", 'ResourceGroups', Rec);
+        IncomingRequestLogger.LogRecordWithMap('DELETE', Page::"Resource Group API Opt.", 'ResourceGroups', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"Resource Group API Opt.", 'DELETE');
         exit(true);
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('SystemId', 'systemId');
+        FieldMap.Add('No.', 'no_');
+        FieldMap.Add('Name', 'name');
+        FieldMap.Add('SystemCreatedAt', 'systemCreatedAt');
+        FieldMap.Add('SystemModifiedAt', 'systemModifiedAt');
     end;
 }

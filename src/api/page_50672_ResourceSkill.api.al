@@ -21,22 +21,42 @@ page 50672 "ResourceSkillApi Opt"
                 field(systemId; Rec.SystemId)
                 {
                     Caption = 'System Id';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemId');
+                    end;
                 }
                 field(resourceNo; Rec."No.")
                 {
                     Caption = 'Resource No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('resourceNo');
+                    end;
                 }
                 field(skillCode; Rec."Skill Code")
                 {
                     Caption = 'Skill Code';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('skillCode');
+                    end;
                 }
                 field(systemCreatedAt; Rec.SystemCreatedAt)
                 {
                     Caption = 'Created At';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemCreatedAt');
+                    end;
                 }
                 field(systemModifiedAt; Rec.SystemModifiedAt)
                 {
                     Caption = 'Modified At';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('systemModifiedAt');
+                    end;
                 }
             }
         }
@@ -47,7 +67,9 @@ page 50672 "ResourceSkillApi Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"ResourceSkillApi Opt", 'ResourceSkills', Rec);
+        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"ResourceSkillApi Opt", 'ResourceSkills', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"ResourceSkillApi Opt", 'PATCH/PUT');
         exit(true);
     end;
 
@@ -55,7 +77,9 @@ page 50672 "ResourceSkillApi Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('DELETE', Page::"ResourceSkillApi Opt", 'ResourceSkills', Rec);
+        IncomingRequestLogger.LogRecordWithMap('DELETE', Page::"ResourceSkillApi Opt", 'ResourceSkills', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
+        IncomingRequestLogger.MarkCompleted(Page::"ResourceSkillApi Opt", 'DELETE');
         exit(true);
     end;
 
@@ -63,9 +87,23 @@ page 50672 "ResourceSkillApi Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"ResourceSkillApi Opt", 'ResourceSkills', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"ResourceSkillApi Opt", 'ResourceSkills', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
         Rec.TestField("No.");
         Rec.TestField("Skill Code");
+        IncomingRequestLogger.MarkCompleted(Page::"ResourceSkillApi Opt", 'POST');
         exit(true);
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('SystemId', 'systemId');
+        FieldMap.Add('No.', 'resourceNo');
+        FieldMap.Add('Skill Code', 'skillCode');
+        FieldMap.Add('SystemCreatedAt', 'systemCreatedAt');
+        FieldMap.Add('SystemModifiedAt', 'systemModifiedAt');
     end;
 }

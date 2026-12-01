@@ -24,10 +24,18 @@ page 50674 "DayPlanning Header Opt"
                 field(jobNo_; Rec."Job No.")
                 {
                     Caption = 'No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('jobNo_');
+                    end;
                 }
                 field(jobTaskNo_; Rec."Job Task No.")
                 {
                     Caption = 'Task No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('jobTaskNo_');
+                    end;
                 }
                 field(postResult; GetPostresult())
                 {
@@ -59,7 +67,8 @@ page 50674 "DayPlanning Header Opt"
         JobTask: Record "Job Task";
         GlobalSessionVar: Codeunit "Global Session Var Opt.";
     begin
-        IncomingRequestLogger.LogRecord('POST', Page::"DayPlanning Header Opt", 'CreateDayPlannings', Rec);
+        IncomingRequestLogger.LogRecordWithMap('POST', Page::"DayPlanning Header Opt", 'CreateDayPlannings', Rec, GetPayloadFieldMap(), SentFields);
+        Clear(SentFields);
         GlobalSessionVar.SetHeaderInsertPending(false);
 
         // Validate the referenced Job Task exists before accepting any day planning lines
@@ -70,6 +79,7 @@ page 50674 "DayPlanning Header Opt"
         Rec.TransferFields(JobTask, false);
         // Skip Job Task.OnInsert for this temp insert: it writes real Job Task Dimension rows
         BindSubscription(SkipTempJobTaskInsert);
+        IncomingRequestLogger.MarkCompleted(Page::"DayPlanning Header Opt", 'POST');
         exit(true); // insert into temp table so the nested part can resolve its SubPageLink
     end;
 
@@ -113,5 +123,14 @@ page 50674 "DayPlanning Header Opt"
         ResultJson.Add('DayPlanningLines', LinesArray);
         ResultJson.WriteTo(ResultText);
         exit(ResultText);
+    end;
+
+    var
+        SentFields: List of [Text];
+
+    procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
+    begin
+        FieldMap.Add('Job No.', 'jobNo_');
+        FieldMap.Add('Job Task No.', 'jobTaskNo_');
     end;
 }

@@ -37,6 +37,22 @@ page 50736 "Incoming Request Log Entries"
                 {
                     ApplicationArea = All;
                 }
+                field("Request Status"; Rec."Request Status")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Received = the request reached the API page; Completed = the page''s own insert/modify/delete finished. Received without Completed means the request failed or had not finished.';
+                }
+                field("Success HTTP Code"; Rec."Success HTTP Code")
+                {
+                    ApplicationArea = All;
+                    BlankZero = true;
+                    ToolTip = 'The code BC returns on success for this method (POST 201, PATCH/PUT 200, DELETE 204). Blank until the request is completed.';
+                }
+                field("Error Text"; Rec."Error Text")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Error message of a failed request. Only captured for code paths that catch their own error (currently Job Journal Lines POST).';
+                }
                 field("Request ID"; Rec."Request ID")
                 {
                     ApplicationArea = All;
@@ -60,6 +76,18 @@ page 50736 "Incoming Request Log Entries"
                 trigger OnAction()
                 begin
                     Message(Rec.GetPayloadText());
+                end;
+            }
+            action(ShowError)
+            {
+                Caption = 'Show Error';
+                ToolTip = 'Show the full error text stored for this request.';
+                ApplicationArea = All;
+                Image = ErrorLog;
+
+                trigger OnAction()
+                begin
+                    Message(Rec."Error Text");
                 end;
             }
             action(ShowFullRequestPayload)
