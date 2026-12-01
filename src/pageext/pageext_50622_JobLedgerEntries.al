@@ -74,46 +74,12 @@ pageextension 50622 "Opt. Job Ledger Entries" extends "Job Ledger Entries"
         }
         addafter("&Navigate_Promoted")
         {
-            actionref("Transfer To Planning Lines Opti_Promoted"; "Transfer To Planning Lines Opti")
-            {
-            }
-            actionref("Transfer To Planning Lines Opt._Promoted"; "Transfer To Planning Lines Opt.")
-            {
-            }
             actionref("Create Planning Lines for Invoice_Promoted"; "Create Planning Lines for Invoice")
             {
             }
         }
         addafter("Transfer To Planning Lines")
         {
-            action("Transfer To Planning Lines Opti")
-            {
-                ApplicationArea = Jobs;
-                Caption = 'Transfer To Planning Lines';
-                Ellipsis = true;
-                Image = TransferToLines;
-                ToolTip = 'Create planning lines from posted project ledger entries. This is useful if you forgot to specify the planning lines that should be created when you posted the project journal lines.';
-                Visible = false;
-
-                trigger OnAction()
-                begin
-                    RunStandardTransfer();
-                end;
-            }
-            action("Transfer To Planning Lines Opt.")
-            {
-                ApplicationArea = Jobs;
-                Caption = 'Create Planning Lines';
-                Ellipsis = true;
-                Image = TransferToLines;
-                ToolTip = 'Create planning lines from grouped posted project ledger entries. This is a replacement for the native "Transfer To Planning Lines" action, which is hidden when this extension is installed. The replacement action handles posted usage entries that originated from Day Planning differently, grouping them by Skill and creating one planning line per Skill instead of one planning line per usage entry.';
-                Visible = false;
-
-                trigger OnAction()
-                begin
-                    RunOptimizerTransfer();
-                end;
-            }
             action("Create Planning Lines for Invoice")
             {
                 ApplicationArea = Jobs;
