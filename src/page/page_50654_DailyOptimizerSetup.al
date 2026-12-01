@@ -27,6 +27,11 @@ page 50654 "Daily Optimizer Setup"
                 {
                     ApplicationArea = All;
                 }
+                field("Capture Incoming Payload"; Rec."Capture Incoming Payload")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether incoming third-party API requests (POST, PATCH, PUT, DELETE) are logged in the Incoming Request Log Entries with their payload. When off, no log entries are created.';
+                }
             }
             group(Visual)
             {

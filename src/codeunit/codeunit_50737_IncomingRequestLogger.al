@@ -6,12 +6,14 @@
 //      rolls back, the log row is rolled back too.
 //  (c) PATCH and PUT cannot be told apart in AL, so both are logged as 'PATCH/PUT'.
 // SCOPE: every custom API page that calls this codeunit logs; no registration is needed. Standard BC API pages
-// do not call it, so they are never logged.
+// do not call it, so they are never logged. Logging is only active while "Daily Optimizer Setup"."Capture Incoming
+// Payload" is on (read on every call, so a change takes effect immediately); when off, no log entry is created.
 codeunit 50737 "Incoming Request Logger"
 {
     Access = Public;
     SingleInstance = true;
-    Permissions = tabledata "Incoming Request Log Entry" = i;
+    Permissions = tabledata "Incoming Request Log Entry" = i,
+                  tabledata "Daily Optimizer Setup" = r;
 
     var
         CurrentRequestId: Guid;
@@ -46,12 +48,19 @@ codeunit 50737 "Incoming Request Logger"
     procedure LogRequestWithExtra(Method: Text[10]; APIPageId: Integer; APIPageName: Text[100]; var RecRef: RecordRef; Extra: JsonObject)
     var
         LogEntry: Record "Incoming Request Log Entry";
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
         Payload: JsonObject;
         ExtraToken: JsonToken;
         ExtraKey: Text;
         PayloadText: Text;
         OutStr: OutStream;
     begin
+        DailyOptimizerSetup.SetLoadFields("Capture Incoming Payload");
+        if not DailyOptimizerSetup.Get() then
+            exit;
+        if not DailyOptimizerSetup."Capture Incoming Payload" then
+            exit;
+
         if RecRef.Number = Database::"Incoming Request Log Entry" then
             exit;
 

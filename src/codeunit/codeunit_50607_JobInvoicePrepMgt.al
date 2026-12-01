@@ -407,6 +407,7 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
     var
         Job: Record Job;
         JobUsageLink: Record "Job Usage Link";
+        JobInvoiceItemUsage: Codeunit "Job Invoice Item Usage";
         EntryNo: Integer;
     begin
         Job.Get(JobNo);
@@ -441,6 +442,9 @@ codeunit 50607 "Job Planning Lines Prep. Mgt."
                     JobUsageLink.Insert(true);
                 end;
         end;
+
+        // Also link the Item planning lines posted together with this resource usage (same Day Planning, Skill, Invoice Resource No.)
+        JobInvoiceItemUsage.LinkItemEntries(EntryNos);
     end;
 
     local procedure GetNextJobPlanningLineNo(JobNo: Code[20]; JobTaskNo: Code[20]): Integer
