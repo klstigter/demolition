@@ -15,6 +15,19 @@ codeunit 50602 "Incoming Request Log Test"
         TestCustNo := 'IRLTST-CUST';
         LogEntry.DeleteAll();
         UnregisterPage(Page::"SkillCodeApi Opt");
+        SetCapture(true);
+    end;
+
+    local procedure SetCapture(Capture: Boolean)
+    var
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+    begin
+        if not DailyOptimizerSetup.Get() then begin
+            DailyOptimizerSetup.Init();
+            DailyOptimizerSetup.Insert();
+        end;
+        DailyOptimizerSetup."Capture Incoming Payload" := Capture;
+        DailyOptimizerSetup.Modify();
     end;
 
     local procedure RegisterPage(PageId: Integer)
@@ -136,6 +149,22 @@ codeunit 50602 "Incoming Request Log Test"
         Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
 
         AssertAreEqual(1, LogEntry.Count(), 'Log entry count.');
+    end;
+
+    [Test]
+    procedure GivenCaptureOff_WhenLogRecord_ThenNoEntryCreated()
+    var
+        Customer: Record Customer;
+        LogEntry: Record "Incoming Request Log Entry";
+        Logger: Codeunit "Incoming Request Logger";
+    begin
+        Initialize();
+        SetCapture(false);
+        CreateCustomer(Customer);
+
+        Logger.LogRecord('POST', Page::"SkillCodeApi Opt", 'SkillCodes', Customer);
+
+        AssertAreEqual(0, LogEntry.Count(), 'Log entry count with capture off.');
     end;
 
     [Test]

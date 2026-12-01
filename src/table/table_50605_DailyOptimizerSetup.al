@@ -38,6 +38,11 @@ table 50605 "Daily Optimizer Setup"
             Caption = 'Default Skill';
             TableRelation = "Skill Code";
         }
+        field(31; "Capture Incoming Payload"; Boolean)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Capture Incoming Payload';
+        }
         field(50; "Resource Scheduler - List Type"; Option)
         {
             Caption = 'Resource Scheduler - List Type';

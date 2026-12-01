@@ -242,6 +242,7 @@ permissionset 50600 Demolition
         tabledata "Incoming Request Log Entry" = RIMD,
         table "Incoming Request Log Entry" = X,
         codeunit "Incoming Request Logger" = X,
+        codeunit "Job Invoice Item Usage" = X,
         page "Incoming Request Log Entries" = X,
         page "API Record Exposed Opti" = X,
         page "Update and Delete Log List" = X;

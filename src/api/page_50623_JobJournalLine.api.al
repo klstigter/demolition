@@ -352,7 +352,19 @@ page 50623 "Job Journal Line API Opt."
 
         //     JobJnlLine2."Line No." := NextLineNo;
         //     JobJnlLine2.Type := JobJnlLine.Type::Item;
-        //     JobJnlLine2."No." := '1000';
+        //     JobJnlLine2.Validate("No.", 'BB010');
+        //     JobJnlLine2.Validate(Quantity, 2);
+
+        //     // Validation
+        //     JobJnlLine2.TestField("Posting Date");
+        //     JobJnlLine2.TestField("Document No.");
+        //     JobJnlLine2.TestField("Opt. DayPlanning Date");
+        //     JobJnlLine2.TestField("Opt. DayPlanning Line No.");
+        //     JobJnlLine2.TestField("Job No.");
+        //     JobJnlLine2.TestField("Job Task No.");
+        //     JobJnlLine2.TestField(Quantity);
+        //     JobJnlLine2.TestField("Unit of Measure Code");
+
         //     JobJnlLine2.Insert();
         // end;
         // //>>
