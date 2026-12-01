@@ -168,10 +168,29 @@ page 50606 "DayPlanningApi Opt"
         Rec."Day Line No." := -1; // the API framework rejects a zero key before OnInsertRecord; replaced there when still untouched
     end;
 
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"DayPlanningApi Opt", 'DayPlannings', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"DayPlanningApi Opt", 'DayPlannings', Rec);
+        exit(true);
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         APIKeyMgt: Codeunit "API Key Mgt Opt.";
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"DayPlanningApi Opt", 'DayPlannings', Rec);
         if Rec."Day Line No." = -1 then begin
             Rec.TestField("Job No.");
             Rec.TestField("Job Task No.");

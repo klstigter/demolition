@@ -54,8 +54,26 @@ page 50729 "JobBatch Line Opt"
         }
     }
 
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"JobBatch Line Opt", 'jobRecords', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"JobBatch Line Opt", 'jobRecords', Rec);
+        exit(true);
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         NewJob: Record Job;
         ResultLine: JsonObject;
         GlobalSessionVar: Codeunit "Global Session Var Opt.";
@@ -68,6 +86,7 @@ page 50729 "JobBatch Line Opt"
         InPersonResponsible: Code[20];
         InBillTo: Code[20];
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"JobBatch Line Opt", 'jobRecords', Rec);
         // Snapshot incoming API data first, before Rec is touched
         InSystemId := Rec.SystemId;
         InNo := Rec."No.";

@@ -40,4 +40,29 @@ page 50649 ApiProjectTypeOpt
             }
         }
     }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('POST', Page::"ApiProjectTypeOpt", 'projectTypes', Rec);
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"ApiProjectTypeOpt", 'projectTypes', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"ApiProjectTypeOpt", 'projectTypes', Rec);
+        exit(true);
+    end;
 }

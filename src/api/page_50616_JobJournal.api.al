@@ -52,8 +52,10 @@ page 50616 "JobJournal Opt"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         JobJournalBatch: Record "Job Journal Batch";
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"JobJournal Opt", 'JobJournals', Rec);
         // Validate the referenced batch exists before accepting any journal lines
         if not JobJournalBatch.Get(Rec."Journal Template Name", Rec.Name) then
             Error('Journal Batch ''%1 / %2'' does not exist. Create the batch in Business Central first.', Rec."Journal Template Name", Rec.Name);

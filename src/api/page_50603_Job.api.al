@@ -80,8 +80,28 @@ page 50603 "JobApi Opt"
         exit(EmptyGuid);
     end;
 
-    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"JobApi Opt", 'Jobs', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"JobApi Opt", 'Jobs', Rec);
+        exit(true);
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('POST', Page::"JobApi Opt", 'Jobs', Rec);
         Rec.TestField("Bill-to Customer No."); // mandatory: every Job Task of this Job requires a Bill-to customer
         exit(true);
     end;

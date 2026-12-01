@@ -26,7 +26,7 @@ report 50600 "RepairData"
 
     /// <summary>
     /// All companies: Default Dimension of Job (167), Job Task (1001) and Resource (156) with Value Posting
-    /// <> blank -> set to blank (0). Modify(false) so no Default Dimension triggers/checks run.
+    /// &lt;&gt; blank -> set to blank (0). Modify(false) so no Default Dimension triggers/checks run.
     /// </summary>
     local procedure ClearDefaultDimensionValuePosting()
     var

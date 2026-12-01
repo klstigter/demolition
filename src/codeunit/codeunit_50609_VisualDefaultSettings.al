@@ -241,7 +241,7 @@ codeunit 50609 "Visual Default Settings"
     /// Resolves the fill colour used as the starting seed for every non-Posting Gantt task bar
     /// (ganttdemo2) - codeunit 50613's CreateJobTaskJsonObject applies this before its own
     /// task-type/per-task Color.Get override waterfall runs, for Job Tasks whose "Job Task Type"
-    /// <> Posting. Overridable via "Daily Optimizer Setup"."GTB Color (non posting)" when the
+    /// &lt;&gt; Posting. Overridable via "Daily Optimizer Setup"."GTB Color (non posting)" when the
     /// singleton exists and the field is non-blank, else falls back to
     /// GanttTaskBarColorNonPostingTok. Same safe boolean-context Get() convention as
     /// GetHolidayColor above.

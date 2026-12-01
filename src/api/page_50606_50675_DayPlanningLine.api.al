@@ -177,8 +177,26 @@ page 50675 "DayPlanning Line Opt"
         GlobalSessionVar.ResetDayPlanningTemp();
     end;
 
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec);
+        exit(true);
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         TempLine: Record "Day Planning" temporary;
         ExistingLine: Record "Day Planning";
         NewLine: Record "Day Planning";
@@ -188,6 +206,7 @@ page 50675 "DayPlanning Line Opt"
         HeaderMismatchErr: Label 'Day Planning line Job No. %1 / Job Task No. %2 does not match the header Job No. %3 / Job Task No. %4.';
         NoDefaultSkillErr: Label 'Cannot insert this Day Planning line: no Skill was submitted, and "Daily Optimizer Setup"."Default Skill" is not set. Configure a Default Skill, or submit a Skill value.';
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"DayPlanning Line Opt", 'dayPlanningLines', Rec);
         // Step 1: snapshot ALL incoming API data FIRST, before Rec is touched
         TempLine.Copy(Rec);
         if GlobalSessionVar.IsHeaderInsertPending() then

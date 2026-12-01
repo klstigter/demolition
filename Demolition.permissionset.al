@@ -1,7 +1,5 @@
 namespace Demolition;
 
-using Microsoft.Projects.Project.Job;
-
 permissionset 50600 Demolition
 {
     Assignable = true;
@@ -241,6 +239,10 @@ permissionset 50600 Demolition
         tabledata "Update and Delete Log Opti" = RIMD,
         table "API Record Exposed Opti" = X,
         table "Update and Delete Log Opti" = X,
+        tabledata "Incoming Request Log Entry" = RIMD,
+        table "Incoming Request Log Entry" = X,
+        codeunit "Incoming Request Logger" = X,
+        page "Incoming Request Log Entries" = X,
         page "API Record Exposed Opti" = X,
         page "Update and Delete Log List" = X;
 }

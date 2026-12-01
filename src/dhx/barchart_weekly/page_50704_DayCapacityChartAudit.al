@@ -1,6 +1,6 @@
 page 50704 "Day Capacity Chart Audit"
 {
-    PageType = List;
+    PageType = ListPart;
     SourceTable = "Day Capacity Chart Audit Buf";
     SourceTableTemporary = true;
     Caption = 'Day Capacity Chart Audit';
@@ -34,7 +34,7 @@ page 50704 "Day Capacity Chart Audit"
     ///     the old flat buffer already showed under those segments).
     ///   - Skill row (one per active Skill Code, i.e. every distinct non-Assigned/Internal/
     ///     External/External (Mandatory) Segment under Bar Type=Requested), per day: "Requested" = the buffer's own
-    ///     Bar Type=Requested/Segment=<SkillCode> row (already the day's combined Internal+
+    ///     Bar Type=Requested/Segment=&lt;SkillCode> row (already the day's combined Internal+
     ///     External requested total for that skill - see BuildDayCapacityAuditBuffer's own doc
     ///     comment on why a skill's Internal/External halves share one Segment value). "Assigned"
     ///     is always 0/blank: codeunit 50662 has NO per-skill assigned-hours tracking anywhere

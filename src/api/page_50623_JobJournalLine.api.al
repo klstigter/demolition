@@ -188,8 +188,27 @@ page 50623 "Job Journal Line API Opt."
             Error('You must specify a Journal Template Name and Batch Name filter to access journal lines.');
     end;
 
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec);
+        exit(true);
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+        LogExtra: JsonObject;
         TempLine: Record "Job Journal Line" temporary;
         ExistingLine: Record "Job Journal Line";
         DayPlanning: Record "Day Planning";
@@ -199,6 +218,11 @@ page 50623 "Job Journal Line API Opt."
         ModifyRec: Boolean;
         ErrLbl: Label 'The specified Day Planning (System Id = %1) has already been posted and cannot be referenced in a Job Journal Line.';
     begin
+        // triggerPost and DayPlanningSystemId are page variables, not fields of Rec: add them to the log explicitly.
+        LogExtra.Add('triggerPost', TriggerPost);
+        LogExtra.Add('DayPlanningSystemId', DayPlanningSystemId);
+        IncomingRequestLogger.LogRecordWithExtra('POST', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec, LogExtra);
+
         // Step 1: snapshot ALL incoming API data FIRST, before Rec is touched
         TempLine.Copy(Rec);
         TempLine.TestField("Journal Template Name");
@@ -314,8 +338,26 @@ page 50623 "Job Journal Line API Opt."
     // Called only ONCE (on the last line), so all lines share a single Job Register entry.
     var
         JobJnlLine: Record "Job Journal Line";
+        JobJnlLine2: Record "Job Journal Line";
         JobJnlPostBatch: Codeunit "Job Jnl.-Post Batch";
+        NextLineNo: Integer;
     begin
+        // //<< Test With Item (BORR)
+        // JobJnlLine.Reset();
+        // JobJnlLine.SetRange("Journal Template Name", TemplateName);
+        // JobJnlLine.SetRange("Journal Batch Name", BatchName);
+        // if JobJnlLine.FindFirst() then begin
+        //     NextLineNo := JobJnlLine."Line No." + 10000;
+        //     JobJnlLine2 := JobJnlLine;
+
+        //     JobJnlLine2."Line No." := NextLineNo;
+        //     JobJnlLine2.Type := JobJnlLine.Type::Item;
+        //     JobJnlLine2."No." := '1000';
+        //     JobJnlLine2.Insert();
+        // end;
+        // //>>
+
+        JobJnlLine.Reset();
         JobJnlLine.SetRange("Journal Template Name", TemplateName);
         JobJnlLine.SetRange("Journal Batch Name", BatchName);
         if JobJnlLine.FindFirst() then

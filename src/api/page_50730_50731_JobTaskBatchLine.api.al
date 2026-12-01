@@ -83,8 +83,26 @@ page 50731 "JobTaskBatch Line Opt"
         Rec."Job Task No." := AutoKeyTok; // the API framework rejects a blank key before OnInsertRecord; replaced there when still untouched
     end;
 
+    trigger OnModifyRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
+        IncomingRequestLogger.LogRecord('PATCH/PUT', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec);
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
+    begin
+        IncomingRequestLogger.LogRecord('DELETE', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec);
+        exit(true);
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
+        IncomingRequestLogger: Codeunit "Incoming Request Logger";
         NewTask: Record "Job Task";
         ResultLine: JsonObject;
         GlobalSessionVar: Codeunit "Global Session Var Opt.";
@@ -104,6 +122,7 @@ page 50731 "JobTaskBatch Line Opt"
         InRegion: Code[10];
         InBillTo: Code[20];
     begin
+        IncomingRequestLogger.LogRecord('POST', Page::"JobTaskBatch Line Opt", 'jobTaskRecords', Rec);
         // Snapshot incoming API data first, before Rec is touched
         InSystemId := Rec.SystemId;
         InJobNo := Rec."Job No.";
