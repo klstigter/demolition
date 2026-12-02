@@ -129,6 +129,26 @@ codeunit 50738 "Job Invoice Item Usage"
             end;
     end;
 
+    // Sales invoice / credit memo line of an Item that comes from a posted Job Ledger Entry:
+    // Description = "<Item Description> <Depth>", Depth taken from that Job Ledger Entry (the entry the Item planning
+    // line was created from, "Job Ledger Entry No."). A blank / zero Depth leaves the description as it is.
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Create-Invoice", 'OnAfterCreateSalesLine', '', false, false)]
+    local procedure AppendDepthToItemDescription(var SalesLine: Record "Sales Line"; var JobPlanningLine: Record "Job Planning Line")
+    var
+        JobLedgerEntry: Record "Job Ledger Entry";
+    begin
+        if (SalesLine.Type <> SalesLine.Type::Item) or (JobPlanningLine."Job Ledger Entry No." = 0) then
+            exit;
+        if not JobLedgerEntry.Get(JobPlanningLine."Job Ledger Entry No.") then
+            exit;
+        if JobLedgerEntry.Depth = 0 then
+            exit;
+        if JobLedgerEntry."Opt. DayPlanning Line No." = 0 then
+            exit;
+        SalesLine.Description := CopyStr(SalesLine.Description + ' ' + Format(JobLedgerEntry.Depth), 1, MaxStrLen(SalesLine.Description));
+        SalesLine.Modify();
+    end;
+
     // Native posting writes no Job Usage Link for a plain Billable item line. Insert the plain link row (same as
     // codeunit 50607 does for resource lines, no quantity side effects) so "Show Linked Project Planning Lines"
     // on the Job Ledger Entries page works for the item entry.
