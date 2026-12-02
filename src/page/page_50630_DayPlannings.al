@@ -365,7 +365,13 @@ page 50630 "Day Plannings"
                 {
                     ApplicationArea = All;
                 }
-
+                field(SystemId; Rec.SystemId)
+                {
+                    ApplicationArea = All;
+                    Caption = 'System Id';
+                    ToolTip = 'Specifies the system ID of the day planning, as used by the APIs.';
+                    Editable = false;
+                }
             }
         }
         area(FactBoxes)
