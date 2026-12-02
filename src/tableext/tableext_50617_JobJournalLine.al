@@ -5,6 +5,11 @@ tableextension 50617 "Opt. Job Journal Line" extends "Job Journal Line"
     //                      and Res. Ledger Entry during posting via EventSubs (codeunit 50603).
     fields
     {
+        field(50600; Depth; Decimal)
+        {
+            Caption = 'Depth';
+            DataClassification = CustomerContent;
+        }
         field(50618; "Opt. DayPlanning Date"; Date)
         {
             Caption = 'Day Planning Date';

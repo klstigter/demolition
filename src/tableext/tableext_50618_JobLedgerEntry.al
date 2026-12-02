@@ -4,6 +4,11 @@ tableextension 50618 "Opt. Job Ledger Entry" extends "Job Ledger Entry"
     // via the OnBeforeJobLedgEntryInsert integration event in "Job Jnl.-Post Line".
     fields
     {
+        field(50600; Depth; Decimal)
+        {
+            Caption = 'Depth';
+            DataClassification = CustomerContent;
+        }
         field(50618; "Opt. DayPlanning Date"; Date)
         {
             Caption = 'Day Planning Date';

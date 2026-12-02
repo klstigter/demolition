@@ -162,6 +162,14 @@ page 50623 "Job Journal Line API Opt."
                         SentFields.Add('unitOfMeasureCode');
                     end;
                 }
+                field(depth; Rec.Depth)
+                {
+                    Caption = 'Depth';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('depth');
+                    end;
+                }
                 field(unitCost; Rec."Unit Cost")
                 {
                     Caption = 'Unit Cost';
@@ -472,6 +480,7 @@ page 50623 "Job Journal Line API Opt."
         // Quantity must go through Validate (last, after unit of measure, cost and price are set): it fills
         // "Quantity (Base)" and the total cost / line amount that the posting needs.
         Rec.Validate(Quantity, TempLine.Quantity);
+        Rec.Depth := TempLine.Depth;
 
         // Validation
         Rec.TestField("Posting Date");
