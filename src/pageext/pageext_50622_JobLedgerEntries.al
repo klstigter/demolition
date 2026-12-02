@@ -48,6 +48,12 @@ pageextension 50622 "Opt. Job Ledger Entries" extends "Job Ledger Entries"
                 ToolTip = 'Specifies the Work Type Code that was linked to the originating Project Journal line.';
                 Editable = false;
             }
+            field("Opt. Planning Lines Linked"; Rec."Opt. Planning Lines Linked")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Specifies whether the project ledger entry is linked to one or more project planning lines.';
+                Editable = false;
+            }
 
         }
     }
