@@ -12,6 +12,61 @@ codeunit 50601 "Global Session Var Opt."
         DayPlanningTemp: Record "Day Planning" temporary;
         HeaderInsertPending: Boolean;
         PostResults: JsonArray;
+        InvoicePendingEntryNos: List of [Integer];
+        InvoiceLinesCreated: Integer;
+        InvoiceProcessedCount: Integer;
+        InvoiceAlreadyLinkedCount: Integer;
+        InvoiceDocuments: JsonArray;
+
+    procedure AddInvoiceDocument(InvoiceDocument: JsonObject)
+    begin
+        InvoiceDocuments.Add(InvoiceDocument.Clone().AsObject());
+    end;
+
+    procedure GetInvoiceDocuments(): JsonArray
+    begin
+        exit(InvoiceDocuments.Clone().AsArray());
+    end;
+
+    // "Invoices" API (pages 50738/50739): Job Ledger Entries collected by the lines, and the totals of the planning lines made from them
+    procedure ResetInvoiceRequest()
+    begin
+        Clear(InvoicePendingEntryNos);
+        InvoiceLinesCreated := 0;
+        InvoiceProcessedCount := 0;
+        InvoiceAlreadyLinkedCount := 0;
+        Clear(InvoiceDocuments);
+    end;
+
+    procedure AddInvoiceEntryNo(EntryNo: Integer)
+    begin
+        if not InvoicePendingEntryNos.Contains(EntryNo) then
+            InvoicePendingEntryNos.Add(EntryNo);
+    end;
+
+    // Returns the collected entries and empties the list, so they are only processed once
+    procedure TakeInvoiceEntryNos() EntryNos: List of [Integer]
+    var
+        EntryNo: Integer;
+    begin
+        foreach EntryNo in InvoicePendingEntryNos do
+            EntryNos.Add(EntryNo);
+        Clear(InvoicePendingEntryNos);
+    end;
+
+    procedure AddInvoiceResult(LinesCreated: Integer; ProcessedCount: Integer; AlreadyLinkedCount: Integer)
+    begin
+        InvoiceLinesCreated += LinesCreated;
+        InvoiceProcessedCount += ProcessedCount;
+        InvoiceAlreadyLinkedCount += AlreadyLinkedCount;
+    end;
+
+    procedure GetInvoiceResult(var LinesCreated: Integer; var ProcessedCount: Integer; var AlreadyLinkedCount: Integer)
+    begin
+        LinesCreated := InvoiceLinesCreated;
+        ProcessedCount := InvoiceProcessedCount;
+        AlreadyLinkedCount := InvoiceAlreadyLinkedCount;
+    end;
 
     procedure ResetPostResults()
     begin

@@ -157,6 +157,8 @@ permissionset 50600 Demolition
         page "Day Plannings FactBox" = X,
         page "DayPlanning Header Opt" = X,
         page "DayPlanning Line Opt" = X,
+        page "Invoice Header Opt" = X,
+        page "Invoice Line Opt" = X,
         page "DayPlanning PeriodSyncPreview" = X,
         page "DayPlanningApi Opt" = X,
         page "DayPlanningJournalLineApi Opt" = X,
@@ -243,6 +245,7 @@ permissionset 50600 Demolition
         table "Incoming Request Log Entry" = X,
         codeunit "Incoming Request Logger" = X,
         codeunit "Job Invoice Item Usage" = X,
+        codeunit "Invoice API Send Opt." = X,
         page "Incoming Request Log Entries" = X,
         page "API Record Exposed Opti" = X,
         page "Update and Delete Log List" = X;
