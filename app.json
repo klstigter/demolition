@@ -13,7 +13,7 @@
   "dependencies": [],
   "screenshots": [],
   "platform": "1.0.0.0",
-  "application": "26.0.0.0",
+  "application": "29.0.0.0",
   "idRanges": [
     {
       "from": 50600,
@@ -26,9 +26,9 @@
     "includeSourceInSymbolFile": true
   },
   "resourceFolders": [],
-  "runtime": "15.0",
+  "runtime": "18.0",
   "features": [
     "NoImplicitWith"
   ],
-  "preprocessorSymbols": ["BC28"]
+  "preprocessorSymbols": ["BC29"]
 }
