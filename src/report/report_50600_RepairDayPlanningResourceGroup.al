@@ -8,6 +8,10 @@ report 50600 "RepairData"
                   tabledata "Resource Skill" = rim,
                   tabledata "Skill Code" = r,
                   tabledata "Job Task" = rimd,
+                  tabledata "Job Ledger Entry" = r,
+                  tabledata Resource = rm,
+                  tabledata "Resource Unit of Measure" = rim,
+                  tabledata "Unit of Measure" = r,
                   tabledata Job = rimd;
     UsageCategory = Administration;
     ApplicationArea = All;
@@ -21,7 +25,80 @@ report 50600 "RepairData"
 
     trigger OnPreReport()
     begin
-        ResetDayPlanningPosted('3fac955c-6fed-f111-84e4-70a8a581be72');
+        SetResourceBaseUnitOfMeasure('UUR');
+    end;
+
+    /// <summary>
+    /// Current company: every Resource gets Base Unit of Measure = NewUoMCode, with a matching Resource Unit of
+    /// Measure (Qty. per Unit of Measure = 1, Related to Base Unit of Meas.). Other Resource Units of Measure are
+    /// kept. Direct assignment and Modify(false): standard validation (e.g. existing ledger entries) is skipped.
+    /// </summary>
+    local procedure SetResourceBaseUnitOfMeasure(NewUoMCode: Code[10])
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+        Resource: Record Resource;
+        ResourceUoM: Record "Resource Unit of Measure";
+        ResourcesChanged: Integer;
+        UoMInserted: Integer;
+        UoMCorrected: Integer;
+    begin
+        UnitOfMeasure.Get(NewUoMCode);
+        if Resource.FindSet(true) then
+            repeat
+                if not ResourceUoM.Get(Resource."No.", NewUoMCode) then begin
+                    ResourceUoM.Init();
+                    ResourceUoM."Resource No." := Resource."No.";
+                    ResourceUoM.Code := NewUoMCode;
+                    ResourceUoM."Qty. per Unit of Measure" := 1;
+                    ResourceUoM."Related to Base Unit of Meas." := true;
+                    ResourceUoM.Insert(false);
+                    UoMInserted += 1;
+                end else
+                    if (ResourceUoM."Qty. per Unit of Measure" <> 1) or not ResourceUoM."Related to Base Unit of Meas." then begin
+                        ResourceUoM."Qty. per Unit of Measure" := 1;
+                        ResourceUoM."Related to Base Unit of Meas." := true;
+                        ResourceUoM.Modify(false);
+                        UoMCorrected += 1;
+                    end;
+
+                if Resource."Base Unit of Measure" <> NewUoMCode then begin
+                    Resource."Base Unit of Measure" := NewUoMCode;
+                    Resource.Modify(false);
+                    ResourcesChanged += 1;
+                end;
+            until Resource.Next() = 0;
+        Message('Base Unit of Measure set to %1 on %2 resource(s). Resource Unit of Measure: %3 inserted, %4 corrected.', NewUoMCode, ResourcesChanged, UoMInserted, UoMCorrected);
+    end;
+
+    /// <summary>
+    /// Current company: Day Planning with Posted = true but no Job Ledger Entry of Type Resource for the same
+    /// Job No., Job Task No. and Day Planning Line No. -> Posted = false and the Job / Resource Entry No.
+    /// links cleared. Modify(false): no trigger runs.
+    /// </summary>
+    local procedure ResetPostedWithoutJobLedgerEntry()
+    var
+        DayPlanning: Record "Day Planning";
+        JobLedgerEntry: Record "Job Ledger Entry";
+        Checked: Integer;
+        Fixed: Integer;
+    begin
+        JobLedgerEntry.SetRange(Type, JobLedgerEntry.Type::Resource);
+        DayPlanning.SetRange(Posted, true);
+        if DayPlanning.FindSet(true) then
+            repeat
+                Checked += 1;
+                JobLedgerEntry.SetRange("Job No.", DayPlanning."Job No.");
+                JobLedgerEntry.SetRange("Job Task No.", DayPlanning."Job Task No.");
+                JobLedgerEntry.SetRange("Opt. DayPlanning Line No.", DayPlanning."Day Line No.");
+                if JobLedgerEntry.IsEmpty() then begin
+                    DayPlanning.Posted := false;
+                    DayPlanning."Job Entry No." := 0;
+                    DayPlanning."Resource Entry No." := 0;
+                    DayPlanning.Modify(false);
+                    Fixed += 1;
+                end;
+            until DayPlanning.Next() = 0;
+        Message('%1 posted Day Planning line(s) checked, %2 without Job Ledger Entry set to Posted = No.', Checked, Fixed);
     end;
 
     /// <summary>
