@@ -12,6 +12,10 @@ report 50600 "RepairData"
                   tabledata Resource = rm,
                   tabledata "Resource Unit of Measure" = rim,
                   tabledata "Unit of Measure" = r,
+                  tabledata Customer = rm,
+                  tabledata Contact = rm,
+                  tabledata "Sales Header" = rm,
+                  tabledata "Sales Invoice Header" = rm,
                   tabledata Job = rimd;
     UsageCategory = Administration;
     ApplicationArea = All;
@@ -25,7 +29,71 @@ report 50600 "RepairData"
 
     trigger OnPreReport()
     begin
-        SetResourceBaseUnitOfMeasure('UUR');
+        SetCustomerAndContactEmail('heri@bc365optimizers.com');
+        SetSalesInvoiceSellToEmail('heri@bc365optimizers.com');
+    end;
+
+    /// <summary>
+    /// Current company: "Sell-to E-Mail" of every unposted Sales Invoice and every Posted Sales Invoice = NewEmail
+    /// (test address). The old addresses are overwritten. Direct assignment and Modify(false): no trigger runs.
+    /// </summary>
+    local procedure SetSalesInvoiceSellToEmail(NewEmail: Text[80])
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        InvoicesChanged: Integer;
+        PostedChanged: Integer;
+    begin
+        SalesHeader.SetRange("Document Type", SalesHeader."Document Type"::Invoice);
+        SalesHeader.SetFilter("Sell-to E-Mail", '<>%1', NewEmail);
+        if SalesHeader.FindSet(true) then
+            repeat
+                SalesHeader."Sell-to E-Mail" := NewEmail;
+                SalesHeader.Modify(false);
+                InvoicesChanged += 1;
+            until SalesHeader.Next() = 0;
+
+        SalesInvoiceHeader.SetFilter("Sell-to E-Mail", '<>%1', NewEmail);
+        if SalesInvoiceHeader.FindSet(true) then
+            repeat
+                SalesInvoiceHeader."Sell-to E-Mail" := NewEmail;
+                SalesInvoiceHeader.Modify(false);
+                PostedChanged += 1;
+            until SalesInvoiceHeader.Next() = 0;
+
+        Message('Sell-to E-Mail set to %1 on %2 sales invoice(s) and %3 posted sales invoice(s).', NewEmail, InvoicesChanged, PostedChanged);
+    end;
+
+    /// <summary>
+    /// Current company: E-Mail of every Customer and every Contact = NewEmail (test address, so documents are not
+    /// mailed to real recipients). The old addresses are overwritten. Direct assignment and Modify(false): no
+    /// trigger or Customer / Contact synchronisation runs. Existing sales documents keep their own e-mail fields.
+    /// </summary>
+    local procedure SetCustomerAndContactEmail(NewEmail: Text[80])
+    var
+        Customer: Record Customer;
+        Contact: Record Contact;
+        CustomersChanged: Integer;
+        ContactsChanged: Integer;
+    begin
+        Customer.SetFilter("E-Mail", '<>%1', NewEmail);
+        if Customer.FindSet(true) then
+            repeat
+                Customer."E-Mail" := NewEmail;
+                Customer.Modify(false);
+                CustomersChanged += 1;
+            until Customer.Next() = 0;
+
+        Contact.SetFilter("E-Mail", '<>%1', NewEmail);
+        if Contact.FindSet(true) then
+            repeat
+                Contact."E-Mail" := NewEmail;
+                Contact."Search E-Mail" := UpperCase(NewEmail);
+                Contact.Modify(false);
+                ContactsChanged += 1;
+            until Contact.Next() = 0;
+
+        Message('E-Mail set to %1 on %2 customer(s) and %3 contact(s).', NewEmail, CustomersChanged, ContactsChanged);
     end;
 
     /// <summary>
