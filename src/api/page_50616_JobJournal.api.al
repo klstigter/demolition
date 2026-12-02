@@ -160,6 +160,7 @@ page 50616 "JobJournal Opt"
                 LineJson.Add('description', JobJnlLine.Description);
                 LineJson.Add('quantity', JobJnlLine.Quantity);
                 LineJson.Add('unitOfMeasureCode', JobJnlLine."Unit of Measure Code");
+                LineJson.Add('depth', JobJnlLine.Depth);
                 LineJson.Add('DayPlanningDate', Format(JobJnlLine."Opt. DayPlanning Date", 0, '<Year4>-<Month,2>-<Day,2>'));
                 LineJson.Add('DayPlanningLineNo', JobJnlLine."Opt. DayPlanning Line No.");
                 if DayPlanning.Get(

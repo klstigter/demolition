@@ -37,6 +37,8 @@ codeunit 50603 "EventSubs"
         JobLedgerEntry.Skill := JobJournalLine.Skill;
         JobLedgerEntry."Invoice Resource No." := JobJournalLine."Invoice Resource No.";
         JobLedgerEntry."Approved Project Manager" := JobJournalLine."Approved Project Manager";
+        JobLedgerEntry.Depth := JobJournalLine.Depth;
+
         // ── Res. Ledger Entry (Resource lines only) ───────────────────────────
         // "Ledger Entry No." on the job entry = Entry No. of the already-inserted
         // Res. Ledger Entry. Modify it before the job entry is committed.
