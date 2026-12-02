@@ -43,6 +43,19 @@ table 50605 "Daily Optimizer Setup"
             DataClassification = CustomerContent;
             Caption = 'Capture Incoming Payload';
         }
+        field(32; "Item Category Exposed"; Text[250])
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Item Category Exposed';
+
+            trigger OnValidate()
+            var
+                ItemCategory: Record "Item Category";
+            begin
+                if Rec."Item Category Exposed" <> '' then
+                    ItemCategory.SetFilter(Code, Rec."Item Category Exposed");
+            end;
+        }
         field(50; "Resource Scheduler - List Type"; Option)
         {
             Caption = 'Resource Scheduler - List Type';
