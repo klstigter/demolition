@@ -11,8 +11,8 @@ codeunit 50686 "Resource Absence Mgt."
 
     /// <summary>
     /// Validates a Resource Absence entry (positive Hours, mandatory reason, a matching
-    /// Capacity row must exist, and the cumulative absence for that Resource/Date/Duplicate Id
-    /// may not exceed the matched Capacity row's Capacity) and prepares the record for
+    /// Capacity row must exist, and the cumulative absence for that Resource/Date
+    /// may not exceed the total Capacity of that date) and prepares the record for
     /// Insert/Modify: sets Type = Absence, copies "Duplicate Id" from the matched Capacity
     /// row, and writes -Hours into the Capacity field.
     /// </summary>
@@ -20,6 +20,7 @@ codeunit 50686 "Resource Absence Mgt."
     var
         CapacityEntry: Record "Res. Capacity Entry";
         AbsenceEntry: Record "Res. Capacity Entry";
+        TotalCapacityEntry: Record "Res. Capacity Entry";
         ExistingAbsenceHours: Decimal;
         RemainingCapacity: Decimal;
     begin
@@ -37,21 +38,25 @@ codeunit 50686 "Resource Absence Mgt."
         if not CapacityEntry.FindFirst() then
             Error(NoCapacityErr, ResCapacityEntry."Resource No.", ResCapacityEntry.Date);
 
-        // 5.4 Overshoot guard: cumulative, against ALL existing Absence rows for the same
-        // Resource/Date/Duplicate Id (multiple Absence rows per day are allowed), excluding
-        // this row's own current value when we are modifying an existing Absence entry.
+        // 5.4 Overshoot guard: cumulative, all Absence rows against all Capacity rows of the same
+        // Resource/Date (multiple rows per day are allowed), excluding this row's own current
+        // value when we are modifying an existing Absence entry.
+        TotalCapacityEntry.SetRange("Resource No.", ResCapacityEntry."Resource No.");
+        TotalCapacityEntry.SetRange(Date, ResCapacityEntry.Date);
+        TotalCapacityEntry.SetRange(Type, TotalCapacityEntry.Type::Capacity);
+        TotalCapacityEntry.CalcSums(Capacity);
+
         AbsenceEntry.SetRange("Resource No.", ResCapacityEntry."Resource No.");
         AbsenceEntry.SetRange(Date, ResCapacityEntry.Date);
-        AbsenceEntry.SetRange("Duplicate Id", CapacityEntry."Duplicate Id");
         AbsenceEntry.SetRange(Type, AbsenceEntry.Type::Absence);
         if ResCapacityEntry."Entry No." <> 0 then
             AbsenceEntry.SetFilter("Entry No.", '<>%1', ResCapacityEntry."Entry No.");
         AbsenceEntry.CalcSums(Capacity);
         ExistingAbsenceHours := -AbsenceEntry.Capacity;
 
-        if (ExistingAbsenceHours + Hours) > CapacityEntry.Capacity then begin
-            RemainingCapacity := CapacityEntry.Capacity - ExistingAbsenceHours;
-            Error(OvershootErr, Hours, RemainingCapacity, CapacityEntry.Capacity, ResCapacityEntry."Resource No.", ResCapacityEntry.Date);
+        if (ExistingAbsenceHours + Hours) > TotalCapacityEntry.Capacity then begin
+            RemainingCapacity := TotalCapacityEntry.Capacity - ExistingAbsenceHours;
+            Error(OvershootErr, Hours, RemainingCapacity, TotalCapacityEntry.Capacity, ResCapacityEntry."Resource No.", ResCapacityEntry.Date);
         end;
 
         // 5.2 Sign convention + 5.3 Duplicate Id inheritance.
@@ -73,7 +78,6 @@ codeunit 50686 "Resource Absence Mgt."
     procedure PostRegisterAbsence(var RegisterAbsence: Record "Register Absence")
     var
         ResCapacityEntry: Record "Res. Capacity Entry";
-        LastResCapacityEntry: Record "Res. Capacity Entry";
         PostedCount: Integer;
     begin
         if RegisterAbsence.FindSet() then
@@ -84,8 +88,9 @@ codeunit 50686 "Resource Absence Mgt."
                 RegisterAbsence.TestField("Absence Reason Code");
                 RegisterAbsence.TestField(Hours);
                 RegisterAbsence.CalcFields("Existing Capacity");
-                if RegisterAbsence."Existing Capacity" <= 0 then
-                    Error(NoExistingCapacityErr, RegisterAbsence."Resource No.", RegisterAbsence.Date);
+                if RegisterAbsence.Hours > RegisterAbsence."Existing Capacity" then
+                    CreateShortfallCapacity(RegisterAbsence."Resource No.", RegisterAbsence.Date,
+                        RegisterAbsence.Hours - RegisterAbsence."Existing Capacity");
 
                 // Build the posted ledger row and reuse the existing, unchanged validation engine.
                 ResCapacityEntry.Init();
@@ -94,14 +99,7 @@ codeunit 50686 "Resource Absence Mgt."
                 ResCapacityEntry."Absence Reason Code" := RegisterAbsence."Absence Reason Code";
                 ValidateAndPrepareAbsence(ResCapacityEntry, RegisterAbsence.Hours);
 
-                // "Entry No." has no AutoIncrement/Number Series on this table - every other
-                // writer (e.g. page 50627's "Update Capacity" action) assigns it manually via
-                // FindLast()+1, so this must match that same convention.
-                LastResCapacityEntry.Reset();
-                if LastResCapacityEntry.FindLast() then
-                    ResCapacityEntry."Entry No." := LastResCapacityEntry."Entry No." + 1
-                else
-                    ResCapacityEntry."Entry No." := 1;
+                ResCapacityEntry."Entry No." := GetNextEntryNo();
 
                 ResCapacityEntry.Insert(true);
 
@@ -114,6 +112,48 @@ codeunit 50686 "Resource Absence Mgt."
         else
             if PostedCount > 1 then
                 Message(PostedManyMsg, PostedCount);
+    end;
+
+    // Absence exceeds the remaining capacity: register the difference as Capacity first, so the
+    // net capacity of the date ends at zero once the absence is posted.
+    local procedure CreateShortfallCapacity(ResourceNo: Code[20]; CapacityDate: Date; Shortfall: Decimal)
+    var
+        ExistingCapacityEntry: Record "Res. Capacity Entry";
+        NewCapacityEntry: Record "Res. Capacity Entry";
+        Resource: Record Resource;
+    begin
+        NewCapacityEntry.Init();
+        NewCapacityEntry."Resource No." := ResourceNo;
+        NewCapacityEntry.Date := CapacityDate;
+        NewCapacityEntry.Type := NewCapacityEntry.Type::Capacity;
+        NewCapacityEntry.Capacity := Shortfall;
+
+        ExistingCapacityEntry.SetRange("Resource No.", ResourceNo);
+        ExistingCapacityEntry.SetRange(Date, CapacityDate);
+        ExistingCapacityEntry.SetRange(Type, ExistingCapacityEntry.Type::Capacity);
+        ExistingCapacityEntry.SetFilter(Capacity, '>%1', 0);
+        if ExistingCapacityEntry.FindFirst() then begin
+            NewCapacityEntry."Resource Group No." := ExistingCapacityEntry."Resource Group No.";
+            NewCapacityEntry."Duplicate Id" := ExistingCapacityEntry."Duplicate Id";
+            NewCapacityEntry."Start Time" := ExistingCapacityEntry."Start Time";
+        end else begin
+            Resource.Get(ResourceNo);
+            NewCapacityEntry."Resource Group No." := Resource."Resource Group No.";
+        end;
+
+        NewCapacityEntry."Entry No." := GetNextEntryNo();
+        NewCapacityEntry.Insert(true);
+    end;
+
+    // "Entry No." has no AutoIncrement/Number Series on this table - every writer assigns it
+    // manually via FindLast()+1.
+    local procedure GetNextEntryNo(): Integer
+    var
+        LastResCapacityEntry: Record "Res. Capacity Entry";
+    begin
+        if LastResCapacityEntry.FindLast() then
+            exit(LastResCapacityEntry."Entry No." + 1);
+        exit(1);
     end;
 
     // 5.5 Delete protection: block deleting a Capacity row while an Absence row still
@@ -145,7 +185,6 @@ codeunit 50686 "Resource Absence Mgt."
         NoCapacityErr: Label 'Resource %1 has no capacity recorded for %2. Register capacity before recording an absence.';
         OvershootErr: Label 'Absence hours (%1) would exceed the remaining capacity (%2 of %3) for resource %4 on %5.';
         DeleteBlockedErr: Label 'Cannot delete this capacity entry for resource %1 on %2 because absence entries are still registered against it. Remove the absence entries first.';
-        NoExistingCapacityErr: Label 'Resource %1 has no remaining capacity left on %2 to offset this absence - either no capacity is registered for that date, or it has already been fully used by other posted absences.';
         PostedManyMsg: Label '%1 absence lines posted successfully.';
 #pragma warning restore AA0470
         PostedOneMsg: Label '1 absence line posted successfully.';
