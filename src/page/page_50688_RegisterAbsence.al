@@ -48,7 +48,7 @@ page 50688 "Register Absence"
                 {
                     ApplicationArea = All;
                     Editable = false;
-                    ToolTip = 'Specifies the remaining capacity for this Resource and Date, net of any absence already posted - 0 or less means this absence cannot be posted.';
+                    ToolTip = 'Specifies the remaining capacity for this Resource and Date, net of any absence already posted - if the absence hours are higher, the missing capacity is created automatically when posting.';
                 }
             }
         }

@@ -43,9 +43,8 @@ table 50687 "Register Absence"
             FieldClass = FlowField;
             // Deliberately sums BOTH Capacity and Absence rows (no Type filter) so this shows
             // the NET remaining capacity for the date - Capacity minus anything already posted
-            // as Absence - not just whether a Capacity row exists at all. This is what makes
-            // the Post-time "<= 0" check (codeunit 50686) correctly block a resource that has
-            // no remaining capacity left, instead of only blocking one with none whatsoever.
+            // as Absence - not just whether a Capacity row exists at all. Posting (codeunit 50686)
+            // creates the missing Capacity when the absence hours exceed this value.
             CalcFormula = sum("Res. Capacity Entry".Capacity
                 where("Resource No." = field("Resource No."),
                       Date = field(Date)));
