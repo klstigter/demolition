@@ -1,3 +1,5 @@
+using System.Text;
+
 page 50654 "Daily Optimizer Setup"
 {
     PageType = Card;
@@ -27,10 +29,35 @@ page 50654 "Daily Optimizer Setup"
                 {
                     ApplicationArea = All;
                 }
+            }
+            group(Integration)
+            {
+                Caption = 'Integration';
+
                 field("Capture Incoming Payload"; Rec."Capture Incoming Payload")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies whether incoming third-party API requests (POST, PATCH, PUT, DELETE) are logged in the Incoming Request Log Entries with their payload. When off, no log entries are created.';
+                }
+                field("Item Category Exposed"; Rec."Item Category Exposed")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the item categories (filter, e.g. INKOOP|VERKOPEN) whose items are exposed through the Item API.';
+
+                    trigger OnLookup(var Text: Text): Boolean
+                    var
+                        ItemCategory: Record "Item Category";
+                        ItemCategories: Page "Item Categories";
+                        SelectionFilterMgt: Codeunit SelectionFilterManagement;
+                    begin
+                        ItemCategories.LookupMode(true);
+                        if ItemCategories.RunModal() = Action::LookupOK then begin
+                            ItemCategories.SetSelectionFilter(ItemCategory);
+                            Text := SelectionFilterMgt.GetSelectionFilterForItemCategory(ItemCategory);
+                            exit(true);
+                        end;
+                        exit(false);
+                    end;
                 }
             }
             group(Visual)
