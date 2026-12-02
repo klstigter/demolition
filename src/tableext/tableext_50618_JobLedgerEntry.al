@@ -37,5 +37,12 @@ tableextension 50618 "Opt. Job Ledger Entry" extends "Job Ledger Entry"
             Caption = 'Approved Project Manager';
             DataClassification = ToBeClassified;
         }
+        field(50623; "Opt. Planning Lines Linked"; Boolean)
+        {
+            Caption = 'Project Planning Lines Linked';
+            FieldClass = FlowField;
+            CalcFormula = exist("Job Usage Link" where("Job No." = field("Job No."), "Job Task No." = field("Job Task No."), "Entry No." = field("Entry No.")));
+            Editable = false;
+        }
     }
 }
