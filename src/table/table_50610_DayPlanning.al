@@ -135,6 +135,12 @@ table 50610 "Day Planning"
             end;
         }
 
+        field(210; "Long Description"; Blob)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Long Description';
+        }
+
         // **** control Resource No.
         field(38; "Requested Pool Resource No."; Code[20])
         {
@@ -922,6 +928,31 @@ table 50610 "Day Planning"
     local procedure IsWebServiceCall(): Boolean
     begin
         exit(CurrentClientType() in [ClientType::Api, ClientType::ODataV4, ClientType::SOAP]);
+    end;
+
+    procedure SetLongDescription(NewDescription: Text)
+    var
+        OutStream: OutStream;
+    begin
+        Clear(Rec."Long Description");
+        Rec."Long Description".CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText(NewDescription);
+        // A record that is not inserted yet keeps the blob and saves it with the insert.
+        if not IsNullGuid(Rec.SystemId) then
+            Rec.Modify();
+    end;
+
+    procedure GetLongDescription() Result: Text
+    var
+        TypeHelper: Codeunit "Type Helper";
+        InStream: InStream;
+    begin
+        if not IsNullGuid(Rec.SystemId) then
+            Rec.CalcFields("Long Description");
+        if not Rec."Long Description".HasValue() then
+            exit('');
+        Rec."Long Description".CreateInStream(InStream, TextEncoding::UTF8);
+        Result := TypeHelper.ReadAsTextWithSeparator(InStream, TypeHelper.LFSeparator());
     end;
 
     procedure GetNextDayLineNo();

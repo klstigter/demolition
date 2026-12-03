@@ -54,6 +54,14 @@ codeunit 50603 "EventSubs"
             end;
     end;
 
+    // Native posting builds the Job Planning Line from the Job Ledger Entry (not from the
+    // journal line), which already carries the journal's Day Planning Line No. - see above.
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Transfer Line", 'OnAfterFromJobLedgEntryToPlanningLine', '', false, false)]
+    local procedure CopyDayPlanningLineNoOnAfterFromJobLedgEntryToPlanningLine(var JobPlanningLine: Record "Job Planning Line"; JobLedgEntry: Record "Job Ledger Entry")
+    begin
+        JobPlanningLine."Day Planning Line No." := JobLedgEntry."Opt. DayPlanning Line No.";
+    end;
+
     // Day Planning lines must carry Skill and Invoice Resource No. before posting.
     // Validated in the standard check codeunit (1011) rather than during insert, so the
     // error is raised before any ledger entry is written. The same journal line values are

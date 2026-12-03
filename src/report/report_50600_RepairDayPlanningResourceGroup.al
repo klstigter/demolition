@@ -8,7 +8,7 @@ report 50600 "RepairData"
                   tabledata "Resource Skill" = rim,
                   tabledata "Skill Code" = r,
                   tabledata "Job Task" = rimd,
-                  tabledata "Job Ledger Entry" = r,
+                  tabledata "Job Ledger Entry" = rimd,
                   tabledata Resource = rm,
                   tabledata "Resource Unit of Measure" = rim,
                   tabledata "Unit of Measure" = r,
@@ -16,7 +16,8 @@ report 50600 "RepairData"
                   tabledata Contact = rm,
                   tabledata "Sales Header" = rm,
                   tabledata "Sales Invoice Header" = rm,
-                  tabledata Job = rimd;
+                  tabledata Job = rimd,
+                  tabledata "Res. Ledger Entry" = rimd;
     UsageCategory = Administration;
     ApplicationArea = All;
     Caption = 'Repair Data';
@@ -29,8 +30,24 @@ report 50600 "RepairData"
 
     trigger OnPreReport()
     begin
-        SetCustomerAndContactEmail('heri@bc365optimizers.com');
-        SetSalesInvoiceSellToEmail('heri@bc365optimizers.com');
+        DeleteEntries();
+    end;
+
+    local procedure DeleteEntries()
+    var
+        JobLE: record "Job Ledger Entry";
+        ResLE: record "Res. Ledger Entry";
+        DayPlanning: record "Day Planning";
+    begin
+        JobLE.Reset();
+        JobLE.DeleteAll();
+        ResLE.Reset();
+        ResLE.DeleteAll();
+
+        DayPlanning.Reset();
+        DayPlanning.ModifyAll(Posted, false);
+        DayPlanning.ModifyAll("Job Entry No.", 0);
+        DayPlanning.ModifyAll("Resource Entry No.", 0);
     end;
 
     /// <summary>

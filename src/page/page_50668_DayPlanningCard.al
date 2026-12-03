@@ -101,6 +101,26 @@ page 50668 "Day Planning Card Opt"
 
 
             }
+            group(LongDescription)
+            {
+                Caption = 'Long Description';
+                usercontrol(RichTextEditor; DHXRichTextAddin)
+                {
+                    ApplicationArea = All;
+
+                    trigger ControlReady()
+                    begin
+                        AddinReady := true;
+                        RefreshLongDescription();
+                    end;
+
+                    trigger OnTextChanged(Html: Text)
+                    begin
+                        if IsPlannerOwned then
+                            Rec.SetLongDescription(Html);
+                    end;
+                }
+            }
             Group(Resource)
             {
                 Editable = IsPlannerOwned;
@@ -217,14 +237,25 @@ page 50668 "Day Planning Card Opt"
                 }
             }
 
-            Group(WorkOrder)
+            group(OrderIntake)
             {
+                Caption = 'Order Intake';
                 Editable = IsPlannerOwned;
                 field("Work Order No."; Rec."Order Intake No.")
                 {
                     ApplicationArea = All;
                     StyleExpr = OwnerStyle;
                 }
+            }
+            part(ItemPlanningLines; "Day Planning Item Lines Opt.")
+            {
+                ApplicationArea = All;
+                Caption = 'Project Planning Lines (Item Only)';
+                Editable = IsPlannerOwned;
+                SubPageLink = "Job No." = field("Job No."),
+                              "Job Task No." = field("Job Task No."),
+                              "Day Planning Line No." = field("Day Line No.");
+                UpdatePropagation = Both;
             }
         }
     }
@@ -261,6 +292,13 @@ page 50668 "Day Planning Card Opt"
             OwnerStyle := 'Subordinate';
     end;
 
+    trigger OnAfterGetCurrRecord()
+    begin
+        // First load is handled by ControlReady; this refreshes the editor when the record changes.
+        if AddinReady then
+            RefreshLongDescription();
+    end;
+
     trigger OnNewRecord(BelowRecord: Boolean)
     begin
         IsPlannerOwned := true;
@@ -288,7 +326,15 @@ page 50668 "Day Planning Card Opt"
         exit(true);
     end;
 
+    local procedure RefreshLongDescription()
+    begin
+        // Group "Editable" does not reach a control add-in: the editor is locked separately.
+        CurrPage.RichTextEditor.SetReadOnly(not (Rec."Data Owner" = Rec."Data Owner"::Planner));
+        CurrPage.RichTextEditor.SetValue(Rec.GetLongDescription());
+    end;
+
     var
         OwnerStyle: Text;
         IsPlannerOwned: Boolean;
+        AddinReady: Boolean;
 }
