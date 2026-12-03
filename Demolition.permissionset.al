@@ -248,5 +248,11 @@ permissionset 50600 Demolition
         codeunit "Invoice API Send Opt." = X,
         page "Incoming Request Log Entries" = X,
         page "API Record Exposed Opti" = X,
-        page "Update and Delete Log List" = X;
+        page "Update and Delete Log List" = X,
+        tabledata "GMC Graph Mail Account" = RIMD,
+        table "GMC Graph Mail Account" = X,
+        codeunit "GMC Graph Mail Connector" = X,
+        codeunit "GMC Graph Mail Client" = X,
+        page "GMC Graph Mail Account" = X,
+        page "GMC Graph Mail Account Wizard" = X;
 }
