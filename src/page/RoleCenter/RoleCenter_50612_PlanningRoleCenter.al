@@ -331,6 +331,20 @@ page 50612 "Planning Role Center"
                     ApplicationArea = All;
                     RunObject = page "Incoming Request Log Entries";
                 }
+                action("Job Usage Link")
+                {
+                    Caption = 'Job Usage Link';
+                    Image = Links;
+                    ApplicationArea = All;
+                    RunObject = page "Job Usage Links Opt.";
+                }
+                action("Job Planning Line Invoice")
+                {
+                    Caption = 'Job Planning Line Invoice';
+                    Image = Invoice;
+                    ApplicationArea = All;
+                    RunObject = page "Job Planning Line Invoices Opt";
+                }
             }
         }
     }

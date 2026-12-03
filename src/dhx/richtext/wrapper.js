@@ -16,6 +16,7 @@
 var _editor        = null;   // richtext.Richtext instance
 var _debounceTimer = null;   // save-debounce handle
 var _lastSentHtml  = null;   // last HTML sent to BC (loop-break)
+var _readOnly      = false;  // set from AL through SetReadOnly()
 
 // ---------------------------------------------------------------
 // BOOT – called by startupScript.js once the iframe DOM is ready
@@ -112,6 +113,7 @@ window.BOOT = function () {
         // Only fires OnTextChanged when content actually differs from _lastSentHtml,
         // which prevents the BC Modify → OnAfterGetCurrRecord → SetValue echo loop.
         var observer = new MutationObserver(function () {
+            if (_readOnly) { applyReadOnly(); return; } // re-lock re-rendered nodes, never save
             if (_debounceTimer) clearTimeout(_debounceTimer);
             _debounceTimer = setTimeout(function () {
                 var html = _editor.getValue();
@@ -133,6 +135,35 @@ window.BOOT = function () {
 };
 
 // ---------------------------------------------------------------
+// SetReadOnly – called from AL. The text stays visible and
+// scrollable; typing, pasting and the toolbar are blocked.
+// ---------------------------------------------------------------
+function SetReadOnly(isReadOnly) {
+    _readOnly = !!isReadOnly;
+    if (_readOnly && _debounceTimer) {
+        clearTimeout(_debounceTimer);
+        _debounceTimer = null;
+    }
+    applyReadOnly();
+}
+
+function applyReadOnly() {
+    var root = document.getElementById("dhx-richtext-editor");
+    if (!root) return;
+    root.classList.toggle("dhx-readonly", _readOnly);
+    var from = _readOnly ? "true" : "false";
+    var to   = _readOnly ? "false" : "true";
+    root.querySelectorAll('[contenteditable="' + from + '"]').forEach(function (el) {
+        // only touch nodes this function locked itself when unlocking
+        if (_readOnly) el.setAttribute("data-dhx-locked", "1");
+        else if (!el.hasAttribute("data-dhx-locked")) return;
+        else el.removeAttribute("data-dhx-locked");
+        el.setAttribute("contenteditable", to);
+        if (_readOnly) el.blur();
+    });
+}
+
+// ---------------------------------------------------------------
 // SetValue – called from AL to push content into the editor.
 // Updates _lastSentHtml first so the MutationObserver sees no
 // meaningful diff when the Svelte DOM settles after setValue().
@@ -146,4 +177,5 @@ function SetValue(html) {
     }
     _lastSentHtml = safeHtml; // mark as "already known" before mutations fire
     _editor.setValue(safeHtml);
+    if (_readOnly) applyReadOnly();
 }

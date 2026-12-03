@@ -41,3 +41,9 @@
     min-height: 0;
     overflow-y: auto;
 }
+
+/* Read-only mode (SetReadOnly from AL): toolbar cannot be used */
+#dhx-richtext-editor.dhx-readonly .wx-richtext-toolbar {
+    pointer-events: none;
+    opacity: 0.45;
+}

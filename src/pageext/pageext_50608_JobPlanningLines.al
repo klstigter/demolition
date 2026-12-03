@@ -98,6 +98,18 @@ pageextension 50608 "Job Planning Lines Opt." extends "Job Planning Lines"
     // something FindPriceAndDiscount cascades into - so calling it directly re-runs only
     // the price lookup, without ever touching Quantity, UpdateRemainingQuantity, or
     // ControlUsageLink.
+    layout
+    {
+        addafter("No.")
+        {
+            field("Day Planning Line No."; Rec."Day Planning Line No.")
+            {
+                ApplicationArea = Jobs;
+                ToolTip = 'Specifies the Day Planning line of this project task that the Project Planning Line is related to.';
+            }
+        }
+    }
+
     actions
     {
         addafter("Item Availability by")

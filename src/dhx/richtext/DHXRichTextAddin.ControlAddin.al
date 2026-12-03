@@ -32,4 +32,7 @@ controladdin DHXRichTextAddin
 
     /// <summary>Pushes HTML content into the editor. Call from ControlReady and OnAfterGetCurrRecord.</summary>
     procedure SetValue(Html: Text);
+
+    /// <summary>Locks or unlocks the editor. Editors are editable unless this is called with true.</summary>
+    procedure SetReadOnly(IsReadOnly: Boolean);
 }

@@ -7,6 +7,8 @@ codeunit 50660 "DayPlanning Journal Post"
 
     Permissions =
         tabledata "DayPlanning Journal Line" = RD,
+        tabledata "Day Planning" = R,
+        tabledata "Job Planning Line" = R,
         tabledata "Job Journal Line" = RID;
 
     procedure Post(TemplateName: Code[10]; BatchName: Code[10])
@@ -19,6 +21,12 @@ codeunit 50660 "DayPlanning Journal Post"
         DayPlanningJnlLine.SetRange("Template Name", TemplateName);
         DayPlanningJnlLine.SetRange("Batch Name", BatchName);
         DayPlanningJnlLine.FindSet();
+
+        // Preview Posting commits its Job Journal Lines, so clear the batch first
+        // to avoid posting them a second time.
+        JobJnlLine.SetRange("Journal Template Name", TemplateName);
+        JobJnlLine.SetRange("Journal Batch Name", BatchName);
+        JobJnlLine.DeleteAll(true);
 
         CreateJobJournalLines(DayPlanningJnlLine, JobJnlLine);
 
@@ -77,6 +85,13 @@ codeunit 50660 "DayPlanning Journal Post"
     begin
         NextLineNo := GetNextLineNo(DayPlanningJnlLine."Template Name", DayPlanningJnlLine."Batch Name");
         repeat
+            // Precondition for resource and items alike: the Day Planning is not posted yet.
+            CheckDayPlanningNotPosted(DayPlanningJnlLine);
+
+            // Items go before the resource line: EventSubs stores the last posted entry in
+            // "Day Planning"."Job Entry No.", which invoicing expects to be the resource entry.
+            CreateItemJournalLines(DayPlanningJnlLine, NextLineNo);
+
             JobJnlLine.Init();
             JobJnlLine."Journal Template Name" := DayPlanningJnlLine."Template Name";
             JobJnlLine."Journal Batch Name" := DayPlanningJnlLine."Batch Name";
@@ -105,6 +120,79 @@ codeunit 50660 "DayPlanning Journal Post"
             JobJnlLine.Insert(true);
             NextLineNo += 10000;
         until DayPlanningJnlLine.Next() = 0;
+    end;
+
+    local procedure CheckDayPlanningNotPosted(DayPlanningJnlLine: Record "DayPlanning Journal Line")
+    var
+        DayPlanning: Record "Day Planning";
+    begin
+        if DayPlanning.Get(DayPlanningJnlLine."Job No.", DayPlanningJnlLine."Job Task No.", DayPlanningJnlLine."DayPlanning Line No.") then
+            DayPlanning.TestField(Posted, false);
+    end;
+
+    // Adds one Item journal line for each planned Item Job Planning Line of the same Day Planning.
+    // Lines created by posting ("Job Ledger Entry No." <> 0) are results, not plans.
+    local procedure CreateItemJournalLines(DayPlanningJnlLine: Record "DayPlanning Journal Line"; var NextLineNo: Integer)
+    var
+        JobPlanningLine: Record "Job Planning Line";
+        JobJnlLine: Record "Job Journal Line";
+        Skill: Record "Skill Code";
+        ItemQty: Decimal;
+    begin
+        if DayPlanningJnlLine."DayPlanning Line No." = 0 then
+            exit;
+
+        JobPlanningLine.SetRange("Job No.", DayPlanningJnlLine."Job No.");
+        JobPlanningLine.SetRange("Job Task No.", DayPlanningJnlLine."Job Task No.");
+        JobPlanningLine.SetRange("Day Planning Line No.", DayPlanningJnlLine."DayPlanning Line No.");
+        JobPlanningLine.SetRange(Type, JobPlanningLine.Type::Item);
+        JobPlanningLine.SetRange("Job Ledger Entry No.", 0);
+        if not JobPlanningLine.FindSet() then
+            exit;
+
+        Skill.Get(DayPlanningJnlLine.Skill);
+        Skill.TestField("Invoice Resource No.");
+
+        repeat
+            if JobPlanningLine."Usage Link" then
+                ItemQty := JobPlanningLine."Remaining Qty."
+            else
+                ItemQty := JobPlanningLine.Quantity;
+
+            if ItemQty <> 0 then begin
+                Clear(JobJnlLine);
+                JobJnlLine."Journal Template Name" := DayPlanningJnlLine."Template Name";
+                JobJnlLine."Journal Batch Name" := DayPlanningJnlLine."Batch Name";
+                JobJnlLine."Line No." := NextLineNo;
+                JobJnlLine."Line Type" := JobJnlLine."Line Type"::Billable;
+                JobJnlLine.Validate("Posting Date", DayPlanningJnlLine."DayPlanning Date");
+                JobJnlLine."Document Date" := DayPlanningJnlLine."DayPlanning Date";
+                JobJnlLine."Document No." := DayPlanningJnlLine."Document No.";
+                JobJnlLine.Validate("Job No.", DayPlanningJnlLine."Job No.");
+                JobJnlLine.Validate("Job Task No.", DayPlanningJnlLine."Job Task No.");
+                JobJnlLine.Validate(Type, JobJnlLine.Type::Item);
+                JobJnlLine.Validate("No.", JobPlanningLine."No.");
+                JobJnlLine.Validate("Variant Code", JobPlanningLine."Variant Code");
+                JobJnlLine.Validate("Location Code", JobPlanningLine."Location Code");
+                if JobPlanningLine."Bin Code" <> '' then
+                    JobJnlLine.Validate("Bin Code", JobPlanningLine."Bin Code");
+                JobJnlLine.Validate("Unit of Measure Code", JobPlanningLine."Unit of Measure Code");
+                JobJnlLine.Description := JobPlanningLine.Description;
+                JobJnlLine."Description 2" := JobPlanningLine."Description 2";
+                JobJnlLine.Validate(Quantity, ItemQty);
+                JobJnlLine.Validate("Unit Price", JobPlanningLine."Unit Price");
+                JobJnlLine."Shortcut Dimension 1 Code" := DayPlanningJnlLine."Global Dimension 1 Code";
+                JobJnlLine."Shortcut Dimension 2 Code" := DayPlanningJnlLine."Global Dimension 2 Code";
+                JobJnlLine."Dimension Set ID" := DayPlanningJnlLine."Dimension Set ID";
+                JobJnlLine."Opt. DayPlanning Date" := DayPlanningJnlLine."DayPlanning Date";
+                JobJnlLine."Opt. DayPlanning Line No." := DayPlanningJnlLine."DayPlanning Line No.";
+                JobJnlLine.Skill := DayPlanningJnlLine.Skill;
+                JobJnlLine."Invoice Resource No." := Skill."Invoice Resource No.";
+                JobJnlLine."Approved Project Manager" := DayPlanningJnlLine."Approved Project Manager";
+                JobJnlLine.Insert(true);
+                NextLineNo += 10000;
+            end;
+        until JobPlanningLine.Next() = 0;
     end;
 
     local procedure GetNextLineNo(TemplateName: Code[10]; BatchName: Code[10]): Integer
