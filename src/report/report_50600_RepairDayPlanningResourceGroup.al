@@ -17,7 +17,9 @@ report 50600 "RepairData"
                   tabledata "Sales Header" = rm,
                   tabledata "Sales Invoice Header" = rm,
                   tabledata Job = rimd,
-                  tabledata "Res. Ledger Entry" = rimd;
+                  tabledata "Res. Ledger Entry" = rimd,
+                  tabledata "Job Usage Link" = rimd,
+                  tabledata "Job Planning Line Invoice" = rimd;
     UsageCategory = Administration;
     ApplicationArea = All;
     Caption = 'Repair Data';
@@ -30,15 +32,24 @@ report 50600 "RepairData"
 
     trigger OnPreReport()
     begin
-        DeleteEntries();
+
     end;
 
     local procedure DeleteEntries()
     var
+        JobPlanningLineInvoice: record "Job Planning Line Invoice";
+        JobUsageLink: record "Job Usage Link";
+        JobPLanningLine: record "Job Planning Line";
         JobLE: record "Job Ledger Entry";
         ResLE: record "Res. Ledger Entry";
         DayPlanning: record "Day Planning";
     begin
+        JobPlanningLineInvoice.Reset();
+        JobPlanningLineInvoice.DeleteAll();
+        JobUsageLink.Reset();
+        JobUsageLink.DeleteAll();
+        JobPLanningLine.Reset();
+        JobPLanningLine.DeleteAll();
         JobLE.Reset();
         JobLE.DeleteAll();
         ResLE.Reset();
