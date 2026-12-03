@@ -272,14 +272,33 @@ page 50668 "Day Planning Card Opt"
                 ApplicationArea = All;
                 shortcutkey = 'Alt+C';
                 Image = Copy;
-                Promoted = true;
-                promotedCategory = Process;
-                promotedOnly = true;
 
                 trigger OnAction()
                 begin
                     Rec.CopyRequestedToAssigned();
                 end;
+            }
+            action(SendToProjectManager)
+            {
+                Caption = 'Send to Project Manager';
+                ToolTip = 'Changes the data owner of the day planning line from Planner to Project Manager.';
+                ApplicationArea = All;
+                Image = SendTo;
+                Enabled = IsPlannerOwned;
+
+                trigger OnAction()
+                begin
+                    Rec.SendToProjectManager();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                actionref(CopyRequestedToAssigned_Promoted; CopyRequestedToAssigned) { }
+                actionref(SendToProjectManager_Promoted; SendToProjectManager) { }
             }
         }
     }

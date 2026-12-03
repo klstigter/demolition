@@ -972,9 +972,6 @@ table 50610 "Day Planning"
                         and ("End Time Assigned" <> 0T)
                         and ("Assigned Hours" <> 0);
         Assigned := AssignedFlag;
-        if Assigned then
-            if "Data Owner" = "Data Owner"::Planner then
-                "Data Owner" := "Data Owner"::ProjectManager;
     end;
 
     local procedure CheckResourceHasSkill(ResNo: Code[20])
@@ -1193,6 +1190,13 @@ table 50610 "Day Planning"
         if Rec."Plan Status" = Rec."Plan Status"::"In Request" then
             Rec."Plan Status" := Rec."Plan Status"::"In Progress"; // shown as Assigned (green) in the Gantt
 
+        Rec.Modify();
+    end;
+
+    procedure SendToProjectManager()
+    begin
+        Rec.TestField("Data Owner", Rec."Data Owner"::Planner);
+        Rec."Data Owner" := Rec."Data Owner"::ProjectManager;
         Rec.Modify();
     end;
 

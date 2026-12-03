@@ -405,6 +405,7 @@ page 50630 "Day Plannings"
         area(Promoted)
         {
             actionref(CopyRequestedToAssigned_Promoted; CopyRequestedToAssigned) { }
+            actionref(SendToProjectManager_Promoted; SendToProjectManager) { }
             actionref(ApplyTemplate_Promoted; ApplyTemplate) { }
             actionref(ShowStyleReason_Promoted; ShowStyleReason) { }
             Group(Visuals_Ref)
@@ -455,6 +456,37 @@ page 50630 "Day Plannings"
                             n += 1;
                         until DayPlanning.Next() = 0;
                     message(Lbl, n);
+                end;
+            }
+            action(SendToProjectManager)
+            {
+                Caption = 'Send to Project Manager';
+                ApplicationArea = All;
+                ToolTip = 'Changes the data owner of the selected day planning lines from Planner to Project Manager. Lines with another data owner are skipped.';
+                Image = SendTo;
+
+                trigger OnAction()
+                var
+                    DayPlanning: Record "Day Planning";
+                    Sent: Integer;
+                    Skipped: Integer;
+                    SentLbl: Label '%1 day planning line(s) sent to the Project Manager, %2 skipped.', Comment = '%1 = number of lines sent, %2 = number of lines skipped';
+                    NothingToSendLbl: Label 'Nothing was sent: none of the selected day planning lines has Data Owner Planner.';
+                begin
+                    CurrPage.SetSelectionFilter(DayPlanning);
+                    if DayPlanning.FindSet() then
+                        repeat
+                            if DayPlanning."Data Owner" = DayPlanning."Data Owner"::Planner then begin
+                                DayPlanning.SendToProjectManager();
+                                Sent += 1;
+                            end else
+                                Skipped += 1;
+                        until DayPlanning.Next() = 0;
+                    if Sent = 0 then
+                        Message(NothingToSendLbl)
+                    else
+                        Message(SentLbl, Sent, Skipped);
+                    CurrPage.Update(false);
                 end;
             }
             action(ApplyTemplate)
