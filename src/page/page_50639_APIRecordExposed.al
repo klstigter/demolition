@@ -28,6 +28,21 @@ page 50639 "API Record Exposed Opti"
                 {
                     ApplicationArea = All;
                 }
+                field("Blob Field Exposed 1"; Rec."Blob Field Exposed 1")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the blob field of the table whose changes are written to the Update and Delete Log.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.CalcFields("Blob Field Name 1");
+                    end;
+                }
+                field("Blob Field Name 1"; Rec."Blob Field Name 1")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the name of the selected blob field.';
+                }
             }
         }
         area(Factboxes)

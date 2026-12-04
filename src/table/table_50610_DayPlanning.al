@@ -932,14 +932,45 @@ table 50610 "Day Planning"
 
     procedure SetLongDescription(NewDescription: Text)
     var
+        ReplacedText: Text;
+    begin
+        // Emptying the text is logged here: the database modify trigger cannot detect it.
+        if (NewDescription = '') and not IsWebServiceCall() then
+            ReplacedText := GetStoredLongDescription();
+        WriteLongDescription(NewDescription);
+        // A record that is not inserted yet keeps the blob and saves it with the insert.
+        if not IsNullGuid(Rec.SystemId) then begin
+            Rec.Modify();
+            if ReplacedText <> '' then
+                LogClearedLongDescription(ReplacedText);
+        end;
+    end;
+
+    local procedure GetStoredLongDescription(): Text
+    var
+        StoredDayPlanning: Record "Day Planning";
+    begin
+        if StoredDayPlanning.GetBySystemId(Rec.SystemId) then
+            exit(StoredDayPlanning.GetLongDescription());
+    end;
+
+    local procedure LogClearedLongDescription(OldText: Text)
+    var
+        APIRecordExposedMgt: Codeunit "API Record Exposed Mgt.";
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(Rec);
+        APIRecordExposedMgt.ClearedBlobLog(RecRef, Rec.FieldNo("Long Description"), OldText);
+    end;
+
+    // Fills the blob only; the caller's insert/modify saves it.
+    procedure WriteLongDescription(NewDescription: Text)
+    var
         OutStream: OutStream;
     begin
         Clear(Rec."Long Description");
         Rec."Long Description".CreateOutStream(OutStream, TextEncoding::UTF8);
         OutStream.WriteText(NewDescription);
-        // A record that is not inserted yet keeps the blob and saves it with the insert.
-        if not IsNullGuid(Rec.SystemId) then
-            Rec.Modify();
     end;
 
     procedure GetLongDescription() Result: Text
