@@ -88,8 +88,7 @@ codeunit 50660 "DayPlanning Journal Post"
             // Precondition for resource and items alike: the Day Planning is not posted yet.
             CheckDayPlanningNotPosted(DayPlanningJnlLine);
 
-            // Items go before the resource line: EventSubs stores the last posted entry in
-            // "Day Planning"."Job Entry No.", which invoicing expects to be the resource entry.
+            // Only the resource line marks the Day Planning as Posted (EventSubs), item lines never do.
             CreateItemJournalLines(DayPlanningJnlLine, NextLineNo);
 
             JobJnlLine.Init();

@@ -400,23 +400,28 @@ page 50623 "Job Journal Line API Opt."
 
         Evaluate(GuidVar, DayPlanningSystemId);
         DayPlanning.GetBySystemId(GuidVar);
-        if DayPlanning.Posted then
+        if DayPlanning.Posted and (TempLine.Type <> TempLine.Type::Item) then
             Error(ErrLbl, DayPlanningSystemId);
 
-        // Check if a line for the same DayPlanning already exists in this batch
+        // One Day Planning can have several journal lines, also of the same Type and No.: every posted line is a new one.
+        // An existing line is only updated when the caller sends its "lineNo" (same Day Planning, Type and No.).
         ExistingLine.Reset();
         ExistingLine.SetRange("Journal Template Name", TempLine."Journal Template Name");
         ExistingLine.SetRange("Journal Batch Name", TempLine."Journal Batch Name");
+        ExistingLine.SetRange("Line No.", TempLine."Line No.");
         ExistingLine.SetRange("Opt. DayPlanning Date", DayPlanning."Plan Date");
         ExistingLine.SetRange("Opt. DayPlanning Line No.", DayPlanning."Day Line No.");
-        // One Day Planning can have several journal lines (e.g. one Item line and one Resource line): only a line of the
-        // same Type and No. is the same line again.
         ExistingLine.SetRange(Type, TempLine.Type);
         ExistingLine.SetRange("No.", TempLine."No.");
-        if ExistingLine.FindFirst() then begin
+        if (TempLine."Line No." <> 0) and ExistingLine.FindFirst() then begin
             // Modify path: load existing PK into Rec; payload comes from TempLine (incoming)
             ModifyRec := true;
             Rec := ExistingLine;
+            // Old amounts would be read as entered by the user and turned into a line discount: recalculate them.
+            Rec."Line Amount" := 0;
+            Rec."Line Discount Amount" := 0;
+            Rec."Line Discount %" := 0;
+            Rec."Total Price" := 0;
         end else begin
             // Insert path: clear stale framework values and rebuild PK
             ModifyRec := false;

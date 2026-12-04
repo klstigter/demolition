@@ -67,24 +67,36 @@ codeunit 50603 "EventSubs"
     // Validated in the standard check codeunit (1011) rather than during insert, so the
     // error is raised before any ledger entry is written. The same journal line values are
     // copied to both the Job Ledger Entry and the Res. Ledger Entry, so one check covers both.
+    // A posted Day Planning blocks further posting, except for Item lines.
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Jnl.-Check Line", 'OnAfterRunCheck', '', false, false)]
     local procedure CheckDayPlanningFieldsOnAfterRunCheck(var JobJnlLine: Record "Job Journal Line")
+    var
+        DayPlanning: Record "Day Planning";
     begin
-        if JobJnlLine."Opt. DayPlanning Line No." <> 0 then begin
-            JobJnlLine.TestField(Skill);
-            JobJnlLine.TestField("Invoice Resource No.");
-        end;
+        if JobJnlLine."Opt. DayPlanning Line No." = 0 then
+            exit;
+
+        JobJnlLine.TestField(Skill);
+        JobJnlLine.TestField("Invoice Resource No.");
+
+        if JobJnlLine.Type = JobJnlLine.Type::Item then
+            exit;
+        if DayPlanning.Get(JobJnlLine."Job No.", JobJnlLine."Job Task No.", JobJnlLine."Opt. DayPlanning Line No.") then
+            DayPlanning.TestField(Posted, false);
     end;
 
     // ─────────────────────────────────────────────────────────────────────────
-    // After the Job Ledger Entry is inserted (Entry No. is now known),
+    // After the Job Ledger Entry of a Resource line is inserted (Entry No. is now known),
     // mark the originating Day Planning as Posted and record the ledger entry nos.
+    // Other line types never change the Day Planning.
     // ─────────────────────────────────────────────────────────────────────────
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Jnl.-Post Line", 'OnAfterJobLedgEntryInsert', '', false, false)]
     local procedure UpdateDayPlanningAfterJobLedgEntryInsert(var JobLedgerEntry: Record "Job Ledger Entry"; JobJournalLine: Record "Job Journal Line")
     var
         DayPlanning: Record "Day Planning";
     begin
+        if JobJournalLine.Type <> JobJournalLine.Type::Resource then
+            exit;
         if (JobJournalLine."Opt. DayPlanning Date" = 0D) or (JobJournalLine."Opt. DayPlanning Line No." = 0) then
             exit;
         if not DayPlanning.Get(
@@ -96,8 +108,7 @@ codeunit 50603 "EventSubs"
 
         DayPlanning.Posted := true;
         DayPlanning."Job Entry No." := JobLedgerEntry."Entry No.";
-        if JobJournalLine.Type = JobJournalLine.Type::Resource then
-            DayPlanning."Resource Entry No." := JobLedgerEntry."Ledger Entry No.";
+        DayPlanning."Resource Entry No." := JobLedgerEntry."Ledger Entry No.";
         DayPlanning.Modify();
     end;
 
