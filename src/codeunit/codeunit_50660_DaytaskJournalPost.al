@@ -9,6 +9,7 @@ codeunit 50660 "DayPlanning Journal Post"
         tabledata "DayPlanning Journal Line" = RD,
         tabledata "Day Planning" = R,
         tabledata "Job Planning Line" = R,
+        tabledata "Job Ledger Entry" = R,
         tabledata "Job Journal Line" = RID;
 
     procedure Post(TemplateName: Code[10]; BatchName: Code[10])
@@ -129,28 +130,117 @@ codeunit 50660 "DayPlanning Journal Post"
             DayPlanning.TestField(Posted, false);
     end;
 
-    // Adds one Item journal line for each planned Item Job Planning Line of the same Day Planning.
-    // Lines created by posting ("Job Ledger Entry No." <> 0) are results, not plans.
     local procedure CreateItemJournalLines(DayPlanningJnlLine: Record "DayPlanning Journal Line"; var NextLineNo: Integer)
     var
-        JobPlanningLine: Record "Job Planning Line";
-        JobJnlLine: Record "Job Journal Line";
+        SourceLine: Record "Job Journal Line";
         Skill: Record "Skill Code";
-        ItemQty: Decimal;
     begin
         if DayPlanningJnlLine."DayPlanning Line No." = 0 then
             exit;
-
-        JobPlanningLine.SetRange("Job No.", DayPlanningJnlLine."Job No.");
-        JobPlanningLine.SetRange("Job Task No.", DayPlanningJnlLine."Job Task No.");
-        JobPlanningLine.SetRange("Day Planning Line No.", DayPlanningJnlLine."DayPlanning Line No.");
-        JobPlanningLine.SetRange(Type, JobPlanningLine.Type::Item);
-        JobPlanningLine.SetRange("Job Ledger Entry No.", 0);
-        if not JobPlanningLine.FindSet() then
+        if not HasPlannedItemLines(DayPlanningJnlLine."Job No.", DayPlanningJnlLine."Job Task No.", DayPlanningJnlLine."DayPlanning Line No.") then
             exit;
 
         Skill.Get(DayPlanningJnlLine.Skill);
         Skill.TestField("Invoice Resource No.");
+
+        // Only carries the values the item lines take over; never inserted.
+        SourceLine."Journal Template Name" := DayPlanningJnlLine."Template Name";
+        SourceLine."Journal Batch Name" := DayPlanningJnlLine."Batch Name";
+        SourceLine."Posting Date" := DayPlanningJnlLine."DayPlanning Date";
+        SourceLine."Document Date" := DayPlanningJnlLine."DayPlanning Date";
+        SourceLine."Document No." := DayPlanningJnlLine."Document No.";
+        SourceLine."Job No." := DayPlanningJnlLine."Job No.";
+        SourceLine."Job Task No." := DayPlanningJnlLine."Job Task No.";
+        SourceLine."Shortcut Dimension 1 Code" := DayPlanningJnlLine."Global Dimension 1 Code";
+        SourceLine."Shortcut Dimension 2 Code" := DayPlanningJnlLine."Global Dimension 2 Code";
+        SourceLine."Dimension Set ID" := DayPlanningJnlLine."Dimension Set ID";
+        SourceLine."Opt. DayPlanning Date" := DayPlanningJnlLine."DayPlanning Date";
+        SourceLine."Opt. DayPlanning Line No." := DayPlanningJnlLine."DayPlanning Line No.";
+        SourceLine.Skill := DayPlanningJnlLine.Skill;
+        SourceLine."Invoice Resource No." := Skill."Invoice Resource No.";
+        SourceLine."Approved Project Manager" := DayPlanningJnlLine."Approved Project Manager";
+        InsertPlannedItemLines(SourceLine, NextLineNo);
+    end;
+
+    // For journal lines that did not come from the DayPlanning Journal (API posting): every Resource line of a
+    // Day Planning brings the planned items along. Nothing is added when the batch already holds item lines for that
+    // Day Planning (the caller chose the items) or items were already posted for it (never post them twice).
+    procedure AddPlannedItemLinesToBatch(TemplateName: Code[10]; BatchName: Code[10])
+    var
+        ResourceLine: Record "Job Journal Line";
+        TempResourceLine: Record "Job Journal Line" temporary;
+        NextLineNo: Integer;
+    begin
+        ResourceLine.SetRange("Journal Template Name", TemplateName);
+        ResourceLine.SetRange("Journal Batch Name", BatchName);
+        ResourceLine.SetRange(Type, ResourceLine.Type::Resource);
+        ResourceLine.SetFilter("Opt. DayPlanning Line No.", '<>0');
+        if not ResourceLine.FindSet() then
+            exit;
+        // collected first: lines are inserted into the same batch below
+        repeat
+            TempResourceLine := ResourceLine;
+            TempResourceLine.Insert();
+        until ResourceLine.Next() = 0;
+
+        NextLineNo := GetNextLineNo(TemplateName, BatchName);
+        TempResourceLine.FindSet();
+        repeat
+            if not ItemsAlreadyHandled(TempResourceLine) then
+                InsertPlannedItemLines(TempResourceLine, NextLineNo);
+        until TempResourceLine.Next() = 0;
+    end;
+
+    local procedure ItemsAlreadyHandled(ResourceLine: Record "Job Journal Line"): Boolean
+    var
+        JobJnlLine: Record "Job Journal Line";
+        JobLedgEntry: Record "Job Ledger Entry";
+    begin
+        JobJnlLine.SetRange("Journal Template Name", ResourceLine."Journal Template Name");
+        JobJnlLine.SetRange("Journal Batch Name", ResourceLine."Journal Batch Name");
+        JobJnlLine.SetRange(Type, JobJnlLine.Type::Item);
+        JobJnlLine.SetRange("Job No.", ResourceLine."Job No.");
+        JobJnlLine.SetRange("Job Task No.", ResourceLine."Job Task No.");
+        JobJnlLine.SetRange("Opt. DayPlanning Line No.", ResourceLine."Opt. DayPlanning Line No.");
+        if not JobJnlLine.IsEmpty() then
+            exit(true);
+
+        JobLedgEntry.SetRange("Job No.", ResourceLine."Job No.");
+        JobLedgEntry.SetRange("Job Task No.", ResourceLine."Job Task No.");
+        JobLedgEntry.SetRange("Opt. DayPlanning Line No.", ResourceLine."Opt. DayPlanning Line No.");
+        JobLedgEntry.SetRange("Entry Type", JobLedgEntry."Entry Type"::Usage);
+        JobLedgEntry.SetRange(Type, JobLedgEntry.Type::Item);
+        exit(not JobLedgEntry.IsEmpty());
+    end;
+
+    // Lines created by posting ("Job Ledger Entry No." <> 0) are results, not plans.
+    local procedure SetPlannedItemFilters(var JobPlanningLine: Record "Job Planning Line"; JobNo: Code[20]; JobTaskNo: Code[20]; DayPlanningLineNo: Integer)
+    begin
+        JobPlanningLine.SetRange("Job No.", JobNo);
+        JobPlanningLine.SetRange("Job Task No.", JobTaskNo);
+        JobPlanningLine.SetRange("Day Planning Line No.", DayPlanningLineNo);
+        JobPlanningLine.SetRange(Type, JobPlanningLine.Type::Item);
+        JobPlanningLine.SetRange("Job Ledger Entry No.", 0);
+    end;
+
+    local procedure HasPlannedItemLines(JobNo: Code[20]; JobTaskNo: Code[20]; DayPlanningLineNo: Integer): Boolean
+    var
+        JobPlanningLine: Record "Job Planning Line";
+    begin
+        SetPlannedItemFilters(JobPlanningLine, JobNo, JobTaskNo, DayPlanningLineNo);
+        exit(not JobPlanningLine.IsEmpty());
+    end;
+
+    // Adds one Item journal line for each planned Item Job Planning Line of the Day Planning of SourceLine.
+    local procedure InsertPlannedItemLines(SourceLine: Record "Job Journal Line"; var NextLineNo: Integer)
+    var
+        JobPlanningLine: Record "Job Planning Line";
+        JobJnlLine: Record "Job Journal Line";
+        ItemQty: Decimal;
+    begin
+        SetPlannedItemFilters(JobPlanningLine, SourceLine."Job No.", SourceLine."Job Task No.", SourceLine."Opt. DayPlanning Line No.");
+        if not JobPlanningLine.FindSet() then
+            exit;
 
         repeat
             if JobPlanningLine."Usage Link" then
@@ -160,15 +250,16 @@ codeunit 50660 "DayPlanning Journal Post"
 
             if ItemQty <> 0 then begin
                 Clear(JobJnlLine);
-                JobJnlLine."Journal Template Name" := DayPlanningJnlLine."Template Name";
-                JobJnlLine."Journal Batch Name" := DayPlanningJnlLine."Batch Name";
+                JobJnlLine."Journal Template Name" := SourceLine."Journal Template Name";
+                JobJnlLine."Journal Batch Name" := SourceLine."Journal Batch Name";
                 JobJnlLine."Line No." := NextLineNo;
                 JobJnlLine."Line Type" := JobJnlLine."Line Type"::Billable;
-                JobJnlLine.Validate("Posting Date", DayPlanningJnlLine."DayPlanning Date");
-                JobJnlLine."Document Date" := DayPlanningJnlLine."DayPlanning Date";
-                JobJnlLine."Document No." := DayPlanningJnlLine."Document No.";
-                JobJnlLine.Validate("Job No.", DayPlanningJnlLine."Job No.");
-                JobJnlLine.Validate("Job Task No.", DayPlanningJnlLine."Job Task No.");
+                JobJnlLine.Validate("Posting Date", SourceLine."Posting Date");
+                JobJnlLine."Document Date" := SourceLine."Document Date";
+                JobJnlLine."Document No." := SourceLine."Document No.";
+                JobJnlLine."External Document No." := SourceLine."External Document No.";
+                JobJnlLine.Validate("Job No.", SourceLine."Job No.");
+                JobJnlLine.Validate("Job Task No.", SourceLine."Job Task No.");
                 JobJnlLine.Validate(Type, JobJnlLine.Type::Item);
                 JobJnlLine.Validate("No.", JobPlanningLine."No.");
                 JobJnlLine.Validate("Variant Code", JobPlanningLine."Variant Code");
@@ -180,14 +271,18 @@ codeunit 50660 "DayPlanning Journal Post"
                 JobJnlLine."Description 2" := JobPlanningLine."Description 2";
                 JobJnlLine.Validate(Quantity, ItemQty);
                 JobJnlLine.Validate("Unit Price", JobPlanningLine."Unit Price");
-                JobJnlLine."Shortcut Dimension 1 Code" := DayPlanningJnlLine."Global Dimension 1 Code";
-                JobJnlLine."Shortcut Dimension 2 Code" := DayPlanningJnlLine."Global Dimension 2 Code";
-                JobJnlLine."Dimension Set ID" := DayPlanningJnlLine."Dimension Set ID";
-                JobJnlLine."Opt. DayPlanning Date" := DayPlanningJnlLine."DayPlanning Date";
-                JobJnlLine."Opt. DayPlanning Line No." := DayPlanningJnlLine."DayPlanning Line No.";
-                JobJnlLine.Skill := DayPlanningJnlLine.Skill;
-                JobJnlLine."Invoice Resource No." := Skill."Invoice Resource No.";
-                JobJnlLine."Approved Project Manager" := DayPlanningJnlLine."Approved Project Manager";
+                // without dimensions on the source line the item keeps its own default dimensions
+                if (SourceLine."Dimension Set ID" <> 0) or (SourceLine."Shortcut Dimension 1 Code" <> '') or (SourceLine."Shortcut Dimension 2 Code" <> '') then begin
+                    JobJnlLine."Shortcut Dimension 1 Code" := SourceLine."Shortcut Dimension 1 Code";
+                    JobJnlLine."Shortcut Dimension 2 Code" := SourceLine."Shortcut Dimension 2 Code";
+                    JobJnlLine."Dimension Set ID" := SourceLine."Dimension Set ID";
+                end;
+                JobJnlLine."Opt. DayPlanning Date" := SourceLine."Opt. DayPlanning Date";
+                JobJnlLine."Opt. DayPlanning Line No." := SourceLine."Opt. DayPlanning Line No.";
+                JobJnlLine.Skill := SourceLine.Skill;
+                JobJnlLine."Invoice Resource No." := SourceLine."Invoice Resource No.";
+                JobJnlLine."Approved Project Manager" := SourceLine."Approved Project Manager";
+                JobJnlLine.Depth := JobPlanningLine.Depth;
                 JobJnlLine.Insert(true);
                 NextLineNo += 10000;
             end;
