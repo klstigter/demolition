@@ -69,6 +69,13 @@ table 50614 "API Record Exposed Opti"
             CalcFormula = lookup(Field.FieldName where(TableNo = field("Table ID"), "No." = field("Blob Field Exposed 1")));
             Editable = false;
         }
+        field(40; "Filter"; Boolean)
+        {
+            Caption = 'Filter';
+            FieldClass = FlowField;
+            CalcFormula = exist("API Record Exposed Filter Opti" where("API Page No." = field("API Page No.")));
+            Editable = false;
+        }
     }
 
     keys
@@ -97,10 +104,20 @@ table 50614 "API Record Exposed Opti"
 
     trigger OnDelete()
     begin
+        DeleteFilters("API Page No.");
     end;
 
+    // The filters belong to the old API page (and its table), so they do not move along.
     trigger OnRename()
     begin
+        DeleteFilters(xRec."API Page No.");
     end;
 
+    local procedure DeleteFilters(APIPageNo: Integer)
+    var
+        APIRecordExposedFilter: Record "API Record Exposed Filter Opti";
+    begin
+        APIRecordExposedFilter.SetRange("API Page No.", APIPageNo);
+        APIRecordExposedFilter.DeleteAll();
+    end;
 }

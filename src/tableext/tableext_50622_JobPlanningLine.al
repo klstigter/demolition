@@ -9,5 +9,11 @@ tableextension 50622 "Job Planning Line Opt." extends "Job Planning Line"
             BlankZero = true;
             TableRelation = "Day Planning"."Day Line No." where("Job No." = field("Job No."), "Job Task No." = field("Job Task No."));
         }
+        field(50601; Depth; Decimal)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Depth';
+            DecimalPlaces = 0 : 2;
+        }
     }
 }

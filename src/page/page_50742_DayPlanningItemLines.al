@@ -29,14 +29,10 @@ page 50742 "Day Planning Item Lines Opt."
                 field(Description; Rec.Description)
                 {
                 }
-                field("Variant Code"; Rec."Variant Code")
-                {
-                    Visible = false;
-                }
-                field("Location Code"; Rec."Location Code")
-                {
-                }
                 field(Quantity; Rec.Quantity)
+                {
+                }
+                field(depth; Rec.Depth)
                 {
                 }
                 field("Unit of Measure Code"; Rec."Unit of Measure Code")
