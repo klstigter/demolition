@@ -60,6 +60,7 @@ codeunit 50603 "EventSubs"
     local procedure CopyDayPlanningLineNoOnAfterFromJobLedgEntryToPlanningLine(var JobPlanningLine: Record "Job Planning Line"; JobLedgEntry: Record "Job Ledger Entry")
     begin
         JobPlanningLine."Day Planning Line No." := JobLedgEntry."Opt. DayPlanning Line No.";
+        JobPlanningLine.Depth := JobLedgEntry.Depth;
     end;
 
     // Day Planning lines must carry Skill and Invoice Resource No. before posting.

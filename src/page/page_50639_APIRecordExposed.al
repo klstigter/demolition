@@ -43,6 +43,11 @@ page 50639 "API Record Exposed Opti"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the name of the selected blob field.';
                 }
+                field("Filter"; Rec."Filter")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether filters limit which records are written to the Update and Delete Log.';
+                }
             }
         }
         area(Factboxes)
@@ -55,12 +60,21 @@ page 50639 "API Record Exposed Opti"
     {
         area(Processing)
         {
-            action(ActionName)
+            action(Filters)
             {
-
-                trigger OnAction()
-                begin
-                end;
+                ApplicationArea = All;
+                Caption = 'Filters';
+                Image = Filter;
+                ToolTip = 'Set the filters that a record must match to be written to the Update and Delete Log.';
+                Enabled = Rec."API Page No." <> 0;
+                RunObject = page "API Record Exposed Filters";
+                RunPageLink = "API Page No." = field("API Page No.");
+            }
+        }
+        area(Promoted)
+        {
+            actionref(Filters_Promoted; Filters)
+            {
             }
         }
     }

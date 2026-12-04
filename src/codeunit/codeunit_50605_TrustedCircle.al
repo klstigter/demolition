@@ -252,7 +252,7 @@ codeunit 50605 "API Record Exposed Mgt."
         APIRecordExposed.SetRange("Blob Field Exposed 1", FieldNo);
         if APIRecordExposed.FindSet() then
             repeat
-                if PageMetadata.Get(APIRecordExposed."API Page No.") then
+                if PageMetadata.Get(APIRecordExposed."API Page No.") and MatchesFilters(RecRef, APIRecordExposed."API Page No.") then
                     InsertLog(RecRef, PageMetadata.EntitySetName, ToCamelCase(RecRef.Field(FieldNo).Name()), "Update and Delete Log Action"::Modify, FieldNo, OldText, '');
             until APIRecordExposed.Next() = 0;
     end;
@@ -283,7 +283,7 @@ codeunit 50605 "API Record Exposed Mgt."
         if APIRecordExposed.FindSet() then
             repeat
                 // A missing API page must never fail the user's save; skip it.
-                if PageMetadata.Get(APIRecordExposed."API Page No.") then
+                if PageMetadata.Get(APIRecordExposed."API Page No.") and MatchesFilters(NewRecRef, APIRecordExposed."API Page No.") then
                     for i := 1 to NewRecRef.FieldCount() do begin
                         NewFldRef := NewRecRef.FieldIndex(i);
                         if NewFldRef.Class() = FieldClass::Normal then
@@ -330,7 +330,7 @@ codeunit 50605 "API Record Exposed Mgt."
         APIRecordExposed.SetRange("Table ID", RecRef.Number());
         if APIRecordExposed.FindSet() then
             repeat
-                if PageMetadata.Get(APIRecordExposed."API Page No.") then begin
+                if PageMetadata.Get(APIRecordExposed."API Page No.") and MatchesFilters(RecRef, APIRecordExposed."API Page No.") then begin
                     if KeyRef.FieldCount() = 1 then
                         NewValue := FormatValue(KeyRef.FieldIndex(1))
                     else begin
@@ -380,7 +380,7 @@ codeunit 50605 "API Record Exposed Mgt."
         APIRecordExposed.SetRange("Table ID", RecRef.Number());
         if APIRecordExposed.FindSet() then
             repeat
-                if PageMetadata.Get(APIRecordExposed."API Page No.") then
+                if PageMetadata.Get(APIRecordExposed."API Page No.") and MatchesFilters(RecRef, APIRecordExposed."API Page No.") then
                     for i := 1 to KeyRef.FieldCount() do begin
                         FldRef := KeyRef.FieldIndex(i);
                         xFldRef := xRecRef.Field(FldRef.Number());
@@ -389,6 +389,41 @@ codeunit 50605 "API Record Exposed Mgt."
                         InsertLog(RecRef, PageMetadata.EntitySetName, ControlName, "Update and Delete Log Action"::Rename, FldRef.Number(), FormatValue(xFldRef), FormatValue(FldRef));
                     end;
             until APIRecordExposed.Next() = 0;
+    end;
+
+    // True when the in-memory values of RecRef satisfy all filters of the "API Record Exposed" row (no filters = true).
+    // The filtered fields are copied into a temporary record and filtered there: RecRef is only read.
+    // A stale field number or a filter that cannot be applied is ignored, so it never fails a user's save.
+    [InherentPermissions(PermissionObjectType::TableData, Database::"API Record Exposed Filter Opti", 'R')]
+    local procedure MatchesFilters(RecRef: RecordRef; APIPageNo: Integer): Boolean
+    var
+        APIRecordExposedFilter: Record "API Record Exposed Filter Opti";
+        TempRecRef: RecordRef;
+    begin
+        APIRecordExposedFilter.SetRange("API Page No.", APIPageNo);
+        APIRecordExposedFilter.SetRange("Table ID", RecRef.Number());
+        APIRecordExposedFilter.SetFilter("Field Filter", '<>%1', '');
+        if not APIRecordExposedFilter.FindSet() then
+            exit(true);
+
+        TempRecRef.Open(RecRef.Number(), true);
+        repeat
+            if APIRecordExposedFilter.IsFilterableField(RecRef, APIRecordExposedFilter."Field No.") then
+                if not TryApplyFilter(RecRef, TempRecRef, APIRecordExposedFilter."Field No.", APIRecordExposedFilter."Field Filter") then
+                    ClearLastError();
+        until APIRecordExposedFilter.Next() = 0;
+        TempRecRef.Insert(false, true);
+        exit(not TempRecRef.IsEmpty());
+    end;
+
+    [TryFunction]
+    local procedure TryApplyFilter(RecRef: RecordRef; var TempRecRef: RecordRef; FieldNo: Integer; FieldFilter: Text)
+    var
+        FldRef: FieldRef;
+    begin
+        FldRef := TempRecRef.Field(FieldNo);
+        FldRef.Value := RecRef.Field(FieldNo).Value();
+        FldRef.SetFilter(FieldFilter);
     end;
 
     // DateTime values are logged as ISO 8601 UTC (e.g. 2026-10-20T08:00:00.000Z), matching what the API pages expose.
@@ -410,7 +445,7 @@ codeunit 50605 "API Record Exposed Mgt."
         APIRecordExposed.SetRange("Table ID", RecRef.Number());
         if APIRecordExposed.FindSet() then
             repeat
-                if PageMetadata.Get(APIRecordExposed."API Page No.") then
+                if PageMetadata.Get(APIRecordExposed."API Page No.") and MatchesFilters(RecRef, APIRecordExposed."API Page No.") then
                     InsertLog(RecRef, PageMetadata.EntitySetName, '', LogAction, 0, OldValue, NewValue);
             until APIRecordExposed.Next() = 0;
     end;
