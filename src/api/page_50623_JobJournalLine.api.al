@@ -388,6 +388,7 @@ page 50623 "Job Journal Line API Opt."
         ExistingLine: Record "Job Journal Line";
         DayPlanning: Record "Day Planning";
         SkillCode: Record "Skill Code";
+        DayPlanningJournalPost: Codeunit "DayPlanning Journal Post";
         NextLineNo: Integer;
         GuidVar: Guid;
         ModifyRec: Boolean;
@@ -486,6 +487,7 @@ page 50623 "Job Journal Line API Opt."
         // "Quantity (Base)" and the total cost / line amount that the posting needs.
         Rec.Validate(Quantity, TempLine.Quantity);
         Rec.Depth := TempLine.Depth;
+        Rec."Approved Project Manager" := TempLine."Approved Project Manager";
 
         // Validation
         Rec.TestField("Posting Date");
@@ -502,8 +504,11 @@ page 50623 "Job Journal Line API Opt."
             Rec.Insert(true);
 
         // If this is the last line, post the entire batch in one run
-        if TriggerPost then
+        if TriggerPost then begin
+            // a Resource line must never be posted without the planned items of its Day Planning
+            DayPlanningJournalPost.AddPlannedItemLinesToBatch(Rec."Journal Template Name", Rec."Journal Batch Name");
             PostBatchInline(Rec."Journal Template Name", Rec."Journal Batch Name");
+        end;
     end;
 
     var
