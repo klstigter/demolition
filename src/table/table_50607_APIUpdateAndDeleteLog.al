@@ -31,11 +31,11 @@ table 50607 "Update and Delete Log Opti"
         {
             DataClassification = ToBeClassified;
         }
-        field(30; "Old Value"; Text[100])
+        field(30; "Old Value"; Text[2048])
         {
             DataClassification = ToBeClassified;
         }
-        field(31; "New Value"; Text[100])
+        field(31; "New Value"; Text[2048])
         {
             DataClassification = ToBeClassified;
         }

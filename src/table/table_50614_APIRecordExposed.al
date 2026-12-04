@@ -17,6 +17,7 @@ table 50614 "API Record Exposed Opti"
                 PageMetadata: Record "Page Metadata";
             begin
                 Rec."Table ID" := 0;
+                Rec."Blob Field Exposed 1" := 0;
                 if Rec."API Page No." <> 0 then begin
                     if not PageMetadata.Get("API Page No.") then
                         Error('The API page %1 does not exist.', Rec."API Page No.");
@@ -39,6 +40,33 @@ table 50614 "API Record Exposed Opti"
         {
             fieldClass = FlowField;
             CalcFormula = Lookup("Table Metadata".Name WHERE(ID = FIELD("Table ID")));
+            Editable = false;
+        }
+        // Blob content cannot be detected from the API page, so the blob to log is configured here.
+        field(30; "Blob Field Exposed 1"; Integer)
+        {
+            DataClassification = SystemMetadata;
+            Caption = 'Blob Field Exposed 1';
+            BlankZero = true;
+            TableRelation = Field."No." where(TableNo = field("Table ID"), Type = const(BLOB));
+
+            trigger OnLookup()
+            var
+                Field: Record Field;
+                FieldSelection: Codeunit "Field Selection";
+            begin
+                Rec.TestField("Table ID");
+                Field.SetRange(TableNo, Rec."Table ID");
+                Field.SetRange(Type, Field.Type::BLOB);
+                if FieldSelection.Open(Field) then
+                    Rec.Validate("Blob Field Exposed 1", Field."No.");
+            end;
+        }
+        field(31; "Blob Field Name 1"; Text[30])
+        {
+            Caption = 'Blob Field Name 1';
+            FieldClass = FlowField;
+            CalcFormula = lookup(Field.FieldName where(TableNo = field("Table ID"), "No." = field("Blob Field Exposed 1")));
             Editable = false;
         }
     }

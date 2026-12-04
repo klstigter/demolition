@@ -9,6 +9,7 @@ codeunit 50627 "API Record Exposed Triggers"
 
     var
         OldRecRef: RecordRef;
+        OldBlobTexts: Dictionary of [Integer, Text];
         OldTableNo: Integer;
         OldSystemId: Guid;
 
@@ -65,11 +66,15 @@ codeunit 50627 "API Record Exposed Triggers"
 
     [TryFunction]
     local procedure ReadOldRecord(RecRef: RecordRef)
+    var
+        APIRecordExposedMgt: Codeunit "API Record Exposed Mgt.";
     begin
         if OldRecRef.Number() <> 0 then
             OldRecRef.Close();
         OldRecRef.Open(RecRef.Number());
         OldRecRef.Get(RecRef.RecordId());
+        // stored blob content, read into OldRecRef so the pending content in RecRef stays untouched
+        APIRecordExposedMgt.ReadMappedBlobTexts(OldRecRef, OldBlobTexts);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterOnDatabaseModify', '', false, false)]
@@ -86,7 +91,7 @@ codeunit 50627 "API Record Exposed Triggers"
             exit;
         Clear(OldTableNo);
         Clear(OldSystemId);
-        APIRecordExposedMgt.ModifiedFieldLog(OldRecRef, RecRef, RecRef.Number());
+        APIRecordExposedMgt.ModifiedFieldLog(OldRecRef, RecRef, RecRef.Number(), OldBlobTexts);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterOnDatabaseDelete', '', false, false)]

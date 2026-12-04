@@ -105,6 +105,16 @@ page 50606 "DayPlanningApi Opt"
                         SentFields.Add('description');
                     end;
                 }
+                field(longDescription; LongDescriptionText)
+                {
+                    Caption = 'Long Description';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('longDescription');
+                        // kept apart from the display variable, which OnAfterGetRecord overwrites
+                        SentLongDescription := LongDescriptionText;
+                    end;
+                }
                 field(planStatus; Rec."Plan Status")
                 {
                     ApplicationArea = All;
@@ -313,9 +323,17 @@ page 50606 "DayPlanningApi Opt"
         }
     }
 
+    trigger OnAfterGetRecord()
+    var
+        APIRecordExposedMgt: Codeunit "API Record Exposed Mgt.";
+    begin
+        LongDescriptionText := APIRecordExposedMgt.HtmlToPlainText(Rec.GetLongDescription());
+    end;
+
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
         Rec."Day Line No." := -1; // the API framework rejects a zero key before OnInsertRecord; replaced there when still untouched
+        Clear(LongDescriptionText);
     end;
 
     trigger OnModifyRecord(): Boolean
@@ -323,7 +341,8 @@ page 50606 "DayPlanningApi Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
-        IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"DayPlanningApi Opt", 'DayPlannings', Rec, GetPayloadFieldMap(), SentFields);
+        IncomingRequestLogger.LogRecordWithMapAndExtra('PATCH/PUT', Page::"DayPlanningApi Opt", 'DayPlannings', Rec, GetPayloadFieldMap(), SentFields, GetPayloadExtra());
+        ApplySentLongDescription(true);
         Clear(SentFields);
         IncomingRequestLogger.MarkCompleted(Page::"DayPlanningApi Opt", 'PATCH/PUT');
         exit(true);
@@ -344,7 +363,8 @@ page 50606 "DayPlanningApi Opt"
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
         APIKeyMgt: Codeunit "API Key Mgt Opt.";
     begin
-        IncomingRequestLogger.LogRecordWithMap('POST', Page::"DayPlanningApi Opt", 'DayPlannings', Rec, GetPayloadFieldMap(), SentFields);
+        IncomingRequestLogger.LogRecordWithMapAndExtra('POST', Page::"DayPlanningApi Opt", 'DayPlannings', Rec, GetPayloadFieldMap(), SentFields, GetPayloadExtra());
+        ApplySentLongDescription(false);
         Clear(SentFields);
         if Rec."Day Line No." = -1 then begin
             Rec.TestField("Job No.");
@@ -357,6 +377,29 @@ page 50606 "DayPlanningApi Opt"
 
     var
         SentFields: List of [Text];
+        LongDescriptionText: Text;
+        SentLongDescription: Text;
+
+    // The blob is not part of the field map, so the logger gets it as an extra property.
+    local procedure GetPayloadExtra() Extra: JsonObject
+    begin
+        if SentFields.Contains('longDescription') then
+            Extra.Add('longDescription', SentLongDescription);
+    end;
+
+    // The blob holds HTML for the card's editor. No Rec.Modify here: the page's own insert/modify saves the blob.
+    local procedure ApplySentLongDescription(RecordExists: Boolean)
+    var
+        APIRecordExposedMgt: Codeunit "API Record Exposed Mgt.";
+    begin
+        if not SentFields.Contains('longDescription') then
+            exit;
+        // unchanged plain text (round trip): keep the stored formatting
+        if RecordExists then
+            if APIRecordExposedMgt.IsSamePlainText(SentLongDescription, Rec.GetLongDescription()) then
+                exit;
+        Rec.WriteLongDescription(APIRecordExposedMgt.PlainTextToHtml(SentLongDescription));
+    end;
 
     procedure GetPayloadFieldMap() FieldMap: Dictionary of [Text, Text]
     begin
