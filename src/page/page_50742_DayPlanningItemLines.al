@@ -25,6 +25,11 @@ page 50742 "Day Planning Item Lines Opt."
                 field("No."; Rec."No.")
                 {
                     ShowMandatory = true;
+
+                    trigger OnLookup(var Text: Text): Boolean
+                    begin
+                        exit(LookupExposedItem(Text));
+                    end;
                 }
                 field(Description; Rec.Description)
                 {
@@ -90,6 +95,31 @@ page 50742 "Day Planning Item Lines Opt."
         // The line number may have been taken since the new line was opened.
         if ExistingLine.Get(Rec."Job No.", Rec."Job Task No.", Rec."Line No.") then
             Rec."Line No." := GetNextLineNo();
+        exit(true);
+    end;
+
+    // Offers only items of the categories in "Daily Optimizer Setup"."Item Category Exposed" (same rule as the Item API:
+    // a blank setup offers no items). Done on this page only, so native lookups on "Job Planning Line" stay unchanged.
+    local procedure LookupExposedItem(var Text: Text): Boolean
+    var
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        Item: Record Item;
+    begin
+        DailyOptimizerSetup.SetLoadFields("Item Category Exposed");
+        if not DailyOptimizerSetup.Get() then
+            DailyOptimizerSetup.Init();
+
+        Item.FilterGroup(2);
+        if DailyOptimizerSetup."Item Category Exposed" = '' then
+            Item.SetRange("No.", '') // no item has a blank No.
+        else
+            Item.SetFilter("Item Category Code", DailyOptimizerSetup."Item Category Exposed");
+        Item.FilterGroup(0);
+
+        if Item.Get(Rec."No.") then; // start on the current item
+        if Page.RunModal(Page::"Item List", Item) <> Action::LookupOK then
+            exit(false);
+        Text := Item."No.";
         exit(true);
     end;
 
