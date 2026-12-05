@@ -389,7 +389,11 @@ page 50620 "Gantt Demo DHX 2"
                         if tp[1] = 'VEN-' then
                             DayPlanning.SetRange("Assigned Pool Resource No.", tp[2]);
                     end;
-                    Page.RunModal(Page::"Day Plannings", DayPlanning);
+                    // Only one record behind the marker -> skip the list and open its card directly
+                    if (DayPlanning.Count() = 1) and DayPlanning.FindFirst() then
+                        Page.RunModal(Page::"Day Planning Card Opt", DayPlanning)
+                    else
+                        Page.RunModal(Page::"Day Plannings", DayPlanning);
                     RefreshResourcePanelIfChanged(BeforeCount, BeforeMax);
                 end;
 
