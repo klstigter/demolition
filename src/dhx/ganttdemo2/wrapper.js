@@ -2787,10 +2787,12 @@ var renderResourceLine = function (resource, timeline) {
 
     var reqItems = requestDateMap[rdateStr];
     var reqHours = reqItems.reduce(function(s, x) { return s + (x.in_filter === false ? 0 : (Number(x.hours) || 0)); }, 0);
-    var reqInFilterCount = reqItems.length; // badge counts all (hours above follow the filter)
+    var reqCount = reqItems.length; // badge counts all (hours above follow the filter)
+    // Every Request of this day is outside the active filter: same vacant-cell look as planned cells
+    var reqAllOut = reqItems.every(function(x) { return x.in_filter === false; });
 
     var reqCell = document.createElement("div");
-    reqCell.className = "gantt_resource_marker gantt_resource_marker_request";
+    reqCell.className = "gantt_resource_marker " + (reqAllOut ? "gantt_resource_marker_outfilter" : "gantt_resource_marker_request");
     reqCell.style.cssText = [
       "left:" + rsizes.left + "px",
       "width:" + rsizes.width + "px",
@@ -2804,13 +2806,13 @@ var renderResourceLine = function (resource, timeline) {
     ].join(";");
 
     var reqHoursSpan = document.createElement("span");
-    reqHoursSpan.textContent = reqHours > 0 ? reqHours : "0";
+    reqHoursSpan.textContent = reqAllOut ? "" : reqHours; // out-of-filter only: no "0"
     reqCell.appendChild(reqHoursSpan);
 
-    // Badge: show count of Request tasks when more than 1 (same mechanism as planned cells)
-    if (reqInFilterCount > 1) {
+    // Badge: when more than 1 Request, or (even with 1) when all are outside the filter scope
+    if (reqCount > 1 || reqAllOut) {
       var reqBadge = document.createElement("span");
-      reqBadge.textContent = reqInFilterCount;
+      reqBadge.textContent = reqCount;
       reqBadge.style.cssText = [
         "position:absolute",
         "top:2px",
