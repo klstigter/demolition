@@ -737,7 +737,7 @@ codeunit 50613 "GanttChartDataHandler"
                             DayPlanningByJobTaskQry.AssignedHours, DayPlanningByJobTaskQry.RequestedHours, DayPlanningByJobTaskQry.NonWorkingMinutesAssigned,
                             DayPlanningByJobTaskQry.NonWorkingMinutesRequested, DayPlanningByJobTaskQry.AssignedResourceNo, DayPlanningByJobTaskQry.RequestedResourceNo,
                             DayPlanningByJobTaskQry.VendorNo, DayPlanningByJobTaskQry.PlanStatus, DayPlanningByJobTaskQry.WorkOrderNo,
-                            DayPlanningByJobTaskQry.Skill, DayPlanningByJobTaskQry.SequenceNo));
+                            DayPlanningByJobTaskQry.Skill, DayPlanningByJobTaskQry.SequenceNo, DayPlanningByJobTaskQry.Assigned));
                 end;
             DayPlanningByJobTaskQry.Close();
         end;
@@ -1180,7 +1180,8 @@ codeunit 50613 "GanttChartDataHandler"
             DayPlanning."Start Time Requested", DayPlanning."End Time Requested", DayPlanning."Assigned Hours",
             DayPlanning."Requested Hours", DayPlanning."Idle Minutes Assigned", DayPlanning."Idle Minutes Requested",
             DayPlanning."Assigned Resource No.", DayPlanning."Requested Resource No.", DayPlanning."Vendor No.",
-            DayPlanning."Plan Status", DayPlanning."Order Intake No.", DayPlanning."Skill", DayPlanning."Sequence No."));
+            DayPlanning."Plan Status", DayPlanning."Order Intake No.", DayPlanning."Skill", DayPlanning."Sequence No.",
+            DayPlanning.Assigned));
     end;
 
     /// <summary>
@@ -1211,7 +1212,8 @@ codeunit 50613 "GanttChartDataHandler"
         PlanStatusValue: Enum "Plan Status";
         WorkOrderNoValue: Code[20];
         SkillValue: Code[20];
-        SequenceNoValue: Integer) JsonObject: JsonObject
+        SequenceNoValue: Integer;
+        AssignedValue: Boolean) JsonObject: JsonObject
     var
         WorkDateText: Text;
         ResourceId: Text;
@@ -1253,6 +1255,7 @@ codeunit 50613 "GanttChartDataHandler"
         JsonObject.Add('assigned_end_time', FormatTime(EndTimeAssignedValue));
         JsonObject.Add('assigned_idle_minutes', NonWorkingMinutesAssignedValue);
         JsonObject.Add('assigned_hours', AssignedHoursValue);
+        JsonObject.Add('assigned', AssignedValue);
 
         // Resource/Vendor information
         ResourceId := GetResourceId(AssignedResourceNoValue, RequestedResourceNoValue);
@@ -1319,6 +1322,7 @@ codeunit 50613 "GanttChartDataHandler"
         JsonObject.Add('assigned_end_time', FormatTime(DayPlanning."End Time Assigned"));
         JsonObject.Add('assigned_idle_minutes', DayPlanning."Idle Minutes Assigned");
         JsonObject.Add('assigned_hours', DayPlanning."Assigned Hours");
+        JsonObject.Add('assigned', DayPlanning.Assigned);
 
         ResourceId := GetResourceId(DayPlanning."Assigned Resource No.", DayPlanning."Requested Resource No.");
         JsonObject.Add('resource_id', ResourceId);

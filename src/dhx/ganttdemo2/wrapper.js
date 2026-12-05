@@ -214,6 +214,8 @@ window.BOOT = function() {
           ".dp-tooltip-table th,.dp-tooltip-table td{ border:1px solid rgba(0,0,0,0.15); padding:2px 6px; text-align:center; }",
           ".dp-tooltip-table thead th{ font-weight:600; color:#2a5daa; background:rgba(0,0,0,0.04); }",
           ".dp-tooltip-table td:nth-child(1),.dp-tooltip-table td:nth-child(2),.dp-tooltip-table td:nth-child(4){ text-align:left; }",
+          // Day Planning already Assigned: one continuous strike-out line across its Requested cells
+          ".dp-tooltip-table td.dp-req-struck{ background:linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat; }",
           ".dp-tooltip-table .dp-status-tag{ background:#909090; color:#fff; border-radius:3px; padding:0 4px; font-size:10px; }"
         ].join("\n");
         document.head.appendChild(s);
@@ -279,13 +281,14 @@ window.BOOT = function() {
           const asgEnd = x.assigned_end_time || "-";
           const asgIdle = x.assigned_idle_minutes || 0;
           const asgHours = x.assigned_hours || 0;
+          const reqCls = x.assigned === true ? ' class="dp-req-struck"' : "";
           return `<tr>
             <td>${projectNo}</td>
             <td>${taskNo}</td>
             <td>${status}</td>
             <td>${skill}</td>
             <td>${seq}</td>
-            <td>${reqStart}</td><td>${reqEnd}</td><td>${reqIdle}</td><td>${reqHours}</td>
+            <td${reqCls}>${reqStart}</td><td${reqCls}>${reqEnd}</td><td${reqCls}>${reqIdle}</td><td${reqCls}>${reqHours}</td>
             <td>${asgStart}</td><td>${asgEnd}</td><td>${asgIdle}</td><td>${asgHours}</td>
           </tr>`;
         }).join("");
