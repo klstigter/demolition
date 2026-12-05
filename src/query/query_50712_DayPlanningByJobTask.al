@@ -42,6 +42,7 @@ query 50712 "Day Planning By Job Task"
             column(WorkOrderNo; "Order Intake No.") { }
             column(Skill; Skill) { }
             column(SequenceNo; "Sequence No.") { }
+            column(Assigned; Assigned) { }
         }
     }
 }
