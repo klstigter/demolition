@@ -250,6 +250,7 @@ permissionset 50600 Demolition
         codeunit "Incoming Request Logger" = X,
         codeunit "Job Invoice Item Usage" = X,
         codeunit "Invoice API Send Opt." = X,
+        codeunit "Invoice API Mgt. Opt." = X,
         page "Incoming Request Log Entries" = X,
         page "API Record Exposed Opti" = X,
         page "API Record Exposed Filters" = X,

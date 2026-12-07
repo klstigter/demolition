@@ -25,7 +25,9 @@ page 50623 "Job Journal Line API Opt."
     ModifyAllowed = true;
     DeleteAllowed = true;
     Permissions = tabledata "Res. Ledger Entry" = rm,
-                  tabledata "Job Ledger Entry" = rm;
+                  tabledata "Job Ledger Entry" = rm,
+                  tabledata "Day Planning" = r,
+                  tabledata "Daily Optimizer Setup" = r;
 
     layout
     {
@@ -366,6 +368,8 @@ page 50623 "Job Journal Line API Opt."
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
         LogExtra: JsonObject;
         ErrorText: Text;
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        InvoiceAPIMgt: Codeunit "Invoice API Mgt. Opt.";
         RethrowLbl: Label '%1', Locked = true;
     begin
         // triggerPost and DayPlanningSystemId are page variables, not fields of Rec: add them to the log explicitly.
@@ -387,6 +391,15 @@ page 50623 "Job Journal Line API Opt."
         end;
         IncomingRequestLogger.MarkCompleted(Page::"Job Journal Line API Opt.", 'POST');
 
+        // Not inside the TryFunction: the invoice routine commits before it sends the e-mail. An error here is the
+        // error of the request (full rollback), as in the Invoices API.
+        if TriggerPost and (not PostedDayPlannings.IsEmpty()) then begin
+            DailyOptimizerSetup.SetLoadFields("Post and Send Invoice");
+            if DailyOptimizerSetup.Get() then
+                if DailyOptimizerSetup."Post and Send Invoice" then
+                    InvoiceAPIMgt.ProcessDayPlannings(PostedDayPlannings);
+        end;
+
         // BC must NOT insert again
         exit(false);
     end;
@@ -404,7 +417,11 @@ page 50623 "Job Journal Line API Opt."
         LinkedLine: Record "Job Journal Line";
         GuidVar: Guid;
         ItemGuid: Guid;
-        PlanningLineChanged: Boolean;
+        JobRegister: Record "Job Register";
+        GlobalSessionVar: Codeunit "Global Session Var Opt.";
+        PlannedUnitCost: Decimal;
+        PlannedUnitPrice: Decimal;
+        PlannedLineDiscount: Decimal;
         ModifyRec: Boolean;
         ErrLbl: Label 'The specified Day Planning (System Id = %1) has already been posted and cannot be referenced in a Job Journal Line.';
         ItemNotMatchErr: Label 'The planned item line (System Id = %1) does not belong to this Day Planning, or its Type differs from the journal line.';
@@ -526,27 +543,38 @@ page 50623 "Job Journal Line API Opt."
                     then
                         Error(ItemInJournalErr, DayPlanningItemSystemId, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.", JobPlanningLine."Line No.");
                 until LinkedLine.Next() = 0;
-            // Standard validation also requires Usage Link = true on the planning line; planned item lines are
-            // created as Budget / Usage Link = No, so switch them to Billable / Usage Link (raw assignments, as codeunit 50607)
-            if not JobPlanningLine."Usage Link" then begin
-                JobPlanningLine."Usage Link" := true;
-                PlanningLineChanged := true;
-            end;
-            if JobPlanningLine."Line Type" = JobPlanningLine."Line Type"::Budget then begin
-                JobPlanningLine."Line Type" := JobPlanningLine."Line Type"::Billable;
-                PlanningLineChanged := true;
-            end;
             // The planned line takes the payload quantity / depth, so posting leaves Remaining Qty. consistent
             if JobPlanningLine.Quantity <> TempLine.Quantity then begin
+                // Validate(Quantity) looks the price up again: keep the planned cost, price and discount
+                PlannedUnitCost := JobPlanningLine."Unit Cost";
+                PlannedUnitPrice := JobPlanningLine."Unit Price";
+                PlannedLineDiscount := JobPlanningLine."Line Discount %";
                 JobPlanningLine.Validate(Quantity, TempLine.Quantity);
-                PlanningLineChanged := true;
+                JobPlanningLine.Validate("Unit Cost", PlannedUnitCost);
+                JobPlanningLine.Validate("Unit Price", PlannedUnitPrice);
+                JobPlanningLine.Validate("Line Discount %", PlannedLineDiscount);
             end;
-            if JobPlanningLine.Depth <> TempLine.Depth then begin
-                JobPlanningLine.Depth := TempLine.Depth;
-                PlanningLineChanged := true;
+            // Standard validation also requires Usage Link = true on the planning line; planned item lines are
+            // created as Budget / Usage Link = No, so switch them to Billable / Usage Link (raw assignments, as codeunit 50607)
+            JobPlanningLine."Usage Link" := true;
+            if JobPlanningLine."Line Type" = JobPlanningLine."Line Type"::Budget then
+                JobPlanningLine."Line Type" := JobPlanningLine."Line Type"::Billable;
+            // "Line Type" is assigned without Validate (that would switch Usage Link off), so set its flags here:
+            // without "Contract Line" the item can never be invoiced
+            if JobPlanningLine."Line Type" = JobPlanningLine."Line Type"::Billable then begin
+                JobPlanningLine."Contract Line" := true;
+                JobPlanningLine."Schedule Line" := false;
             end;
-            if PlanningLineChanged then
-                JobPlanningLine.Modify();
+            // Nothing is posted yet. A line without Usage Link has no remaining quantity, and posting would then add
+            // the posted quantity on top of the planned one
+            JobPlanningLine."Remaining Qty." := JobPlanningLine.Quantity;
+            JobPlanningLine."Remaining Qty. (Base)" := JobPlanningLine."Quantity (Base)";
+            JobPlanningLine.Depth := TempLine.Depth;
+            if JobPlanningLine."Document No." <> TempLine."Document No." then
+                JobPlanningLine.Validate("Document No.", TempLine."Document No.");
+            JobPlanningLine.UpdateQtyToTransfer();
+            JobPlanningLine.UpdateQtyToInvoice();
+            JobPlanningLine.Modify();
             Rec.Validate("Job Planning Line No.", JobPlanningLine."Line No.");
         end;
         // Quantity must go through Validate (last, after unit of measure, cost and price are set): it fills
@@ -573,7 +601,11 @@ page 50623 "Job Journal Line API Opt."
         if TriggerPost then begin
             // a Resource line must never be posted without the planned items of its Day Planning
             DayPlanningJournalPost.AddPlannedItemLinesToBatch(Rec."Journal Template Name", Rec."Journal Batch Name");
+            CollectBatchDayPlannings(Rec."Journal Template Name", Rec."Journal Batch Name");
             PostBatchInline(Rec."Journal Template Name", Rec."Journal Batch Name");
+            // the invoice step posts more registers: remember the journal's one for the response
+            if JobRegister.FindLast() then
+                GlobalSessionVar.SetUsageRegisterNo(JobRegister."No.");
         end;
     end;
 
@@ -581,6 +613,28 @@ page 50623 "Job Journal Line API Opt."
         DayPlanningSystemId: Text[50];
         DayPlanningItemSystemId: Text[50];
         TriggerPost: Boolean;
+        PostedDayPlannings: Record "Day Planning" temporary;
+
+    // Day Plannings (distinct) of the Resource lines of the batch, read before posting: posting deletes the journal lines
+    local procedure CollectBatchDayPlannings(TemplateName: Code[10]; BatchName: Code[10])
+    var
+        JobJnlLine: Record "Job Journal Line";
+        DayPlanning: Record "Day Planning";
+    begin
+        PostedDayPlannings.Reset();
+        PostedDayPlannings.DeleteAll();
+        JobJnlLine.SetRange("Journal Template Name", TemplateName);
+        JobJnlLine.SetRange("Journal Batch Name", BatchName);
+        JobJnlLine.SetRange(Type, JobJnlLine.Type::Resource);
+        JobJnlLine.SetFilter("Opt. DayPlanning Line No.", '<>0');
+        if JobJnlLine.FindSet() then
+            repeat
+                if DayPlanning.Get(JobJnlLine."Job No.", JobJnlLine."Job Task No.", JobJnlLine."Opt. DayPlanning Line No.") then begin
+                    PostedDayPlannings := DayPlanning;
+                    if PostedDayPlannings.Insert() then;
+                end;
+            until JobJnlLine.Next() = 0;
+    end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
     local procedure PostBatchInline(TemplateName: Code[10]; BatchName: Code[10])

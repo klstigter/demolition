@@ -238,8 +238,8 @@ page 50743 "DayPlanningItemApi Opt"
         Rec."Line No." := LineNo;
         Rec.SetUpNewLine(PreviousLine);
         Rec.Type := Rec.Type::Item;
-        // Planned items are Budget lines: posting creates the billable line itself.
-        Rec.Validate("Line Type", Rec."Line Type"::Budget);
+        // Planned items are Billable lines by default.
+        Rec.Validate("Line Type", Rec."Line Type"::Billable);
         if DayPlanning."Plan Date" <> 0D then
             Rec.Validate("Planning Date", DayPlanning."Plan Date");
         if SentFields.Contains('documentNo') then

@@ -135,6 +135,14 @@ table 50610 "Day Planning"
             end;
         }
 
+        field(19; "Project Manager"; Code[50])
+        {
+            DataClassification = ToBeClassified;
+            Caption = 'Project Manager';
+            ToolTip = 'Specifies the person who is assigned to manage the project task.';
+            tableRelation = "User Setup";
+        }
+
         field(210; "Long Description"; Blob)
         {
             DataClassification = CustomerContent;
@@ -884,6 +892,7 @@ table 50610 "Day Planning"
     begin
         if (Rec."Job No." = '') or (Rec."Job Task No." = '') or (Rec."Day Line No." = 0) then
             Error(PrimaryKeyRequiredErr);
+        Rec.SetDefaultProjectManager();
         if Rec."Assigned Hours" <> 0 then
             Rec."Plan Status" := Rec."Plan Status"::"In Progress";
         if Rec.Skill = '' then begin
@@ -1099,6 +1108,23 @@ table 50610 "Day Planning"
 
         BoolVar := PlanningUtil.DayPlanningFulFillment(Rec, PartType::Requested, RequestedHours, Capacity);
         "Requested Hours" := RequestedHours;
+    end;
+
+    /// <summary>
+    /// Fills "Project Manager" only when blank: Job Task "Project Manager", else Job "Project Manager".
+    /// Requires "Job No." and "Job Task No." to be set. Does not modify the database.
+    /// </summary>
+    procedure SetDefaultProjectManager()
+    var
+        JobTask: Record "Job Task";
+        Job: Record Job;
+    begin
+        if Rec."Project Manager" <> '' then
+            exit;
+        if JobTask.Get(Rec."Job No.", Rec."Job Task No.") then
+            Rec."Project Manager" := JobTask."Project Manager";
+        if (Rec."Project Manager" = '') and Job.Get(Rec."Job No.") then
+            Rec."Project Manager" := Job."Project Manager";
     end;
 
     procedure GetNextDayLineNo(TaskDay: date; "Job No.": Code[20]; "Job Task No.": Code[20]): Integer

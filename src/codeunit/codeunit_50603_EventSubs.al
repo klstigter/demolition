@@ -54,6 +54,62 @@ codeunit 50603 "EventSubs"
             end;
     end;
 
+    // Sales invoice / credit memo posting: the Sale entry takes the Day Planning fields of the Usage entries behind
+    // the invoiced planning line (no fields on the sales tables). They are put on the posting's journal line, so the
+    // OnBeforeJobLedgEntryInsert subscriber above writes them. A planning line can group several Usage entries
+    // (e.g. several Day Plannings on one invoice resource line): a value they do not share stays blank.
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Transfer Line", 'OnAfterFromPlanningSalesLineToJnlLine', '', false, false)]
+    local procedure CopyDayPlanningFieldsToSaleJnlLine(var JobJnlLine: Record "Job Journal Line"; JobPlanningLine: Record "Job Planning Line")
+    var
+        JobUsageLink: Record "Job Usage Link";
+        UsageEntry: Record "Job Ledger Entry";
+        FirstEntry: Boolean;
+    begin
+        FirstEntry := true;
+        JobUsageLink.SetRange("Job No.", JobPlanningLine."Job No.");
+        JobUsageLink.SetRange("Job Task No.", JobPlanningLine."Job Task No.");
+        JobUsageLink.SetRange("Line No.", JobPlanningLine."Line No.");
+        if JobUsageLink.FindSet() then
+            repeat
+                if UsageEntry.Get(JobUsageLink."Entry No.") then
+                    MergeUsageEntry(JobJnlLine, UsageEntry, FirstEntry);
+            until JobUsageLink.Next() = 0;
+
+        // planning line created from a ledger entry by the posting (no usage link)
+        if FirstEntry then
+            if UsageEntry.Get(JobPlanningLine."Job Ledger Entry No.") then
+                MergeUsageEntry(JobJnlLine, UsageEntry, FirstEntry);
+    end;
+
+    local procedure MergeUsageEntry(var JobJnlLine: Record "Job Journal Line"; UsageEntry: Record "Job Ledger Entry"; var FirstEntry: Boolean)
+    begin
+        if UsageEntry."Entry Type" <> UsageEntry."Entry Type"::Usage then
+            exit;
+
+        if FirstEntry then begin
+            FirstEntry := false;
+            JobJnlLine."Opt. DayPlanning Date" := UsageEntry."Opt. DayPlanning Date";
+            JobJnlLine."Opt. DayPlanning Line No." := UsageEntry."Opt. DayPlanning Line No.";
+            JobJnlLine.Skill := UsageEntry.Skill;
+            JobJnlLine."Invoice Resource No." := UsageEntry."Invoice Resource No.";
+            JobJnlLine."Approved Project Manager" := UsageEntry."Approved Project Manager";
+            exit;
+        end;
+
+        if (JobJnlLine."Opt. DayPlanning Date" <> UsageEntry."Opt. DayPlanning Date") or
+           (JobJnlLine."Opt. DayPlanning Line No." <> UsageEntry."Opt. DayPlanning Line No.")
+        then begin
+            JobJnlLine."Opt. DayPlanning Date" := 0D;
+            JobJnlLine."Opt. DayPlanning Line No." := 0;
+        end;
+        if JobJnlLine.Skill <> UsageEntry.Skill then
+            JobJnlLine.Skill := '';
+        if JobJnlLine."Invoice Resource No." <> UsageEntry."Invoice Resource No." then
+            JobJnlLine."Invoice Resource No." := '';
+        if JobJnlLine."Approved Project Manager" <> UsageEntry."Approved Project Manager" then
+            JobJnlLine."Approved Project Manager" := '';
+    end;
+
     // Native posting builds the Job Planning Line from the Job Ledger Entry (not from the
     // journal line), which already carries the journal's Day Planning Line No. - see above.
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Transfer Line", 'OnAfterFromJobLedgEntryToPlanningLine', '', false, false)]
@@ -73,7 +129,8 @@ codeunit 50603 "EventSubs"
     var
         DayPlanning: Record "Day Planning";
     begin
-        if JobJnlLine."Opt. DayPlanning Line No." = 0 then
+        // Sale entries (invoice posting) carry the Day Planning fields for information only
+        if (JobJnlLine."Entry Type" <> JobJnlLine."Entry Type"::Usage) or (JobJnlLine."Opt. DayPlanning Line No." = 0) then
             exit;
 
         JobJnlLine.TestField(Skill);
@@ -95,7 +152,7 @@ codeunit 50603 "EventSubs"
     var
         DayPlanning: Record "Day Planning";
     begin
-        if JobJournalLine.Type <> JobJournalLine.Type::Resource then
+        if (JobJournalLine."Entry Type" <> JobJournalLine."Entry Type"::Usage) or (JobJournalLine.Type <> JobJournalLine.Type::Resource) then
             exit;
         if (JobJournalLine."Opt. DayPlanning Date" = 0D) or (JobJournalLine."Opt. DayPlanning Line No." = 0) then
             exit;

@@ -57,10 +57,8 @@ page 50739 "Invoice Line Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
         DayPlanning: Record "Day Planning";
-        JobLedgerEntry: Record "Job Ledger Entry";
         LogExtra: JsonObject;
         DayPlanningId: Guid;
-        NoJobLedgerEntryErr: Label 'Day Planning %1 has no Job Ledger Entry of type Resource for Job No. %2, Job Task No. %3, Day Planning Line No. %4, Resource No. %5.';
         HeaderMismatchErr: Label 'Day Planning %1 belongs to Job No. %2 / Job Task No. %3, which does not match the header Job No. %4 / Job Task No. %5.';
     begin
         // DayPlanningSystemId is a page variable, not a field of Rec: add it to the log explicitly.
@@ -80,20 +78,8 @@ page 50739 "Invoice Line Opt"
         if (DayPlanning."Job No." <> Rec.GetFilter("Job No.")) or (DayPlanning."Job Task No." <> Rec.GetFilter("Job Task No.")) then
             Error(HeaderMismatchErr, DayPlanningSystemId, DayPlanning."Job No.", DayPlanning."Job Task No.", Rec.GetFilter("Job No."), Rec.GetFilter("Job Task No."));
 
-        DayPlanning.TestField(Posted, true);
-
-        // The posting must really exist: a Resource Job Ledger Entry of the assigned resource for this Day Planning
-        JobLedgerEntry.SetRange("Job No.", DayPlanning."Job No.");
-        JobLedgerEntry.SetRange("Job Task No.", DayPlanning."Job Task No.");
-        JobLedgerEntry.SetRange("Opt. DayPlanning Line No.", DayPlanning."Day Line No.");
-        JobLedgerEntry.SetRange(Type, JobLedgerEntry.Type::Resource);
-        JobLedgerEntry.SetRange("No.", DayPlanning."Assigned Resource No.");
-        if not JobLedgerEntry.FindSet() then
-            Error(NoJobLedgerEntryErr, DayPlanningSystemId, DayPlanning."Job No.", DayPlanning."Job Task No.", DayPlanning."Day Line No.", DayPlanning."Assigned Resource No.");
-        repeat
-            GlobalSessionVar.AddInvoiceEntryNo(JobLedgerEntry."Entry No."); // header creates the planning lines for all of them at once
-        until JobLedgerEntry.Next() = 0;
-
+        // Posted check, the Job Ledger Entries of the Day Planning and the invoicing follow in the header
+        // (codeunit "Invoice API Mgt. Opt."), when postResult is read.
         GlobalSessionVar.SetDayPlanningTemp(DayPlanning); // returned to the caller by the header's postResult
 
         // The line itself is not inserted: it only references an existing Day Planning

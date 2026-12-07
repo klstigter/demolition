@@ -58,6 +58,14 @@ page 50616 "JobJournal Opt"
         }
     }
 
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        GlobalSessionVar: Codeunit "Global Session Var Opt.";
+    begin
+        // forget invoice state of an earlier request in the same session
+        GlobalSessionVar.ResetInvoiceRequest();
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
@@ -77,6 +85,7 @@ page 50616 "JobJournal Opt"
 
     procedure GetPostresult(): Text
     var
+        UsageRegisterVar: Codeunit "Global Session Var Opt.";
         JobRegister: Record "Job Register";
         JobLedgEntry: Record "Job Ledger Entry";
         ResultJson: JsonObject;
@@ -84,10 +93,15 @@ page 50616 "JobJournal Opt"
         LineJson: JsonObject;
         ResultText: Text;
         DayPlanning: Record "Day Planning";
+        GlobalSessionVar: Codeunit "Global Session Var Opt.";
+        LinesCreated: Integer;
+        ProcessedCount: Integer;
+        AlreadyLinkedCount: Integer;
     begin
         JobRegister.Reset();
-        if not JobRegister.FindLast() then
-            exit('{}');
+        if not JobRegister.Get(UsageRegisterVar.GetUsageRegisterNo()) then
+            if not JobRegister.FindLast() then
+                exit('{}');
 
         ResultJson.Add('jobRegisterNo', JobRegister."No.");
         ResultJson.Add('fromEntryNo', JobRegister."From Entry No.");
@@ -125,6 +139,13 @@ page 50616 "JobJournal Opt"
             until JobLedgEntry.Next() = 0;
 
         ResultJson.Add('postedLines', LinesArray);
+        GlobalSessionVar.GetInvoiceResult(LinesCreated, ProcessedCount, AlreadyLinkedCount);
+        if GlobalSessionVar.WasInvoiceRun() then begin
+            ResultJson.Add('planningLinesCreated', LinesCreated);
+            ResultJson.Add('ledgerEntriesProcessed', ProcessedCount);
+            ResultJson.Add('ledgerEntriesAlreadyLinked', AlreadyLinkedCount);
+            ResultJson.Add('salesInvoices', GlobalSessionVar.GetInvoiceDocuments());
+        end;
         ResultJson.WriteTo(ResultText);
         exit(ResultText);
     end;

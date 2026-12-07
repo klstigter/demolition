@@ -527,6 +527,7 @@ codeunit 50617 "DayPlanning Period Sync Mgt."
                         TempPreviewBuffer."New Task Date",
                         TempPreviewBuffer."Job No.",
                         TempPreviewBuffer."Job Task No.");
+                    DayPlanning.SetDefaultProjectManager();
                     DayPlanning.Insert();
                 end else
                     if DayPlanning.Get(TempPreviewBuffer."Job No.", TempPreviewBuffer."Job Task No.", TempPreviewBuffer."Day Line No.") then begin
@@ -588,6 +589,7 @@ codeunit 50617 "DayPlanning Period Sync Mgt."
                         TempPreviewBuffer."New Task Date",
                         TempPreviewBuffer."Job No.",
                         TempPreviewBuffer."Job Task No.");
+                    DayPlanning.SetDefaultProjectManager();
                     DayPlanning.Insert();
                 end else
                     if DayPlanning.Get(TempPreviewBuffer."Job No.", TempPreviewBuffer."Job Task No.", TempPreviewBuffer."Day Line No.") then begin

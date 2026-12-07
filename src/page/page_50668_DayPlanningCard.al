@@ -33,6 +33,11 @@ page 50668 "Day Planning Card Opt"
                         editable = false;
 
                     }
+                    field(ProjectManager; Rec."Project Manager")
+                    {
+                        ApplicationArea = All;
+                        ToolTip = 'Specifies the person who is assigned to manage the project task.';
+                    }
                 }
                 Group(SequenceGroup)
                 {

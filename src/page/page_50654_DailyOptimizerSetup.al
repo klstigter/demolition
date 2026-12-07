@@ -39,6 +39,11 @@ page 50654 "Daily Optimizer Setup"
                     ApplicationArea = All;
                     ToolTip = 'Specifies whether incoming third-party API requests (POST, PATCH, PUT, DELETE) are logged in the Incoming Request Log Entries with their payload. When off, no log entries are created.';
                 }
+                field("Post and Send Invoice"; Rec."Post and Send Invoice")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether, when the Job Journals API posts a journal (triggerPost), a Sales Invoice is created for the posted Resource lines and then posted and sent.';
+                }
                 field("Item Category Exposed"; Rec."Item Category Exposed")
                 {
                     ApplicationArea = All;

@@ -83,8 +83,8 @@ page 50742 "Day Planning Item Lines Opt."
 
         Rec.SetUpNewLine(xRec);
         Rec.Type := Rec.Type::Item;
-        // Planned items are Budget lines: posting creates the billable line itself.
-        Rec.Validate("Line Type", Rec."Line Type"::Budget);
+        // Planned items are Billable lines by default.
+        Rec.Validate("Line Type", Rec."Line Type"::Billable);
         Rec."Line No." := GetNextLineNo();
         if DayPlanning.Get(Rec."Job No.", Rec."Job Task No.", Rec."Day Planning Line No.") then
             if DayPlanning."Plan Date" <> 0D then
