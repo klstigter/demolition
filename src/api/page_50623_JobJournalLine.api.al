@@ -114,6 +114,14 @@ page 50623 "Job Journal Line API Opt."
                         SentFields.Add('DayPlanningSystemId');
                     end;
                 }
+                field(DayPlanningItemSystemId; DayPlanningItemSystemId)
+                {
+                    Caption = 'DayPlanning Item System Id';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('DayPlanningItemSystemId');
+                    end;
+                }
                 field(type; Rec.Type)
                 {
                     Caption = 'Type';
@@ -365,6 +373,8 @@ page 50623 "Job Journal Line API Opt."
             LogExtra.Add('triggerPost', TriggerPost);
         if SentFields.Contains('DayPlanningSystemId') then
             LogExtra.Add('DayPlanningSystemId', DayPlanningSystemId);
+        if SentFields.Contains('DayPlanningItemSystemId') then
+            LogExtra.Add('DayPlanningItemSystemId', DayPlanningItemSystemId);
         IncomingRequestLogger.LogRecordWithMapAndExtra('POST', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec, GetPayloadFieldMap(), SentFields, LogExtra);
         Clear(SentFields);
 
@@ -390,9 +400,16 @@ page 50623 "Job Journal Line API Opt."
         SkillCode: Record "Skill Code";
         DayPlanningJournalPost: Codeunit "DayPlanning Journal Post";
         NextLineNo: Integer;
+        JobPlanningLine: Record "Job Planning Line";
+        LinkedLine: Record "Job Journal Line";
         GuidVar: Guid;
+        ItemGuid: Guid;
+        PlanningLineChanged: Boolean;
         ModifyRec: Boolean;
         ErrLbl: Label 'The specified Day Planning (System Id = %1) has already been posted and cannot be referenced in a Job Journal Line.';
+        ItemNotMatchErr: Label 'The planned item line (System Id = %1) does not belong to this Day Planning, or its Type differs from the journal line.';
+        ItemPostedErr: Label 'The planned item line (System Id = %1, Job No. = %2, Job Task No. = %3, Line No. = %4) has already been posted.';
+        ItemInJournalErr: Label 'The planned item line (System Id = %1, Job No. = %2, Job Task No. = %3, Line No. = %4) is already linked to another Job Journal Line.';
     begin
         // Step 1: snapshot ALL incoming API data FIRST, before Rec is touched
         TempLine.Copy(Rec);
@@ -483,6 +500,55 @@ page 50623 "Job Journal Line API Opt."
         Rec."Shortcut Dimension 2 Code" := TempLine."Shortcut Dimension 2 Code";
         Rec."Gen. Bus. Posting Group" := TempLine."Gen. Bus. Posting Group";
         Rec."Gen. Prod. Posting Group" := TempLine."Gen. Prod. Posting Group";
+        // Planned item line sent by the caller: link this journal line to it, so posting consumes it (Job Usage Link)
+        // instead of creating a new Job Planning Line.
+        Rec."Job Planning Line No." := 0;
+        if (TempLine.Type = TempLine.Type::Item) and (DayPlanningItemSystemId <> '') then begin
+            Evaluate(ItemGuid, DayPlanningItemSystemId);
+            JobPlanningLine.GetBySystemId(ItemGuid);
+            if (JobPlanningLine."Job No." <> DayPlanning."Job No.") or
+               (JobPlanningLine."Job Task No." <> DayPlanning."Job Task No.") or
+               (JobPlanningLine."Day Planning Line No." <> DayPlanning."Day Line No.") or
+               (JobPlanningLine.Type <> JobPlanningLine.Type::Item)
+            then
+                Error(ItemNotMatchErr, DayPlanningItemSystemId);
+            // A usage-linked line never gets "Job Ledger Entry No."; a posted quantity is what shows it was consumed
+            if (JobPlanningLine."Job Ledger Entry No." <> 0) or (JobPlanningLine."Qty. Posted" <> 0) then
+                Error(ItemPostedErr, DayPlanningItemSystemId, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.", JobPlanningLine."Line No.");
+            LinkedLine.SetRange("Job No.", JobPlanningLine."Job No.");
+            LinkedLine.SetRange("Job Task No.", JobPlanningLine."Job Task No.");
+            LinkedLine.SetRange("Job Planning Line No.", JobPlanningLine."Line No.");
+            if LinkedLine.FindSet() then
+                repeat
+                    if (LinkedLine."Journal Template Name" <> Rec."Journal Template Name") or
+                       (LinkedLine."Journal Batch Name" <> Rec."Journal Batch Name") or
+                       (LinkedLine."Line No." <> Rec."Line No.")
+                    then
+                        Error(ItemInJournalErr, DayPlanningItemSystemId, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.", JobPlanningLine."Line No.");
+                until LinkedLine.Next() = 0;
+            // Standard validation also requires Usage Link = true on the planning line; planned item lines are
+            // created as Budget / Usage Link = No, so switch them to Billable / Usage Link (raw assignments, as codeunit 50607)
+            if not JobPlanningLine."Usage Link" then begin
+                JobPlanningLine."Usage Link" := true;
+                PlanningLineChanged := true;
+            end;
+            if JobPlanningLine."Line Type" = JobPlanningLine."Line Type"::Budget then begin
+                JobPlanningLine."Line Type" := JobPlanningLine."Line Type"::Billable;
+                PlanningLineChanged := true;
+            end;
+            // The planned line takes the payload quantity / depth, so posting leaves Remaining Qty. consistent
+            if JobPlanningLine.Quantity <> TempLine.Quantity then begin
+                JobPlanningLine.Validate(Quantity, TempLine.Quantity);
+                PlanningLineChanged := true;
+            end;
+            if JobPlanningLine.Depth <> TempLine.Depth then begin
+                JobPlanningLine.Depth := TempLine.Depth;
+                PlanningLineChanged := true;
+            end;
+            if PlanningLineChanged then
+                JobPlanningLine.Modify();
+            Rec.Validate("Job Planning Line No.", JobPlanningLine."Line No.");
+        end;
         // Quantity must go through Validate (last, after unit of measure, cost and price are set): it fills
         // "Quantity (Base)" and the total cost / line amount that the posting needs.
         Rec.Validate(Quantity, TempLine.Quantity);
@@ -513,6 +579,7 @@ page 50623 "Job Journal Line API Opt."
 
     var
         DayPlanningSystemId: Text[50];
+        DayPlanningItemSystemId: Text[50];
         TriggerPost: Boolean;
 
     [CommitBehavior(CommitBehavior::Ignore)]
