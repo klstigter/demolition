@@ -2,7 +2,7 @@ tableextension 50605 "Job Task ext" extends "Job Task"
 {
     fields
     {
-        field(50500; "Project Manager"; Code[20])
+        field(50500; "Project Manager"; Code[50])
         {
             DataClassification = ToBeClassified;
             Caption = 'Project Manager';

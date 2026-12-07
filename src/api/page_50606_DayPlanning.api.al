@@ -41,6 +41,14 @@ page 50606 "DayPlanningApi Opt"
                         SentFields.Add('dayLineNo_');
                     end;
                 }
+                field(projectManager; Rec."Project Manager")
+                {
+                    Caption = 'Project Manager';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('projectManager');
+                    end;
+                }
                 field(jobNo_; Rec."Job No.")
                 {
                     Caption = 'No.';
@@ -171,7 +179,8 @@ page 50606 "DayPlanningApi Opt"
                         SentFields.Add('endTimeRequested');
                     end;
                 }
-                field(nonWorkingMinutesRequested; Rec."Idle Minutes Requested") {
+                field(nonWorkingMinutesRequested; Rec."Idle Minutes Requested")
+                {
                     trigger OnValidate()
                     begin
                         SentFields.Add('nonWorkingMinutesRequested');
@@ -193,7 +202,8 @@ page 50606 "DayPlanningApi Opt"
                         SentFields.Add('endTimeAssigned');
                     end;
                 }
-                field(nonWorkingMinutesAssigned; Rec."Idle Minutes Assigned") {
+                field(nonWorkingMinutesAssigned; Rec."Idle Minutes Assigned")
+                {
                     trigger OnValidate()
                     begin
                         SentFields.Add('nonWorkingMinutesAssigned');

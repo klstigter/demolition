@@ -179,6 +179,7 @@ report 50600 "RepairData"
         Fixed: Integer;
     begin
         JobLedgerEntry.SetRange(Type, JobLedgerEntry.Type::Resource);
+        JobLedgerEntry.SetRange("Entry Type", JobLedgerEntry."Entry Type"::Usage);
         DayPlanning.SetRange(Posted, true);
         if DayPlanning.FindSet(true) then
             repeat

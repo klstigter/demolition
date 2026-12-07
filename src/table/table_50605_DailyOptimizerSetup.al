@@ -43,6 +43,11 @@ table 50605 "Daily Optimizer Setup"
             DataClassification = CustomerContent;
             Caption = 'Capture Incoming Payload';
         }
+        field(33; "Post and Send Invoice"; Boolean)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Post and send Invoice after Project Journal posted';
+        }
         field(32; "Item Category Exposed"; Text[250])
         {
             DataClassification = CustomerContent;

@@ -136,16 +136,25 @@ codeunit 50738 "Job Invoice Item Usage"
     local procedure AppendDepthToItemDescription(var SalesLine: Record "Sales Line"; var JobPlanningLine: Record "Job Planning Line")
     var
         JobLedgerEntry: Record "Job Ledger Entry";
+        Depth: Decimal;
     begin
-        if (SalesLine.Type <> SalesLine.Type::Item) or (JobPlanningLine."Job Ledger Entry No." = 0) then
+        if SalesLine.Type <> SalesLine.Type::Item then
             exit;
-        if not JobLedgerEntry.Get(JobPlanningLine."Job Ledger Entry No.") then
+        if JobPlanningLine."Job Ledger Entry No." <> 0 then begin
+            if not JobLedgerEntry.Get(JobPlanningLine."Job Ledger Entry No.") then
+                exit;
+            if JobLedgerEntry."Opt. DayPlanning Line No." = 0 then
+                exit;
+            Depth := JobLedgerEntry.Depth;
+        end else begin
+            // A planned item line consumed by the posting has no "Job Ledger Entry No.": it carries the posted Depth itself
+            if (JobPlanningLine."Day Planning Line No." = 0) or (JobPlanningLine."Qty. Posted" = 0) then
+                exit;
+            Depth := JobPlanningLine.Depth;
+        end;
+        if Depth = 0 then
             exit;
-        if JobLedgerEntry.Depth = 0 then
-            exit;
-        if JobLedgerEntry."Opt. DayPlanning Line No." = 0 then
-            exit;
-        SalesLine.Description := CopyStr(SalesLine.Description + ' ' + Format(JobLedgerEntry.Depth), 1, MaxStrLen(SalesLine.Description));
+        SalesLine.Description := CopyStr(SalesLine.Description + ' ' + Format(Depth), 1, MaxStrLen(SalesLine.Description));
         SalesLine.Modify();
     end;
 
@@ -156,7 +165,8 @@ codeunit 50738 "Job Invoice Item Usage"
     var
         JobUsageLink: Record "Job Usage Link";
     begin
-        if ItemLine.Type <> ItemLine.Type::Item then
+        // No entry no.: a consumed planned line, the posting already wrote its Job Usage Link
+        if (ItemLine.Type <> ItemLine.Type::Item) or (EntryNo = 0) then
             exit;
         if JobUsageLink.Get(ItemLine."Job No.", ItemLine."Job Task No.", ItemLine."Line No.", EntryNo) then
             exit;

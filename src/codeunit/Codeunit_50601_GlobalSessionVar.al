@@ -17,6 +17,8 @@ codeunit 50601 "Global Session Var Opt."
         InvoiceProcessedCount: Integer;
         InvoiceAlreadyLinkedCount: Integer;
         InvoiceDocuments: JsonArray;
+        InvoiceRan: Boolean;
+        UsageRegisterNo: Integer;
 
     procedure AddInvoiceDocument(InvoiceDocument: JsonObject)
     begin
@@ -31,11 +33,23 @@ codeunit 50601 "Global Session Var Opt."
     // "Invoices" API (pages 50738/50739): Job Ledger Entries collected by the lines, and the totals of the planning lines made from them
     procedure ResetInvoiceRequest()
     begin
+        UsageRegisterNo := 0;
         Clear(InvoicePendingEntryNos);
         InvoiceLinesCreated := 0;
         InvoiceProcessedCount := 0;
         InvoiceAlreadyLinkedCount := 0;
         Clear(InvoiceDocuments);
+        InvoiceRan := false;
+    end;
+
+    procedure SetInvoiceRan(Ran: Boolean)
+    begin
+        InvoiceRan := Ran;
+    end;
+
+    procedure WasInvoiceRun(): Boolean
+    begin
+        exit(InvoiceRan);
     end;
 
     procedure AddInvoiceEntryNo(EntryNo: Integer)
@@ -130,5 +144,15 @@ codeunit 50601 "Global Session Var Opt."
                 pDayPlanningTemp := DayPlanningTemp;
                 if pDayPlanningTemp.Insert() then;
             until DayPlanningTemp.Next() = 0;
+    end;
+
+    procedure SetUsageRegisterNo(NewRegisterNo: Integer)
+    begin
+        UsageRegisterNo := NewRegisterNo;
+    end;
+
+    procedure GetUsageRegisterNo(): Integer
+    begin
+        exit(UsageRegisterNo);
     end;
 }
