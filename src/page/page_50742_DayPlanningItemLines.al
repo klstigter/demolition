@@ -57,6 +57,10 @@ page 50742 "Day Planning Item Lines Opt."
                     Editable = false;
                     BlankZero = true;
                 }
+                field(SystemId; Rec.SystemId)
+                {
+                    Editable = false;
+                }
             }
         }
     }
