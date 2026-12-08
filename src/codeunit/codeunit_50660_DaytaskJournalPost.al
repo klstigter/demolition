@@ -5,6 +5,7 @@ codeunit 50660 "DayPlanning Journal Post"
     // The EventSubs codeunit (50603) automatically marks Day Plannings as Posted
     // after Job Ledger Entries are created with matching Opt.DayPlanningDate / Opt.DayPlanningLineNo.
 
+    EventSubscriberInstance = Manual;
     Permissions =
         tabledata "DayPlanning Journal Line" = RD,
         tabledata "Day Planning" = R,
@@ -23,8 +24,7 @@ codeunit 50660 "DayPlanning Journal Post"
         DayPlanningJnlLine.SetRange("Batch Name", BatchName);
         DayPlanningJnlLine.FindSet();
 
-        // Preview Posting commits its Job Journal Lines, so clear the batch first
-        // to avoid posting them a second time.
+        // Clear lines already in the batch to avoid posting them a second time.
         JobJnlLine.SetRange("Journal Template Name", TemplateName);
         JobJnlLine.SetRange("Journal Batch Name", BatchName);
         JobJnlLine.DeleteAll(true);
@@ -45,38 +45,40 @@ codeunit 50660 "DayPlanning Journal Post"
 
     procedure PreviewPost(TemplateName: Code[10]; BatchName: Code[10])
     var
-        DayPlanningJnlLine: Record "DayPlanning Journal Line";
         JobJnlLine: Record "Job Journal Line";
         GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
         JobJnlPost: Codeunit "Job Jnl.-Post";
     begin
         CheckLinesExist(TemplateName, BatchName);
 
-        // Step 1: Delete any stale Job Journal Lines for this template/batch
-        // so we start clean (avoids duplicate line numbers and stale data).
+        // Nothing is written here: the Job Journal Lines are built inside the preview run
+        // (see subscriber below), so the preview rollback undoes them.
+        JobJnlLine."Journal Template Name" := TemplateName;
+        JobJnlLine."Journal Batch Name" := BatchName;
         JobJnlLine.SetRange("Journal Template Name", TemplateName);
         JobJnlLine.SetRange("Journal Batch Name", BatchName);
-        JobJnlLine.DeleteAll(true);
-
-        // Step 2: Insert fresh Job Journal Lines from DayPlanning Journal Lines.
-        DayPlanningJnlLine.SetRange("Template Name", TemplateName);
-        DayPlanningJnlLine.SetRange("Batch Name", BatchName);
-        DayPlanningJnlLine.FindSet();
-        CreateJobJournalLines(DayPlanningJnlLine, JobJnlLine);
-
-        // Step 3: Commit to close the write transaction before Preview.
-        // GenJnlPostPreview.Preview opens a page (Form.RunModal) which is
-        // not allowed inside an open write transaction.
-        Commit();
-
-        // Step 4: Preview using the bound Job Jnl.-Post instance subscriber.
-        JobJnlLine.SetRange("Journal Template Name", TemplateName);
-        JobJnlLine.SetRange("Journal Batch Name", BatchName);
-        JobJnlLine.FindFirst();
-        JobJnlPost.SetHideDialog(true);
-        JobJnlPost.SetSuppressCommit(true);
         BindSubscription(JobJnlPost);
+        BindSubscription(this);
         GenJnlPostPreview.Preview(JobJnlPost, JobJnlLine);
+    end;
+
+    // Only bound by PreviewPost.
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Jnl.-Post", 'OnBeforeCode', '', false, false)]
+    local procedure CreateJobJournalLinesOnBeforePreview(var JobJnlLine: Record "Job Journal Line")
+    var
+        DayPlanningJnlLine: Record "DayPlanning Journal Line";
+        NewJobJnlLine: Record "Job Journal Line";
+    begin
+        NewJobJnlLine.SetRange("Journal Template Name", JobJnlLine."Journal Template Name");
+        NewJobJnlLine.SetRange("Journal Batch Name", JobJnlLine."Journal Batch Name");
+        NewJobJnlLine.DeleteAll(true);
+
+        DayPlanningJnlLine.SetRange("Template Name", JobJnlLine."Journal Template Name");
+        DayPlanningJnlLine.SetRange("Batch Name", JobJnlLine."Journal Batch Name");
+        DayPlanningJnlLine.FindSet();
+        CreateJobJournalLines(DayPlanningJnlLine, NewJobJnlLine);
+
+        JobJnlLine.FindFirst();
     end;
 
     local procedure CreateJobJournalLines(var DayPlanningJnlLine: Record "DayPlanning Journal Line"; var JobJnlLine: Record "Job Journal Line")
