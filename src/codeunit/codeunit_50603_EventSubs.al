@@ -230,4 +230,19 @@ codeunit 50603 "EventSubs"
         end;
     end;
 
+    // Default Project Manager on every new Job; a supplied value wins. Never blocks Job creation.
+    [EventSubscriber(ObjectType::Table, Database::Job, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SetDefaultProjectManagerOnBeforeInsertJob(var Rec: Record Job)
+    var
+        OptimizerSetup: Record "Daily Optimizer Setup";
+    begin
+        if Rec.IsTemporary() or (Rec."Project Manager" <> '') then
+            exit;
+        // Users without the app's permission set must still be able to create projects.
+        if not OptimizerSetup.ReadPermission() then
+            exit;
+        if OptimizerSetup.Get() then
+            Rec."Project Manager" := OptimizerSetup."Default Project Manager";
+    end;
+
 }

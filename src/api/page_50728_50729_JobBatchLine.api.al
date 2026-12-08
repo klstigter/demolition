@@ -148,6 +148,7 @@ page 50729 "JobBatch Line Opt"
         NewJob.Init();
         NewJob.SystemId := InSystemId; // keep the client-supplied systemId (InsertWithSystemId below)
         NewJob."No." := InNo;
+        NewJob."Project Manager" := InProjectManager; // set before Insert so the default Project Manager is not applied over a supplied one
         NewJob.Insert(true, not IsNullGuid(InSystemId));
         if InDescription <> '' then
             NewJob.Validate(Description, InDescription);
