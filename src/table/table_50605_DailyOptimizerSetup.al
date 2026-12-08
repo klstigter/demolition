@@ -38,6 +38,12 @@ table 50605 "Daily Optimizer Setup"
             Caption = 'Default Skill';
             TableRelation = "Skill Code";
         }
+        field(34; "Default Project Manager"; Code[50])
+        {
+            DataClassification = EndUserIdentifiableInformation;
+            Caption = 'Default Project Manager';
+            TableRelation = "User Setup";
+        }
         field(31; "Capture Incoming Payload"; Boolean)
         {
             DataClassification = CustomerContent;

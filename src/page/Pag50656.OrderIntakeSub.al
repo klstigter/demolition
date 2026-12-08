@@ -88,6 +88,12 @@ page 50656 "Project Task Sub"
                         JobRec.insert();
                     end;
                     OptimizerSetup.Get();
+                    // An error here also rolls back the Job inserted above.
+                    if JobRec."Project Manager" = '' then begin
+                        OptimizerSetup.TestField("Default Project Manager");
+                        JobRec.Validate("Project Manager", OptimizerSetup."Default Project Manager");
+                        JobRec.Modify(true);
+                    end;
                     OptimizerSetup.TestField("Work Order Nos");
                     NewTaskNo := NoSeries.GetNextNo(OptimizerSetup."Work Order Nos");
                     if not JobTaskRec.Get(JobRec."No.", NewTaskNo) then begin
@@ -96,6 +102,7 @@ page 50656 "Project Task Sub"
                         JobTaskRec."Job Task No." := NewTaskNo;
                         JobTaskRec.validate("Sell-to Customer No.", OrderIntake."Customer No.");
                         JobTaskRec.Description := rec.Description;
+                        JobTaskRec.Validate("Project Manager", JobRec."Project Manager");
                         JobTaskRec.insert();
                     end;
 

@@ -29,6 +29,11 @@ page 50654 "Daily Optimizer Setup"
                 {
                     ApplicationArea = All;
                 }
+                field("Default Project Manager"; Rec."Default Project Manager")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the project manager that is filled in on a project that has no project manager.';
+                }
             }
             group(Integration)
             {
