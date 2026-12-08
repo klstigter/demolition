@@ -317,19 +317,19 @@ codeunit 60035 "Incoming Payload Map Test"
     [Test]
     procedure P50700_KeysAreFields()
     begin
-        AssertKeysAreFields(50700, 'RegisterAbsenceApi Opt', GetMap50700(), Database::"Register Absence");
+        AssertKeysAreFields(50700, 'RegisterAbsenceApi Opt', GetMap50700(), Database::"Resource Absence");
     end;
 
     [Test]
     procedure P50700_PayloadNames()
     begin
-        AssertPayloadNames(50700, 'RegisterAbsenceApi Opt', GetMap50700(), Database::"Register Absence");
+        AssertPayloadNames(50700, 'RegisterAbsenceApi Opt', GetMap50700(), Database::"Resource Absence");
     end;
 
     [Test]
     procedure P50700_NothingSent()
     begin
-        AssertNothingSent(50700, 'RegisterAbsenceApi Opt', GetMap50700(), Database::"Register Absence");
+        AssertNothingSent(50700, 'RegisterAbsenceApi Opt', GetMap50700(), Database::"Resource Absence");
     end;
 
     [Test]

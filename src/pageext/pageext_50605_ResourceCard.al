@@ -201,7 +201,7 @@ pageextension 50605 "ResourceCard Opti" extends "Resource Card"
                 Caption = 'Absence';
                 Image = Absence;
                 RunObject = page "Resource Absence List";
-                RunPageLink = "Resource No." = field("No."), Type = const(Absence);
+                RunPageLink = "Resource No." = field("No.");
                 ToolTip = 'View and register absence entries for this resource.';
             }
         }

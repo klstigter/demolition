@@ -1,8 +1,17 @@
 report 50600 "RepairData"
 {
     Permissions = tabledata "Default Dimension" = rmd,
+                  tabledata "Cost Accounting Setup" = rm,
                   tabledata "Day Planning" = rimd,
                   tabledata "Res. Capacity Entry" = rimd,
+                  tabledata "Resource Absence" = rimd,
+                  tabledata "Work-Hour Template" = r,
+                  tabledata "General Posting Setup" = rim,
+                  tabledata "VAT Posting Setup" = rim,
+                  tabledata "Gen. Business Posting Group" = r,
+                  tabledata "Gen. Product Posting Group" = r,
+                  tabledata "VAT Business Posting Group" = r,
+                  tabledata "VAT Product Posting Group" = r,
                   tabledata Vendor = r,
                   tabledata Company = r,
                   tabledata "Resource Skill" = rim,
@@ -30,11 +39,349 @@ report 50600 "RepairData"
 
     }
 
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                group(Options)
+                {
+                    Caption = 'Absence and Capacity';
+
+                    field(fldMoveAbsence; MoveAbsence)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Move Absence to Resource Absence';
+                        ToolTip = 'Moves old absence capacity entries to the Resource Absence table, as full day absences.';
+                    }
+                    field(fldDeleteCapacity; DeleteCapacity)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Delete All Capacity Entries';
+                        ToolTip = 'Deletes all resource capacity entries. Old absence entries are moved first.';
+                    }
+                    field(fldCreateCapacity; CreateCapacity)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Create Capacity 2026';
+                        ToolTip = 'Creates capacity for 1 January 2026 through 31 December 2026 that follows the Day Planning hours per resource and date. Weekdays without Day Planning get 8 hours on one resource with the Default Skill. Invoice Resources of skills get no capacity, and existing capacity is not changed.';
+                    }
+                }
+                group(DemoPosting)
+                {
+                    Caption = 'Demo Posting Setup';
+
+                    field(fldGenPostingSetup; CompleteGenSetup)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Complete General Posting Setup';
+                        ToolTip = 'Creates every missing combination of business and product posting group and fills blank accounts from existing rows. Existing values are not changed.';
+                    }
+                    field(fldVATPostingSetup; CompleteVATSetup)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Complete VAT Posting Setup';
+                        ToolTip = 'Creates every missing combination of VAT business and VAT product posting group and fills blank accounts and VAT identifiers. Existing values are not changed.';
+                    }
+                    field(fldDeleteDefaultDim; DeleteDefaultDim)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Delete All Default Dimensions';
+                        ToolTip = 'Deletes all default dimensions of this company, including account type defaults, so posting cannot stop on a mandatory dimension.';
+                    }
+                }
+            }
+        }
+    }
+
     trigger OnPreReport()
+    var
+        Moved: Integer;
+        Deleted: Integer;
+        Created: Integer;
+        Incomplete: Integer;
+        Skipped: Integer;
+        GenCreated: Integer;
+        GenUpdated: Integer;
+        VATCreated: Integer;
+        VATUpdated: Integer;
+        BlankAccounts: Integer;
+        DimDeleted: Integer;
     begin
-        FillBlankSkillAndSequenceNo();
+        if not (MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim) then
+            exit;
+        // all questions before the first change, so answering No never leaves a half run
+        if DeleteCapacity and GuiAllowed() then
+            if not Confirm(DeleteCapacityQst, false) then
+                exit;
+        if DeleteDefaultDim and GuiAllowed() then
+            if not Confirm(DeleteDefaultDimQst, false) then
+                exit;
+
+        if MoveAbsence or DeleteCapacity then
+            Moved := MoveAbsenceEntries(Incomplete);
+        if DeleteCapacity then
+            Deleted := DeleteAllCapacityEntries();
+        if CreateCapacity then
+            Created := CreateCapacity2026(Skipped);
+
+        if CompleteGenSetup then
+            CompleteGeneralPostingSetup(GenCreated, GenUpdated, BlankAccounts);
+        if CompleteVATSetup then
+            CompleteVATPostingSetup(VATCreated, VATUpdated, BlankAccounts);
+        if DeleteDefaultDim then
+            DimDeleted := DeleteAllDefaultDimensions();
+
+        Message(ResultMsg, Moved, Deleted, Created, Skipped, GenCreated, GenUpdated, VATCreated, VATUpdated, BlankAccounts, DimDeleted);
+        if Incomplete > 0 then
+            Message(IncompleteMsg, Incomplete);
     end;
 
+    var
+        MoveAbsence: Boolean;
+        DeleteCapacity: Boolean;
+        CreateCapacity: Boolean;
+        CompleteGenSetup: Boolean;
+        CompleteVATSetup: Boolean;
+        DeleteDefaultDim: Boolean;
+        DeleteDefaultDimQst: Label 'Do you want to delete ALL default dimensions of this company?';
+        IncompleteMsg: Label '%1 moved absence(s) have no resource, reason or date. Complete or delete them in the Resource Absence List.', Comment = '%1 = number of absences';
+        DeleteCapacityQst: Label 'Do you want to delete ALL resource capacity entries of this company?';
+        ResultMsg: Label 'Old absence entries moved: %1\Capacity entries deleted: %2\Capacity entries created: %3\Day Planning lines skipped (no resource found): %4\General Posting Setup rows created: %5, updated: %6\VAT Posting Setup rows created: %7, updated: %8\Account fields left blank (no row has a value): %9\Default dimensions deleted: %10', Comment = '%1 - %10 = number of records or fields';
+
+    // The only user of the obsolete fields Type / Absence Reason Code on "Res. Capacity Entry".
+    // Every old absence entry becomes (at most) one full day Resource Absence, then the old entry is deleted.
+    local procedure MoveAbsenceEntries(var Incomplete: Integer) Moved: Integer
+    var
+        ResCapacityEntry: Record "Res. Capacity Entry";
+        ResourceAbsence: Record "Resource Absence";
+    begin
+#pragma warning disable AL0432
+        ResCapacityEntry.SetRange(Type, ResCapacityEntry.Type::Absence);
+        if ResCapacityEntry.FindSet(true) then
+            repeat
+                ResourceAbsence.Reset();
+                ResourceAbsence.SetRange("Resource No.", ResCapacityEntry."Resource No.");
+                ResourceAbsence.SetRange(Date, ResCapacityEntry.Date);
+                ResourceAbsence.SetRange("Absence Reason Code", ResCapacityEntry."Absence Reason Code");
+                ResourceAbsence.SetRange("Full One Day", true);
+                if ResourceAbsence.IsEmpty() then begin
+                    ResourceAbsence.Init();
+                    ResourceAbsence."Entry No." := 0;
+                    ResourceAbsence.Validate(Date, ResCapacityEntry.Date);
+                    // not validated: entries pointing at removed master data must move too
+                    ResourceAbsence."Resource No." := ResCapacityEntry."Resource No.";
+                    ResourceAbsence."Absence Reason Code" := ResCapacityEntry."Absence Reason Code";
+                    if ResourceAbsence.Date <> 0D then
+                        ResourceAbsence.Validate("Full One Day", true);
+                    // Insert(false): an incomplete old entry moves as it is instead of stopping the run or getting lost
+                    ResourceAbsence.Insert(false);
+                    if (ResourceAbsence."Resource No." = '') or (ResourceAbsence."Absence Reason Code" = '') or (ResourceAbsence.Date = 0D) then
+                        Incomplete += 1;
+                end;
+                ResCapacityEntry.Delete(true);
+                Moved += 1;
+            until ResCapacityEntry.Next() = 0;
+#pragma warning restore AL0432
+    end;
+
+    local procedure DeleteAllCapacityEntries() Deleted: Integer
+    var
+        ResCapacityEntry: Record "Res. Capacity Entry";
+    begin
+        Deleted := ResCapacityEntry.Count();
+        ResCapacityEntry.DeleteAll(true);
+    end;
+
+    // Capacity follows the Day Planning load of 2026: per resource and date the sum of
+    //  - Assigned Hours of the Assigned Resource, else Requested Hours of the Requested Resource,
+    //  - else Requested Hours on the least loaded resource with the skill (Default Skill as fallback).
+    // A weekday without any load gets 8 hours on one Default Skill resource.
+    // Start / End Time: start as in report "Set Capacity" (setup Work-Hour Template, else 07:00), end = start + hours.
+    local procedure CreateCapacity2026(var Skipped: Integer) Created: Integer
+    var
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        WorkHourTemplate: Record "Work-Hour Template";
+        SkillCode: Record "Skill Code";
+        Resource: Record Resource;
+        ResourceSkill: Record "Resource Skill";
+        DayPlanning: Record "Day Planning";
+        TempUnassigned: Record "Day Planning" temporary;
+        ResCapacityEntry: Record "Res. Capacity Entry";
+        NewCapacityEntry: Record "Res. Capacity Entry";
+        InvoiceResources: List of [Code[20]];
+        BlockedResources: List of [Code[20]];
+        ResourceGroups: Dictionary of [Code[20], Code[20]];
+        SkillResources: Dictionary of [Code[20], List of [Code[20]]];
+        Load: Dictionary of [Text, Decimal];
+        ExistingCapacity: Dictionary of [Text, Boolean];
+        LoadedDates: Dictionary of [Date, Boolean];
+        DefaultSkill: Code[20];
+        ResNo: Code[20];
+        StartTime: Time;
+        CapacityDate: Date;
+        FromDate: Date;
+        ToDate: Date;
+        Hours: Decimal;
+        Length: Duration;
+        EntryNo: Integer;
+    begin
+        FromDate := DMY2Date(1, 1, 2026);
+        ToDate := DMY2Date(31, 12, 2026);
+
+        StartTime := 070000T;
+        if DailyOptimizerSetup.Get() then begin
+            DefaultSkill := DailyOptimizerSetup."Default Skill";
+            if WorkHourTemplate.Get(DailyOptimizerSetup."Work hour Template") then
+                if WorkHourTemplate."Default Start Time" <> 0T then
+                    StartTime := WorkHourTemplate."Default Start Time";
+        end;
+
+        SkillCode.SetFilter("Invoice Resource No.", '<>%1', '');
+        if SkillCode.FindSet() then
+            repeat
+                InvoiceResources.Add(SkillCode."Invoice Resource No.");
+            until SkillCode.Next() = 0;
+
+        // Invoice resources are left out here, so they never get capacity
+        if Resource.FindSet() then
+            repeat
+                if not InvoiceResources.Contains(Resource."No.") then begin
+                    ResourceGroups.Add(Resource."No.", Resource."Resource Group No.");
+                    if Resource.Blocked then
+                        BlockedResources.Add(Resource."No.");
+                end;
+            until Resource.Next() = 0;
+
+        // Candidates for picking, per skill: not blocked, not an invoice resource
+        ResourceSkill.SetRange(Type, ResourceSkill.Type::Resource);
+        if ResourceSkill.FindSet() then
+            repeat
+                if ResourceGroups.ContainsKey(ResourceSkill."No.") and not BlockedResources.Contains(ResourceSkill."No.") then
+                    AddSkillResource(SkillResources, ResourceSkill."Skill Code", ResourceSkill."No.");
+            until ResourceSkill.Next() = 0;
+
+        // Lines with a named resource first, so the picks below see that load
+        DayPlanning.SetRange("Plan Date", FromDate, ToDate);
+        if DayPlanning.FindSet() then
+            repeat
+                ResNo := DayPlanning."Assigned Resource No.";
+                Hours := DayPlanning."Assigned Hours";
+                if ResNo = '' then begin
+                    ResNo := DayPlanning."Requested Resource No.";
+                    Hours := DayPlanning."Requested Hours";
+                end;
+                if Hours > 0 then
+                    if ResourceGroups.ContainsKey(ResNo) then
+                        AddLoad(Load, LoadedDates, ResNo, DayPlanning."Plan Date", Hours)
+                    else begin
+                        TempUnassigned := DayPlanning;
+                        TempUnassigned."Requested Hours" := Hours;
+                        TempUnassigned.Insert();
+                    end;
+            until DayPlanning.Next() = 0;
+
+        if TempUnassigned.FindSet() then
+            repeat
+                ResNo := PickResource(SkillResources, Load, TempUnassigned.Skill, DefaultSkill, TempUnassigned."Plan Date");
+                if ResNo = '' then
+                    Skipped += 1
+                else
+                    AddLoad(Load, LoadedDates, ResNo, TempUnassigned."Plan Date", TempUnassigned."Requested Hours");
+            until TempUnassigned.Next() = 0;
+
+        CapacityDate := FromDate;
+        while CapacityDate <= ToDate do begin
+            if (Date2DWY(CapacityDate, 1) <= 5) and not LoadedDates.ContainsKey(CapacityDate) then begin
+                ResNo := PickResource(SkillResources, Load, DefaultSkill, DefaultSkill, CapacityDate);
+                if ResNo <> '' then
+                    AddLoad(Load, LoadedDates, ResNo, CapacityDate, 8);
+            end;
+            CapacityDate := CapacityDate + 1;
+        end;
+
+        ResCapacityEntry.LockTable();
+        if ResCapacityEntry.FindLast() then
+            EntryNo := ResCapacityEntry."Entry No.";
+        ResCapacityEntry.SetRange(Date, FromDate, ToDate);
+        ResCapacityEntry.SetLoadFields("Resource No.", Date);
+        if ResCapacityEntry.FindSet() then
+            repeat
+                ExistingCapacity.Set(LoadKey(ResCapacityEntry."Resource No.", ResCapacityEntry.Date), true);
+            until ResCapacityEntry.Next() = 0;
+
+        foreach ResNo in ResourceGroups.Keys() do begin
+            CapacityDate := FromDate;
+            while CapacityDate <= ToDate do begin
+                if Load.Get(LoadKey(ResNo, CapacityDate), Hours) and not ExistingCapacity.ContainsKey(LoadKey(ResNo, CapacityDate)) then begin
+                    EntryNo += 1;
+                    NewCapacityEntry.Init();
+                    NewCapacityEntry."Entry No." := EntryNo;
+                    NewCapacityEntry."Resource No." := ResNo;
+                    NewCapacityEntry."Resource Group No." := ResourceGroups.Get(ResNo);
+                    NewCapacityEntry.Date := CapacityDate;
+                    NewCapacityEntry.Capacity := Hours;
+                    NewCapacityEntry."Start Time" := StartTime;
+                    Length := Round(Hours * 3600000, 1);
+                    if Length > 235959T - StartTime then
+                        NewCapacityEntry."End Time" := 235959T
+                    else
+                        NewCapacityEntry."End Time" := StartTime + Length;
+                    NewCapacityEntry."Duplicate Id" := 1;
+                    NewCapacityEntry.Insert(true);
+                    Created += 1;
+                end;
+                CapacityDate := CapacityDate + 1;
+            end;
+        end;
+    end;
+
+    local procedure AddSkillResource(var SkillResources: Dictionary of [Code[20], List of [Code[20]]]; Skill: Code[20]; ResNo: Code[20])
+    var
+        Candidates: List of [Code[20]];
+    begin
+        if SkillResources.Get(Skill, Candidates) then;
+        Candidates.Add(ResNo);
+        SkillResources.Set(Skill, Candidates);
+    end;
+
+    // Least loaded resource on that date with the skill, else with the Default Skill; '' when there is none.
+    local procedure PickResource(var SkillResources: Dictionary of [Code[20], List of [Code[20]]]; var Load: Dictionary of [Text, Decimal]; Skill: Code[20]; DefaultSkill: Code[20]; OnDate: Date) Picked: Code[20]
+    var
+        Candidates: List of [Code[20]];
+        Candidate: Code[20];
+        Hours: Decimal;
+        LowestHours: Decimal;
+    begin
+        if not SkillResources.Get(Skill, Candidates) then
+            if not SkillResources.Get(DefaultSkill, Candidates) then
+                exit('');
+        foreach Candidate in Candidates do begin
+            if not Load.Get(LoadKey(Candidate, OnDate), Hours) then
+                Hours := 0;
+            if (Picked = '') or (Hours < LowestHours) then begin
+                Picked := Candidate;
+                LowestHours := Hours;
+            end;
+        end;
+    end;
+
+    local procedure AddLoad(var Load: Dictionary of [Text, Decimal]; var LoadedDates: Dictionary of [Date, Boolean]; ResNo: Code[20]; OnDate: Date; Hours: Decimal)
+    var
+        Total: Decimal;
+    begin
+        if Load.Get(LoadKey(ResNo, OnDate), Total) then;
+        Load.Set(LoadKey(ResNo, OnDate), Total + Hours);
+        LoadedDates.Set(OnDate, true);
+    end;
+
+    local procedure LoadKey(ResNo: Code[20]; OnDate: Date): Text
+    begin
+        exit(ResNo + '|' + Format(OnDate, 0, 9));
+    end;
+
+    // Previous one-off repair, kept for reference (not called).
     /// <summary>
     /// Current company: set Skill = Daily Optimizer Setup's Default Skill where blank, and number every line
     /// with Sequence No. = 0 (also undated and posted lines). Old lines of one Job / Job Task / Skill stay
@@ -134,6 +481,256 @@ report 50600 "RepairData"
                 end;
         until not Taken;
         exit(Candidate);
+    end;
+
+    // Every Gen. Business Posting Group (and blank) x every Gen. Product Posting Group. Only blank accounts are filled.
+    local procedure CompleteGeneralPostingSetup(var Created: Integer; var Updated: Integer; var BlankAccounts: Integer)
+    var
+        Setup: Record "General Posting Setup";
+        BusGroup: Record "Gen. Business Posting Group";
+        ProdGroup: Record "Gen. Product Posting Group";
+        RecRef: RecordRef;
+        BusCodes: List of [Code[20]];
+        BusCode: Code[20];
+        AccountFields: List of [Integer];
+        Defaults: Dictionary of [Text, Text];
+        Changed: Boolean;
+    begin
+        CollectAccountDefaults(Database::"General Posting Setup", AccountFields, Defaults);
+
+        if Setup.FindSet(true) then
+            repeat
+                RecRef.GetTable(Setup);
+                Changed := FillBlankAccounts(RecRef, AccountFields, Defaults, BlankAccounts);
+                RecRef.SetTable(Setup);
+                if Setup.Blocked then begin
+                    Setup.Blocked := false;
+                    Changed := true;
+                end;
+                if Changed then begin
+                    Setup.Modify(false);
+                    Updated += 1;
+                end;
+            until Setup.Next() = 0;
+
+        BusCodes.Add('');
+        if BusGroup.FindSet() then
+            repeat
+                BusCodes.Add(BusGroup.Code);
+            until BusGroup.Next() = 0;
+        foreach BusCode in BusCodes do
+            if ProdGroup.FindSet() then
+                repeat
+                    if not Setup.Get(BusCode, ProdGroup.Code) then begin
+                        Setup.Init();
+                        Setup."Gen. Bus. Posting Group" := BusCode;
+                        Setup."Gen. Prod. Posting Group" := ProdGroup.Code;
+                        RecRef.GetTable(Setup);
+                        FillBlankAccounts(RecRef, AccountFields, Defaults, BlankAccounts);
+                        RecRef.SetTable(Setup);
+                        Setup.Insert(false);
+                        Created += 1;
+                    end;
+                until ProdGroup.Next() = 0;
+    end;
+
+    // Every VAT Business Posting Group (and blank) x every VAT Product Posting Group. A new row copies an existing
+    // one (same VAT Product group first, Normal VAT first), so VAT % and VAT Identifier stay consistent.
+    local procedure CompleteVATPostingSetup(var Created: Integer; var Updated: Integer; var BlankAccounts: Integer)
+    var
+        Setup: Record "VAT Posting Setup";
+        TempSource: Record "VAT Posting Setup" temporary;
+        BusGroup: Record "VAT Business Posting Group";
+        ProdGroup: Record "VAT Product Posting Group";
+        RecRef: RecordRef;
+        BusCodes: List of [Code[20]];
+        BusCode: Code[20];
+        AccountFields: List of [Integer];
+        Defaults: Dictionary of [Text, Text];
+        Changed: Boolean;
+    begin
+        CollectAccountDefaults(Database::"VAT Posting Setup", AccountFields, Defaults);
+
+        if Setup.FindSet(true) then
+            repeat
+                RecRef.GetTable(Setup);
+                Changed := FillBlankAccounts(RecRef, AccountFields, Defaults, BlankAccounts);
+                RecRef.SetTable(Setup);
+                if Setup."VAT Identifier" = '' then begin
+                    Setup."VAT Identifier" := GetVATIdentifier(Setup."VAT Prod. Posting Group", Setup."VAT %");
+                    Changed := true;
+                end;
+                if Setup.Blocked then begin
+                    Setup.Blocked := false;
+                    Changed := true;
+                end;
+                if Changed then begin
+                    Setup.Modify(false);
+                    Updated += 1;
+                end;
+            until Setup.Next() = 0;
+
+        if Setup.FindSet() then
+            repeat
+                TempSource := Setup;
+                TempSource.Insert();
+            until Setup.Next() = 0;
+        if TempSource.IsEmpty() then
+            exit; // nothing to copy from
+
+        BusCodes.Add('');
+        if BusGroup.FindSet() then
+            repeat
+                BusCodes.Add(BusGroup.Code);
+            until BusGroup.Next() = 0;
+        foreach BusCode in BusCodes do
+            if ProdGroup.FindSet() then
+                repeat
+                    if not Setup.Get(BusCode, ProdGroup.Code) then begin
+                        FindVATTemplate(TempSource, ProdGroup.Code);
+                        Setup := TempSource;
+                        Setup."VAT Bus. Posting Group" := BusCode;
+                        Setup."VAT Prod. Posting Group" := ProdGroup.Code;
+                        Setup.Insert(false);
+                        Created += 1;
+                    end;
+                until ProdGroup.Next() = 0;
+    end;
+
+    local procedure FindVATTemplate(var TempSource: Record "VAT Posting Setup" temporary; ProdCode: Code[20])
+    begin
+        TempSource.Reset();
+        TempSource.SetRange("VAT Prod. Posting Group", ProdCode);
+        TempSource.SetRange("VAT Calculation Type", TempSource."VAT Calculation Type"::"Normal VAT");
+        if TempSource.FindFirst() then
+            exit;
+        TempSource.SetRange("VAT Calculation Type");
+        if TempSource.FindFirst() then
+            exit;
+        TempSource.SetRange("VAT Prod. Posting Group");
+        TempSource.SetRange("VAT Calculation Type", TempSource."VAT Calculation Type"::"Normal VAT");
+        if TempSource.FindFirst() then
+            exit;
+        TempSource.Reset();
+        TempSource.FindFirst();
+    end;
+
+    // An identifier already used with this VAT % (same product group first), else a new one: one identifier, one %.
+    local procedure GetVATIdentifier(ProdCode: Code[20]; VATPct: Decimal): Code[20]
+    var
+        Setup: Record "VAT Posting Setup";
+        NewIdentifier: Code[20];
+    begin
+        Setup.SetRange("VAT %", VATPct);
+        Setup.SetFilter("VAT Identifier", '<>%1', '');
+        Setup.SetRange("VAT Prod. Posting Group", ProdCode);
+        if Setup.FindFirst() then
+            exit(Setup."VAT Identifier");
+        Setup.SetRange("VAT Prod. Posting Group");
+        if Setup.FindFirst() then
+            exit(Setup."VAT Identifier");
+
+        NewIdentifier := CopyStr('VAT' + Format(VATPct, 0, 9), 1, MaxStrLen(NewIdentifier));
+        Setup.Reset();
+        Setup.SetRange("VAT Identifier", NewIdentifier);
+        Setup.SetFilter("VAT %", '<>%1', VATPct);
+        if not Setup.IsEmpty() then
+            NewIdentifier := CopyStr(NewIdentifier + 'X', 1, MaxStrLen(NewIdentifier));
+        exit(NewIdentifier);
+    end;
+
+    // G/L account fields of a posting setup table (product group = field 2) and the value to use for a blank one:
+    // from the rows with most accounts filled, a row of the same product group first.
+    local procedure CollectAccountDefaults(TableNo: Integer; var AccountFields: List of [Integer]; var Defaults: Dictionary of [Text, Text])
+    var
+        FieldRec: Record Field;
+        RecRef: RecordRef;
+        FieldNo: Integer;
+        Score: Integer;
+        Filled: Integer;
+        Value: Text;
+        ProdKey: Text;
+    begin
+        FieldRec.SetRange(TableNo, TableNo);
+        FieldRec.SetRange(Class, FieldRec.Class::Normal);
+        FieldRec.SetRange(RelationTableNo, Database::"G/L Account");
+        FieldRec.SetFilter(ObsoleteState, '<>%1', FieldRec.ObsoleteState::Removed);
+        if FieldRec.FindSet() then
+            repeat
+                AccountFields.Add(FieldRec."No.");
+            until FieldRec.Next() = 0;
+
+        RecRef.Open(TableNo);
+        for Score := AccountFields.Count() downto 1 do
+            if RecRef.FindSet() then
+                repeat
+                    Filled := 0;
+                    foreach FieldNo in AccountFields do
+                        if Format(RecRef.Field(FieldNo).Value()) <> '' then
+                            Filled += 1;
+                    if Filled = Score then
+                        foreach FieldNo in AccountFields do begin
+                            Value := Format(RecRef.Field(FieldNo).Value());
+                            if Value <> '' then begin
+                                ProdKey := Format(RecRef.Field(2).Value()) + '|' + Format(FieldNo);
+                                if not Defaults.ContainsKey(ProdKey) then
+                                    Defaults.Add(ProdKey, Value);
+                                if not Defaults.ContainsKey(Format(FieldNo)) then
+                                    Defaults.Add(Format(FieldNo), Value);
+                            end;
+                        end;
+                until RecRef.Next() = 0;
+        RecRef.Close();
+    end;
+
+    local procedure FillBlankAccounts(var RecRef: RecordRef; AccountFields: List of [Integer]; Defaults: Dictionary of [Text, Text]; var BlankAccounts: Integer) Changed: Boolean
+    var
+        FldRef: FieldRef;
+        FieldNo: Integer;
+        Value: Text;
+    begin
+        foreach FieldNo in AccountFields do begin
+            FldRef := RecRef.Field(FieldNo);
+            if Format(FldRef.Value()) = '' then begin
+                // not "or": AL evaluates both sides, the general value would replace the product group value
+                if not Defaults.Get(Format(RecRef.Field(2).Value()) + '|' + Format(FieldNo), Value) then
+                    if not Defaults.Get(Format(FieldNo), Value) then
+                        Value := '';
+                if Value <> '' then begin
+                    FldRef.Value := Value;
+                    Changed := true;
+                end else
+                    BlankAccounts += 1;
+            end;
+        end;
+    end;
+
+    // Delete(true): the table trigger also clears the global dimension fields on the master records.
+    // No dialogs: the Job Task question is skipped by event; cost accounting only asks on "Prompt".
+    local procedure DeleteAllDefaultDimensions() Deleted: Integer
+    var
+        DefaultDimension: Record "Default Dimension";
+        CostAccountingSetup: Record "Cost Accounting Setup";
+        SkipDimensionConfirm: Codeunit "Skip Dimension Confirm Opt.";
+        RestorePrompt: Boolean;
+    begin
+        if CostAccountingSetup.Get() then
+            RestorePrompt := CostAccountingSetup."Align G/L Account" = CostAccountingSetup."Align G/L Account"::Prompt;
+        if RestorePrompt then begin
+            CostAccountingSetup."Align G/L Account" := CostAccountingSetup."Align G/L Account"::Automatic;
+            CostAccountingSetup.Modify();
+        end;
+
+        BindSubscription(SkipDimensionConfirm);
+        Deleted := DefaultDimension.Count();
+        DefaultDimension.DeleteAll(true);
+        UnbindSubscription(SkipDimensionConfirm);
+
+        if RestorePrompt then begin
+            CostAccountingSetup.Get();
+            CostAccountingSetup."Align G/L Account" := CostAccountingSetup."Align G/L Account"::Prompt;
+            CostAccountingSetup.Modify();
+        end;
     end;
 
     // Previous one-off repair, kept for reference (not called).

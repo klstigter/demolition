@@ -1423,9 +1423,10 @@ codeunit 50604 "DHX Data Handler"
                                    SkillFilter: Text): Text
     var
         ResCap: Record "Res. Capacity Entry";
-        AbsenceCap: Record "Res. Capacity Entry";
-        CapRow: Record "Res. Capacity Entry";
+        ResourceAbsence: Record "Resource Absence";
         AbsenceRes: Record Resource;
+        AbsentResNos: List of [Code[20]];
+        AbsentResNo: Code[20];
         PoolRes: Record Resource;
         ResGroup: Record "Resource Group";
         WeekTemp: record "Aging Band Buffer" temporary;
@@ -1462,8 +1463,6 @@ codeunit 50604 "DHX Data Handler"
 
         //Add Events of Capacity for the whole period in a single query pass (was: one query open/close per calendar day).
         ResCapQry.SetRange(Date_filter, StartDate, EndDate);
-        // Capacity rows only: Absence rows (negative hours, blank Start/End Time) are drawn as their own overlay bars below.
-        ResCapQry.SetRange(Type_Filter, ResCap.Type::Capacity);
         if ResourceFilter <> '' then
             ResCapQry.SetFilter(Resource_No__Filter, ResourceFilter);
         if ResCapQry.Open() then begin
@@ -1517,35 +1516,35 @@ codeunit 50604 "DHX Data Handler"
             ResCapQry.Close();
         end;
 
-        // Absence overlay bars: same section/start as the matching Capacity row, length = absence hours,
-        // drawn on top of the Capacity bar (z-order in wrapper.js: .event-absence).
-        AbsenceCap.SetRange(Type, AbsenceCap.Type::Absence);
-        AbsenceCap.SetRange(Date, StartDate, EndDate);
+        // Absence: independent of capacity, drawn at its own start/end (wrapper.js overlay, not a scheduler event).
+        ResourceAbsence.SetRange(Date, StartDate, EndDate);
         if ResourceFilter <> '' then
-            AbsenceCap.SetFilter("Resource No.", ResourceFilter);
-        if AbsenceCap.FindSet() then
+            ResourceAbsence.SetFilter("Resource No.", ResourceFilter);
+        if ResourceAbsence.FindSet() then
             repeat
-                CapRow.SetRange("Resource No.", AbsenceCap."Resource No.");
-                CapRow.SetRange(Date, AbsenceCap.Date);
-                CapRow.SetRange("Duplicate Id", AbsenceCap."Duplicate Id");
-                CapRow.SetRange(Type, CapRow.Type::Capacity);
-                if CapRow.FindFirst() then begin
-                    CapRow."End Time" := 0T; // force duration-based end (= start + absence hours)
-                    GetStartEndTxt(CapRow, -AbsenceCap.Capacity, StartDateTxt, EndDateTxt);
-                    if not AbsenceRes.Get(AbsenceCap."Resource No.") then
-                        Clear(AbsenceRes);
+                if (ResourceAbsence."Start Datetime" <> 0DT) and (ResourceAbsence."End Datetime" <> 0DT) and
+                   AbsenceRes.Get(ResourceAbsence."Resource No.")
+                then begin
+                    if ResourceAbsence."Full One Day" then begin
+                        // from the Date itself, so a full day stays a full day in every time zone
+                        StartDateTxt := Format(ResourceAbsence.Date, 0, '<Year4>-<Month,2>-<Day,2>') + ' 00:00:00';
+                        EndDateTxt := Format(ResourceAbsence.Date + 1, 0, '<Year4>-<Month,2>-<Day,2>') + ' 00:00:00';
+                    end else begin
+                        StartDateTxt := FormatAbsenceDateTime(ResourceAbsence."Start Datetime");
+                        EndDateTxt := FormatAbsenceDateTime(ResourceAbsence."End Datetime");
+                    end;
                     Clear(PlanningObject);
-                    PlanningObject.Add('id', 'A' + Format(AbsenceCap."Entry No."));
                     PlanningObject.Add('start_date', StartDateTxt);
                     PlanningObject.Add('end_date', EndDateTxt);
-                    PlanningObject.Add('text', AbsenceCap."Absence Reason Code");
-                    PlanningObject.Add('resource_id', AbsenceCap."Resource No.");
-                    PlanningObject.Add('hours', -AbsenceCap.Capacity);
-                    PlanningObject.Add('section_id', CapRow."Resource Group No." + '|' + CapRow."Resource No." + '|' + AbsenceRes."Pool Resource No.");
+                    PlanningObject.Add('text', ResourceAbsence."Absence Reason Code");
+                    PlanningObject.Add('hours', ResourceAbsence.Hours);
+                    PlanningObject.Add('section_id', AbsenceRes."Resource Group No." + '|' + AbsenceRes."No." + '|' + AbsenceRes."Pool Resource No.");
                     PlanningObject.Add('type', 'absence');
                     PlanningArray.Add(PlanningObject);
+                    if not AbsentResNos.Contains(AbsenceRes."No.") then
+                        AbsentResNos.Add(AbsenceRes."No.");
                 end;
-            until AbsenceCap.Next() = 0;
+            until ResourceAbsence.Next() = 0;
 
         // Day Planning path disabled for now — Capacity-only page 50600 always passes WithDayPlanning = false. Restore by uncommenting + re-enabling the page's Show/Hide Day Planning actions.
         /*
@@ -1638,6 +1637,17 @@ codeunit 50604 "DHX Data Handler"
                     end;
                 until PoolRes.Next() = 0;
         end;
+        foreach AbsentResNo in AbsentResNos do
+            if PoolRes.Get(AbsentResNo) then
+                if not TempResGroup.Get(PoolRes."Resource Group No.") then begin
+                    TempResGroup.Init();
+                    TempResGroup."No." := PoolRes."Resource Group No.";
+                    if ResGroup.Get(PoolRes."Resource Group No.") then
+                        TempResGroup.Name := ResGroup.Name
+                    else
+                        TempResGroup.Name := 'No Group';
+                    TempResGroup.Insert();
+                end;
         if TempResGroup.FindSet() then begin
             Clear(DataArray);
             repeat
@@ -1692,7 +1702,7 @@ codeunit 50604 "DHX Data Handler"
                 end else begin
                 */
                 // Vendor and Resource
-                GetUniqueResFromCapacity_Pool(ResourceTemp, TempPool, TempResGroup."No.", StartDate, EndDate, ResourceFilter, ResourceNameFilter, SkillFilter);
+                GetUniqueResFromCapacity_Pool(ResourceTemp, TempPool, TempResGroup."No.", StartDate, EndDate, ResourceFilter, ResourceNameFilter, SkillFilter, AbsentResNos);
                 TempPool.Setcurrentkey("Pool Resource No.", "No.");
                 if TempPool.FindSet() then
                     repeat
@@ -1888,6 +1898,13 @@ codeunit 50604 "DHX Data Handler"
 
         // Extract date and time from end datetime and convert to session timezone text
         EndDateTxt := ToSessionDateTimeTxt(DT2Date(EndDateTime), DT2Time(EndDateTime));
+    end;
+
+    local procedure FormatAbsenceDateTime(Value: DateTime): Text
+    begin
+        // DT2Date / DT2Time give the user's time zone
+        exit(Format(DT2Date(Value), 0, '<Year4>-<Month,2>-<Day,2>') + ' ' +
+             Format(DT2Time(Value), 0, '<Hours24,2><Filler Character,0>:<Minutes,2>:<Seconds,2>'));
     end;
 
     // Task Scheduler builders only: memoises ToSessionDateTimeTxt per distinct (date, time) within one
@@ -3605,11 +3622,12 @@ codeunit 50604 "DHX Data Handler"
                                        EndDate: Date;
                                        ResourceFilter: Text;
                                        ResourceNameFilter: Text;
-                                       SkillFilter: Text)
+                                       SkillFilter: Text;
+                                       AbsentResNos: List of [Code[20]])
     var
         Res: record Resource;
-        PoolRes: record Resource;
         ResListQry: Query "Resource List Sections";
+        AbsentResNo: Code[20];
         ResNo: Code[20];
         PoolNo: Code[20];
     begin
@@ -3708,26 +3726,42 @@ codeunit 50604 "DHX Data Handler"
                     if not TempRes.Get(Res."No.") then
                         if ResourceMatchesNameFilter(Res."No.", ResourceNameFilter) and
                            ResourceMatchesSkillFilter(Res."No.", SkillFilter)
-                        then begin
-                            TempRes.Init();
-                            TempRes."No." := Res."No.";
-                            TempRes.Name := Res.Name;
-                            TempRes."Pool Resource No." := Res."Pool Resource No.";
-                            TempRes.Insert();
-                            PoolNo := Res."Pool Resource No.";
-                            if PoolNo = '' then
-                                PoolNo := Res."No.";
-                            if not TempPoolRes.Get(PoolNo) then begin
-                                TempPoolRes.Init();
-                                TempPoolRes."No." := PoolNo;
-                                if PoolRes.Get(PoolNo) then begin
-                                    TempPoolRes.Name := PoolRes.Name;
-                                    TempPoolRes."Pool Resource No." := PoolRes."Pool Resource No.";
-                                end;
-                                TempPoolRes.Insert();
-                            end;
-                        end;
+                        then
+                            AddResourceSection(Res, TempRes, TempPoolRes);
                 until Res.Next() = 0;
+        end;
+
+        // Pass 4 - resources with an absence in range get a row too, even with no capacity
+        foreach AbsentResNo in AbsentResNos do
+            if Res.Get(AbsentResNo) then
+                if (Res."Resource Group No." = ResGroupNo) and not TempRes.Get(AbsentResNo) then
+                    if ResourceMatchesNameFilter(AbsentResNo, ResourceNameFilter) and
+                       ResourceMatchesSkillFilter(AbsentResNo, SkillFilter)
+                    then
+                        AddResourceSection(Res, TempRes, TempPoolRes);
+    end;
+
+    local procedure AddResourceSection(Res: Record Resource; var TempRes: Record Resource temporary; var TempPoolRes: Record Resource temporary)
+    var
+        PoolRes: Record Resource;
+        PoolNo: Code[20];
+    begin
+        TempRes.Init();
+        TempRes."No." := Res."No.";
+        TempRes.Name := Res.Name;
+        TempRes."Pool Resource No." := Res."Pool Resource No.";
+        TempRes.Insert();
+        PoolNo := Res."Pool Resource No.";
+        if PoolNo = '' then
+            PoolNo := Res."No.";
+        if not TempPoolRes.Get(PoolNo) then begin
+            TempPoolRes.Init();
+            TempPoolRes."No." := PoolNo;
+            if PoolRes.Get(PoolNo) then begin
+                TempPoolRes.Name := PoolRes.Name;
+                TempPoolRes."Pool Resource No." := PoolRes."Pool Resource No.";
+            end;
+            TempPoolRes.Insert();
         end;
     end;
 
@@ -3880,6 +3914,7 @@ codeunit 50604 "DHX Data Handler"
                                         StartDate: Date;
                                         EndDate: Date)
     var
+        NoAbsentResNos: List of [Code[20]];
         DayPlanning: Record "Day Planning";
         DayPlanningCheck: Record "Day Planning";
         Res: record Resource;
@@ -4002,7 +4037,8 @@ codeunit 50604 "DHX Data Handler"
                                 EndDate,
                                 '',
                                 '',
-                                '');
+                                '',
+                                NoAbsentResNos);
         if TempPool.FindSet() then
             repeat
                 if Not TempPoolRes.Get(TempPool."No.") then begin

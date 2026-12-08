@@ -244,11 +244,13 @@ window.BOOT = function() {
         border-color: var(--cap-color-border) !important;
     }
 
-    /* Absence overlay inside the Capacity bar (see event_text template) */
+    /* Absence overlay on the resource row, at its own start/end time (see poolRenderAbsence) */
     .abs-ov {
         position: absolute;
         top: 20%;
         bottom: 20%;
+        box-sizing: border-box;
+        cursor: default;
         display: flex;
         align-items: center;
         line-height: 1;
@@ -410,8 +412,6 @@ window.BOOT = function() {
         var typeClass = "";
         if (ev.type === "capacity") {
             typeClass = "event-capacity";
-        } else if (ev.type === "absence") {
-            typeClass = "event-absence";
         } else if (ev.type === "vacancy") {
             typeClass = "event-vacancy";
         } else if (ev.type === "DayPlanning_0") {
@@ -422,21 +422,8 @@ window.BOOT = function() {
         return typeClass;
     };
     
-    // Capacity bar text + absence overlay (width = absence hours / capacity hours, same start, absence colour)
-    scheduler.templates.event_bar_text = scheduler.templates.event_text = function (s, e, ev) {
-        var t = ev.text || "";
-        if (ev.type !== "capacity") return t;
-        var key = ev.resource_id + "|" + s.getFullYear() + "-" + ("0" + (s.getMonth() + 1)).slice(-2) + "-" + ("0" + s.getDate()).slice(-2);
-        var list = _poolAbsence[key];
-        if (!list || !(ev.hours > 0)) return t;
-        var left = 0, h = "";
-        list.forEach(function (a) {
-            var w = Math.min(100 - left, a.hours / ev.hours * 100);
-            h += '<span class="abs-ov" title="' + poolEscHtml(a.reason + " - " + a.hours + " h") + '" style="left:' + left + '%;width:' + w + '%">' + poolEscHtml(a.reason) + '</span>';
-            left += w;
-        });
-        return t + h;
-    };
+    // Absence overlays are added to every timeline row each time the library (re)draws it
+    scheduler.attachEvent("onScaleAdd", poolRenderAbsence);
 
     // Hours follow the live start/end (so the tooltip tracks a resize drag); falls back to ev.hours.
     function poolCapHours(start, end, ev) {
@@ -497,22 +484,10 @@ window.BOOT = function() {
         }
 
         var html = "";
-        if (ev.type === "absence") {
-            var absName = lookupPoolSectionLabel(ev.section_id);
-            html =
-                '<div class="cap-tt">' +
-                    '<div class="cap-tt-cap">Absence</div>' +
-                    '<div class="cap-tt-title">' + poolEscHtml((ev.resource_id || "") + (absName ? " - " + absName : "")) + '</div>' +
-                    '<div class="cap-tt-line"><span class="cap-tt-lbl">Reason: </span>' + poolEscHtml(ev.text || "—") + '</div>' +
-                    '<div class="cap-tt-line cap-tt-ind">' + poolEscHtml(scheduler.date.date_to_str("%j %M %Y")(start)) + '</div>' +
-                    '<div class="cap-tt-line cap-tt-ind">' + poolCapHours(start, end, ev) + ' h</div>' +
-                '</div>';
-        } else if (ev.type === "capacity") {
+        if (ev.type === "capacity") {
             // Shared capacity tooltip layout (identical in poolresourceschedule and resourceschedule_with_capacity).
             var resName = lookupPoolSectionLabel(ev.section_id);
             var resTitle = (ev.resource_id || "") + (resName ? " - " + resName : "");
-            var absH = 0;
-            (_poolAbsence[ev.resource_id + "|" + scheduler.date.date_to_str("%Y-%m-%d")(start)] || []).forEach(function (a) { absH += a.hours; });
             html =
                 '<div class="cap-tt">' +
                     '<div class="cap-tt-cap">Resource</div>' +
@@ -520,8 +495,8 @@ window.BOOT = function() {
                     '<div class="cap-tt-line"><span class="cap-tt-lbl">Skill: </span>' + poolEscHtml(ev.skills || "—") + '</div>' +
                     '<div class="cap-tt-line cap-tt-ind">' + poolEscHtml(scheduler.date.date_to_str("%l")(start)) + ' (wk ' + poolIsoWeekNumber(start) + ')</div>' +
                     '<div class="cap-tt-line cap-tt-ind">' + poolEscHtml(scheduler.date.date_to_str("%j %M %Y")(start)) + '</div>' +
-                    '<table class="cap-tt-table"><thead><tr><th></th><th>Start</th><th>End</th><th>Hours</th>' + (absH > 0 ? '<th>Absent</th><th>Capacity</th>' : '') + '</tr></thead><tbody>' +
-                        '<tr><th>Time</th><td>' + formatTimeOnly(start) + '</td><td>' + formatTimeOnly(end) + '</td><td>' + poolCapHours(start, end, ev) + '</td>' + (absH > 0 ? '<td>' + absH + '</td><td>' + (Math.round((ev.hours - absH) * 100) / 100) + '</td>' : '') + '</tr>' +
+                    '<table class="cap-tt-table"><thead><tr><th></th><th>Start</th><th>End</th><th>Hours</th></tr></thead><tbody>' +
+                        '<tr><th>Time</th><td>' + formatTimeOnly(start) + '</td><td>' + formatTimeOnly(end) + '</td><td>' + poolCapHours(start, end, ev) + '</td></tr>' +
                     '</tbody></table>' +
                 '</div>';
 
@@ -742,18 +717,12 @@ window.BOOT = function() {
     })();
     //>>
 
-    // Absence bars are read-only overlays: no drag/resize.
-    scheduler.attachEvent("onBeforeDrag", function (id) {
-        var e = id ? scheduler.getEvent(id) : null;
-        return !(e && e.type === "absence");
-    });
-
     scheduler.attachEvent("onDblClick", function (id, ev){
         console.log("Event onDblClick:", id, ev);
 
         // Get the actual event data from scheduler
         var eventdata = scheduler.getEvent(id);
-        if (!eventdata || eventdata.type === "absence") return false;
+        if (!eventdata) return false;
         
         // Capture event data
         var eventData = {
@@ -1359,16 +1328,50 @@ function poolDayOffClass(date) {
     return _poolHolidays[key] ? "pool-holiday" : "";
 }
 
-var _poolAbsence = {}; // "resource|YYYY-MM-DD" -> [{hours, reason}] - drawn as an overlay inside that day's capacity bar
+var _poolAbsence = {}; // section key -> [{start, end, reason, hours}]
 
-// Absence rows are not scheduler events (the timeline would stack them under the capacity bar and grow the row).
+// Absence rows are not scheduler events: they must not stack under the capacity bar, grow the row or be draggable.
 function poolSplitAbsence(events) {
     _poolAbsence = {};
     return events.filter(function (ev) {
         if (ev.type !== "absence") return true;
-        var k = ev.resource_id + "|" + String(ev.start_date).substring(0, 10);
-        (_poolAbsence[k] = _poolAbsence[k] || []).push({ hours: ev.hours, reason: ev.text });
+        (_poolAbsence[ev.section_id] = _poolAbsence[ev.section_id] || []).push({
+            start: new Date(String(ev.start_date).replace(" ", "T")),
+            end: new Date(String(ev.end_date).replace(" ", "T")),
+            reason: ev.text || "",
+            hours: ev.hours
+        });
         return false;
+    });
+}
+
+// onScaleAdd handler: row = the timeline row of that section (positioned, as wide as the whole period)
+function poolRenderAbsence(row, sectionKey) {
+    var timeline = scheduler.matrix && scheduler.matrix.timeline;
+    var list = _poolAbsence[sectionKey];
+    if (!timeline || !list || !row || !row.appendChild) return;
+    var state = scheduler.getState();
+    var hhmm = scheduler.date.date_to_str("%H:%i");
+
+    list.forEach(function (a) {
+        if (a.end <= state.min_date || a.start >= state.max_date) return;
+        var from = Math.max(0, timeline.posFromDate(a.start < state.min_date ? state.min_date : a.start));
+        var to = timeline.posFromDate(a.end > state.max_date ? state.max_date : a.end);
+        var endTxt = a.end.getDate() !== a.start.getDate() ? "24:00" : hhmm(a.end);
+
+        var el = document.createElement("div");
+        el.className = "abs-ov";
+        el.style.left = from + "px";
+        el.style.width = Math.max(2, to - from) + "px";
+        el.textContent = a.reason;
+        el.title = "Absence: " + (a.reason || "-") + "\n" +
+            scheduler.date.date_to_str("%j %M %Y")(a.start) + " " + hhmm(a.start) + " - " + endTxt + "\n" +
+            "Hours: " + a.hours;
+        // read-only: keep the scheduler from starting a drag-create or double-click action here
+        ["mousedown", "click", "dblclick"].forEach(function (name) {
+            el.addEventListener(name, function (e) { e.stopPropagation(); });
+        });
+        row.appendChild(el);
     });
 }
 
@@ -1398,9 +1401,8 @@ function LoadData(eventsJson) {
             }
         }
         if (!Array.isArray(events)) events = [];
-        if (events.length > 0) {
-            scheduler.parse(poolSplitAbsence(events)); // load events into scheduler
-        }
+        scheduler.parse(poolSplitAbsence(events)); // load events into scheduler
+        scheduler.updateView(); // redraw the rows, also when there is only absence and no event
 
     } catch (err) {
         console.error("Unexpected error in LoadData:", err);
