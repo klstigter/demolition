@@ -3393,7 +3393,7 @@
                 "RegisterAbsences"
               ]
             },
-            "description": "Only stages an absence line; it is never posted. absence_reason_code is blank by default (valid); set a real Cause of Absence code in the collection variables to see it in the log.",
+            "description": "Registers a TEST resource absence (no posting). With only hours sent, Start = date 07:00 and End = Start + hours (24 or more = full day). The optional properties startDatetime, endDatetime and fullOneDay win over hours. absence_reason_code is required: set a real Cause of Absence code in the collection variables, a blank value is rejected.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"resourceNo_\": \"{{test_resource_no}}\",\n  \"date\": \"{{test_date}}\",\n  \"absenceReasonCode\": \"{{absence_reason_code}}\",\n  \"hours\": 4\n}",

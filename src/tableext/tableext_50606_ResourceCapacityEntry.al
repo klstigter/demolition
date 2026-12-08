@@ -30,14 +30,20 @@ tableextension 50606 "ResCapacityEntry Opt" extends "Res. Capacity Entry"
             calcformula = sum("Day Planning"."Requested Hours" where("Requested Resource No." = field("Resource No."),
               "Plan Date" = field("Date")));
         }
+#pragma warning disable AL0432
         field(50605; Type; Enum "Res. Capacity Entry Type")
         {
             DataClassification = SystemMetadata;
+            ObsoleteState = Pending;
+            ObsoleteReason = 'Absence moved to table "Resource Absence". Kept only for the data migration in report "RepairData".';
         }
+#pragma warning restore AL0432
         field(50606; "Absence Reason Code"; Code[10])
         {
             DataClassification = ToBeClassified;
             TableRelation = "Cause of Absence";
+            ObsoleteState = Pending;
+            ObsoleteReason = 'Absence moved to table "Resource Absence". Kept only for the data migration in report "RepairData".';
         }
     }
 

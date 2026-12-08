@@ -70,6 +70,12 @@ pageextension 50626 "Skill Codes Opt." extends "Skill Codes"
                 Caption = 'Skill Colors';
                 SubPageLink = Code = field(Code);
             }
+            part(SkillResourcesPart; "Skill Resources Part")
+            {
+                ApplicationArea = All;
+                Caption = 'Resources';
+                SubPageLink = "Skill Code" = field(Code), Type = const(Resource);
+            }
         }
     }
 }

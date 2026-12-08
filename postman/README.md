@@ -12,7 +12,7 @@ Generated from the page sources in `src/api`. Not run against BC (no access from
    - `company_name` = `<tenant id>/NL_Test`
    - `CompVar` = company id of CRONUS NL
 3. Authorization: set the collection's Authorization tab to your existing OAuth 2.0 setup (scope `https://api.businesscentral.dynamics.com/.default`). Requests inherit it; the collection has no auth of its own.
-4. Optional collection variables (Collection > Variables), defaults in brackets: `customer_no` [10000], `vendor_no` [10000], `test_resource_no` [MEMBER1], `test_skill` [DATABASE], `invoice_resource_no` [DATABASE INVOICE], `journal_template` [PROJECT], `journal_batch` [CONTOSO], `uom_code` [UUR], `gen_prod_posting_group` [SERVICES], `absence_reason_code` [blank], `test_job_no` [ZZTEST-JOB], `test_task_no` [1000]. `test_date` / `test_date2` are computed (4 weeks ahead, weekdays).
+4. Optional collection variables (Collection > Variables), defaults in brackets: `customer_no` [10000], `vendor_no` [10000], `test_resource_no` [MEMBER1], `test_skill` [DATABASE], `invoice_resource_no` [DATABASE INVOICE], `journal_template` [PROJECT], `journal_batch` [CONTOSO], `uom_code` [UUR], `gen_prod_posting_group` [SERVICES], `absence_reason_code` [blank; must be set, the absence requests are rejected without it], `test_job_no` [ZZTEST-JOB], `test_task_no` [1000]. `test_date` / `test_date2` are computed (4 weeks ahead, weekdays).
 
 ## Before running
 In BC (NL_Test, CRONUS NL): Daily Optimizer Setup > enable **Capture Incoming Payload**. Optionally empty the log first.
@@ -63,7 +63,7 @@ Open **Incoming Request Log Entries** in CRONUS NL (Show Payload / Show Full Req
 | 50673 capacity | Capacities | POST | see "not generated" |
 | 50698 OrderIntakeHeader | OrderIntakeHeaders | POST PATCH PUT DELETE | explicit No. needs a manual-allowed series |
 | 50699 ProjectLocation | ProjectLocations | POST PATCH PUT DELETE | |
-| 50700 RegisterAbsence | RegisterAbsences | POST PATCH PUT DELETE | `absence_reason_code` blank by default |
+| 50700 RegisterAbsence | RegisterAbsences | POST PATCH PUT DELETE | set `absence_reason_code` first (required) |
 | 50701 DayPlanningJournalLine | DayPlanningJournalLines | POST PATCH PUT DELETE | needs EXISTING journal template/batch |
 | 50728 JobBatchHeader | jobBatches | POST (deep insert, 2 jobs) | header temporary |
 | 50728_50729 JobBatchLine | jobRecords | PATCH PUT DELETE (job 1), DELETE job 2 in cleanup | jobs created by 50728 |
@@ -83,7 +83,7 @@ All 23 pages have at least one request. PUT bodies contain only safe writable pr
 | Multi-line deep inserts for 50616 | the part's EntitySetName on 50616 is PascalCase `JobJournalLines` while the part is `jobJournalLines` (see deep-insert gotcha: wrong casing processes only line 1), so only 1 line per request is sent |
 
 ## Caveats / things to verify
-- **Needs value / unverified master data:** `MEMBER1` must hold skill `DATABASE`; `DATABASE INVOICE` must be a valid resource no. (Invoice Resource No.); job journal template `PROJECT` / batch `CONTOSO` (taken from the repo test) must exist; `UUR` and `SERVICES` must exist; customer/vendor `10000` must not be blocked; `absence_reason_code` blank unless you set a real Cause of Absence code; Job/Customer/Vendor/Resource/Order Intake numbers `ZZTEST-*` need number series that allow manual numbers. Change the collection variables if any differ.
+- **Needs value / unverified master data:** `MEMBER1` must hold skill `DATABASE`; `DATABASE INVOICE` must be a valid resource no. (Invoice Resource No.); job journal template `PROJECT` / batch `CONTOSO` (taken from the repo test) must exist; `UUR` and `SERVICES` must exist; customer/vendor `10000` must not be blocked; `absence_reason_code` must be a real Cause of Absence code; Job/Customer/Vendor/Resource/Order Intake numbers `ZZTEST-*` need number series that allow manual numbers. Change the collection variables if any differ.
 - **Nested key names for 50728/50730:** the parts are named `jobs` / `jobTasks` but their EntitySetName is `jobRecords` / `jobTaskRecords`. The collection uses the EntitySetName (as the page comments do). If only the header gets logged and `postResult` is empty, switch the body key to the part name.
 - **Journal line ids (50623):** the test script reads the new line's `systemId` from the nested `jobJournalLines` array of the 50616 response. If BC does not return it, ids stay empty, the 50623 PATCH/PUT/DELETE give 404 and the 2 test lines (document nos `ZZTEST-JNL-A`, `ZZTEST-JNL-B`) must be deleted by hand from the batch. The same applies to 50675/50729/50731: ids come from the `postResult` string.
 - **Not removable through the API:** the temporary headers store nothing, but the journal lines are removed in 50623 only if their ids were captured. If a run stops halfway, delete `ZZTEST-*` leftovers (job `ZZTEST-JOB` with its day plannings, resource `ZZTEST-RS`, skill `ZZTEST-SK`) manually or re-run 99 CLEANUP (ids are kept in collection variables until you reset them).

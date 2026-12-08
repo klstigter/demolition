@@ -30,15 +30,6 @@ codeunit 50733 "API Key Mgt Opt."
         exit(10000);
     end;
 
-    procedure GetNextAbsenceLineNo(): Integer
-    var
-        RegisterAbsence: Record "Register Absence";
-    begin
-        if RegisterAbsence.FindLast() then
-            exit(RegisterAbsence."Line No." + 10000);
-        exit(10000);
-    end;
-
     procedure GetNextJobPlanningLineNo(JobNo: Code[20]; JobTaskNo: Code[20]): Integer
     var
         JobPlanningLine: Record "Job Planning Line";
