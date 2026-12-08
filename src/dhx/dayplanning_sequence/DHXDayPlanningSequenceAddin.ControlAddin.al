@@ -50,6 +50,8 @@ controladdin DHXDayPlanningSequenceAddin
 
     procedure SetSequenceResource(ResourceNo: Code[20]);
     procedure SequenceExecuted();
+    // Execute was declined in AL: same effect as the panel's Cancel button.
+    procedure CancelSequence();
     procedure Init(sectionsJson: Text; skillsJson: Text; templatesJson: Text; earliestDate: Date; latestDate: Date);
     // Standalone page 50712 only: shows Project No./Task No. columns and the "Filter applied" icon.
     procedure SetShowContext(show: Boolean);

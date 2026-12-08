@@ -44,6 +44,11 @@ table 50605 "Daily Optimizer Setup"
             Caption = 'Default Project Manager';
             TableRelation = "User Setup";
         }
+        field(35; "Do Not Show Skill Confirm"; Boolean)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Do Not Show Skill Mismatch Confirmation';
+        }
         field(31; "Capture Incoming Payload"; Boolean)
         {
             DataClassification = CustomerContent;

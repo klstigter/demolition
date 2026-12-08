@@ -34,6 +34,11 @@ page 50654 "Daily Optimizer Setup"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the project manager that is filled in on a project that has no project manager.';
                 }
+                field("Do Not Show Skill Confirm"; Rec."Do Not Show Skill Confirm")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether Modify Sequence skips the confirmation when the selected resource does not have the sequence skill.';
+                }
             }
             group(Integration)
             {
