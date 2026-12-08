@@ -886,7 +886,6 @@ table 50610 "Day Planning"
 
     trigger OnInsert()
     var
-        DailyOptimizerSetup: record "Daily Optimizer Setup";
         DayPlanningSequenceMgt: Codeunit "Day Planning Sequence Mgt.";
         PrimaryKeyRequiredErr: Label 'Job No., Job Task No. and Day Line No. must have a value.';
     begin
@@ -895,11 +894,7 @@ table 50610 "Day Planning"
         Rec.SetDefaultProjectManager();
         if Rec."Assigned Hours" <> 0 then
             Rec."Plan Status" := Rec."Plan Status"::"In Progress";
-        if Rec.Skill = '' then begin
-            DailyOptimizerSetup.Get();
-            if DailyOptimizerSetup."Default Skill" <> '' then
-                Rec.Skill := DailyOptimizerSetup."Default Skill";
-        end;
+        SetDefaultSkill();
         if Rec.Skill <> '' then begin
             CheckSkillCodeExists(Rec.Skill);
             DayPlanningSequenceMgt.CalcSequence(Rec);
@@ -915,6 +910,8 @@ table 50610 "Day Planning"
             Error(NotOwnerModifyErr, xRec."Job No.", xRec."Job Task No.", xRec."Day Line No.", xRec."Data Owner");
         if (xRec."Assigned Hours" = 0) and (Rec."Assigned Hours" <> 0) then
             Rec."Plan Status" := Rec."Plan Status"::"In Progress";
+        if not Rec.IsTemporary() then // page 50669's buffer: the Skill is still being entered
+            SetDefaultSkill();
         if Rec.Skill <> '' then begin
             CheckSkillCodeExists(Rec.Skill);
             DayPlanningSequenceMgt.CalcSequence(Rec);
@@ -933,6 +930,20 @@ table 50610 "Day Planning"
 
     var
         generalutils: Codeunit "General Planning Utilities";
+
+    // A blank Skill gets Daily Optimizer Setup's Default Skill. A missing setup or Skill Code leaves it
+    // blank, so saving a line never fails because of the default.
+    local procedure SetDefaultSkill()
+    var
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        SkillCodeRec: Record "Skill Code";
+    begin
+        if Rec.Skill <> '' then
+            exit;
+        if DailyOptimizerSetup.Get() then
+            if SkillCodeRec.Get(DailyOptimizerSetup."Default Skill") then
+                Rec.Skill := SkillCodeRec.Code;
+    end;
 
     local procedure IsWebServiceCall(): Boolean
     begin
