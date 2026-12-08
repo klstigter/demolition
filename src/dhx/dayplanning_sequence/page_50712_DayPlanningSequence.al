@@ -343,6 +343,13 @@ page 50712 "Day Planning Sequence"
         }
     }
 
+    trigger OnOpenPage()
+    begin
+        // "Open Sequences" (every caller) starts on the same period; "Add Day Planning" stays unfiltered.
+        if not OpenNewSequenceOnStart then
+            DayPlanningSequenceMgt.GetOpenSequencesPeriod(PeriodFrom, PeriodTo);
+    end;
+
     var
         DayPlanningSequenceMgt: Codeunit "Day Planning Sequence Mgt.";
         VisualDefaultSettings: Codeunit "Visual Default Settings";
@@ -435,6 +442,10 @@ page 50712 "Day Planning Sequence"
             end else
                 if not DayPlanningSequenceMgt.IsInOnlyScope(NewJobNo, NewJobTaskNo, NewSkillCode) then
                     exit(false);
+        if (PeriodFrom <> 0D) and (NewEndDate < PeriodFrom) then
+            exit(false);
+        if (PeriodTo <> 0D) and (NewStartDate > PeriodTo) then
+            exit(false);
         TempDayPlanning."Plan Date" := Today();
         TempDayPlanning."Day Line No." := 1;
         TempDayPlanning."Job No." := NewJobNo;
@@ -501,7 +512,7 @@ page 50712 "Day Planning Sequence"
 
     /// <summary>
     /// Section keys (rows) to shade light yellow - the sequence rows holding the Day Planning lines
-    /// the page was opened for. Call BEFORE SetContext, like SetPeriod.
+    /// the page was opened for. Call BEFORE SetContext.
     /// </summary>
     procedure SetHighlightedSections(SectionKeys: JsonArray)
     begin
@@ -557,11 +568,6 @@ page 50712 "Day Planning Sequence"
         SkillFilter := NewSkillFilter;
         if ControlIsReady then
             RefreshTimeline();
-    end;
-
-    // Preserve the calling contract. The Gantt period does not filter this overview.
-    procedure SetPeriod(NewFrom: Date; NewTo: Date)
-    begin
     end;
 
     local procedure TimelineEndDate(EarliestDate: Date; LatestDate: Date): Date

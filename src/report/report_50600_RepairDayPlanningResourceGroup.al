@@ -32,9 +32,111 @@ report 50600 "RepairData"
 
     trigger OnPreReport()
     begin
-        DeleteDayPlanningOfResourceAndFillBlankSkill('MEMBER1');
+        FillBlankSkillAndSequenceNo();
     end;
 
+    /// <summary>
+    /// Current company: set Skill = Daily Optimizer Setup's Default Skill where blank, and number every line
+    /// with Sequence No. = 0 (also undated and posted lines). Old lines of one Job / Job Task / Skill stay
+    /// together: the k-th unnumbered line of each date forms thread k, and a thread gets one number. A
+    /// non-zero number is never changed. Nothing is deleted. Modify(false): no table trigger runs.
+    /// </summary>
+    local procedure FillBlankSkillAndSequenceNo()
+    var
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        SkillCode: Record "Skill Code";
+        DayPlanning: Record "Day Planning";
+        LinesOnDate: Dictionary of [Text, Integer];
+        Threads: Dictionary of [Text, List of [Guid]];
+        ThreadLines: List of [Guid];
+        ThreadKey: Text;
+        DateKey: Text;
+        LineId: Guid;
+        K: Integer;
+        SequenceNo: Integer;
+        SkillsFilled: Integer;
+        Numbered: Integer;
+    begin
+        DailyOptimizerSetup.Get();
+        DailyOptimizerSetup.TestField("Default Skill");
+        SkillCode.Get(DailyOptimizerSetup."Default Skill");
+
+        // Pass 1: collect the unnumbered lines per thread. A blank-Skill line that already has a number is
+        // saved right away, so pass 2 sees that number as taken.
+        DayPlanning.SetCurrentKey("Job No.", "Job Task No.", "Plan Date", "Day Line No.");
+        if DayPlanning.FindSet(true) then
+            repeat
+                if DayPlanning."Sequence No." = 0 then begin
+                    // Not saved here: saving now would let codeunit 50695 number the line on its own.
+                    if DayPlanning.Skill = '' then
+                        DayPlanning.Skill := SkillCode.Code;
+                    ThreadKey := StrSubstNo('%1|%2|%3', DayPlanning."Job No.", DayPlanning."Job Task No.", DayPlanning.Skill);
+                    DateKey := ThreadKey + '|' + Format(DayPlanning."Plan Date", 0, 9);
+                    if not LinesOnDate.Get(DateKey, K) then
+                        K := 0;
+                    K += 1;
+                    LinesOnDate.Set(DateKey, K);
+                    ThreadKey += '|' + Format(K);
+                    Clear(ThreadLines);
+                    if Threads.Get(ThreadKey, ThreadLines) then;
+                    ThreadLines.Add(DayPlanning.SystemId);
+                    Threads.Set(ThreadKey, ThreadLines);
+                end else
+                    if DayPlanning.Skill = '' then begin
+                        DayPlanning.Skill := SkillCode.Code;
+                        DayPlanning.Modify(false);
+                        SkillsFilled += 1;
+                    end;
+            until DayPlanning.Next() = 0;
+
+        // Pass 2: one number per thread (thread 1 of a group was added before thread 2).
+        foreach ThreadKey in Threads.Keys() do begin
+            ThreadLines := Threads.Get(ThreadKey);
+            SequenceNo := FindFreeThreadSequenceNo(ThreadLines, SkillCode.Code);
+            foreach LineId in ThreadLines do begin
+                DayPlanning.GetBySystemId(LineId);
+                if DayPlanning.Skill = '' then begin
+                    DayPlanning.Skill := SkillCode.Code;
+                    SkillsFilled += 1;
+                end;
+                DayPlanning."Sequence No." := SequenceNo;
+                DayPlanning.Modify(false);
+                Numbered += 1;
+            end;
+        end;
+
+        Message('%1 Day Planning line(s) with blank Skill set to %2, %3 line(s) given a Sequence No.', SkillsFilled, SkillCode.Code, Numbered);
+    end;
+
+    // Lowest Sequence No. not held by any line of the same Job / Job Task / Skill on any date of the thread.
+    local procedure FindFreeThreadSequenceNo(ThreadLines: List of [Guid]; DefaultSkill: Code[20]): Integer
+    var
+        DayPlanning: Record "Day Planning";
+        OtherDayPlanning: Record "Day Planning";
+        LineId: Guid;
+        Candidate: Integer;
+        Taken: Boolean;
+    begin
+        repeat
+            Candidate += 1;
+            Taken := false;
+            foreach LineId in ThreadLines do
+                if not Taken then begin
+                    DayPlanning.GetBySystemId(LineId);
+                    if DayPlanning.Skill = '' then
+                        DayPlanning.Skill := DefaultSkill;
+                    OtherDayPlanning.SetRange("Job No.", DayPlanning."Job No.");
+                    OtherDayPlanning.SetRange("Job Task No.", DayPlanning."Job Task No.");
+                    OtherDayPlanning.SetRange(Skill, DayPlanning.Skill);
+                    OtherDayPlanning.SetRange("Plan Date", DayPlanning."Plan Date");
+                    OtherDayPlanning.SetRange("Sequence No.", Candidate);
+                    Taken := not OtherDayPlanning.IsEmpty();
+                end;
+        until not Taken;
+        exit(Candidate);
+    end;
+
+    // Previous one-off repair, kept for reference (not called).
     /// <summary>
     /// Current company: force delete every Day Planning with Requested or Assigned Resource No. = ResourceNo
     /// (also posted lines, lines with hours and lines of another Data Owner), then set Skill = Daily Optimizer

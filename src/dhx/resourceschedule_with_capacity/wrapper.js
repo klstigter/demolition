@@ -1147,7 +1147,6 @@ function setupContextMenu() {
         evItem('dp', 'OpenRequestedResourceCard', '&#128100;', 'Resource Card (Requested)') +
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
         evItem('dp', 'OpenSequences', '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', 'Sequences') +
-        '<div class="dhx-ctx-separator"></div>' +
         '<div class="dhx-ctx-item" data-action="OpenResourceCard">' +
             '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/View.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>View</div>' +
         '<div class="dhx-ctx-item" data-action="OpenResourceSkills">' +
@@ -1187,7 +1186,7 @@ function setupContextMenu() {
         menu.querySelector('[data-action="OpenResourceCard"]').style.display = isResourceSection ? '' : 'none';
         menu.querySelector('[data-action="OpenResourceSkills"]').style.display = isResourceSection ? '' : 'none';
         menu.querySelector('[data-action="OpenDayPlannings"]').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="OpenSequences"]').style.display = isResourceSection ? '' : 'none';
+        menu.querySelector('[data-action="OpenSequences"]:not([data-ev])').style.display = isResourceSection ? '' : 'none';
         menu.querySelector('[data-action="OpenAssignmentBoard"]').style.display = isResourceSection ? '' : 'none';
         menu.querySelector('[data-action="ShowCapacity"]').style.display = isResourceSection ? '' : 'none';
         menu.querySelector('[data-action="OpenSetCapacity"]').style.display = isResourceSection ? '' : 'none';

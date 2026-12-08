@@ -6,7 +6,7 @@ codeunit 60023 "Day Planning Seq No. Tests"
     // (Day Plannings list/card, drag-resize on a scheduler) would issue it - NOT via codeunit
     // 50695's own GenerateSequence/RegenerateSequence batch procedures, which have their own
     // coverage elsewhere. Contract under test: "Sequence No." must be non-zero whenever
-    // Skill <> '' AND "Plan Date" <> 0D, and must never collide with another line sharing
+    // Skill <> '', and (with triggers) must never collide with another line sharing
     // [Job No., Job Task No., Skill, Plan Date].
     Subtype = Test;
     TestPermissions = Disabled;
@@ -117,9 +117,9 @@ codeunit 60023 "Day Planning Seq No. Tests"
     /// </summary>
     local procedure AssertSequenceNoPopulatedWhenApplicable(DayPlanning: Record "Day Planning")
     begin
-        if (DayPlanning.Skill <> '') and (DayPlanning."Plan Date" <> 0D) then
+        if DayPlanning.Skill <> '' then
             AssertIsTrue(DayPlanning."Sequence No." <> 0,
-                StrSubstNo('Sequence No. must not be 0 when Skill (%1) <> '''' and Plan Date (%2) <> 0D. Day Line No. %3.',
+                StrSubstNo('Sequence No. must not be 0 when Skill (%1) <> '''' (Plan Date %2). Day Line No. %3.',
                     DayPlanning.Skill, DayPlanning."Plan Date", DayPlanning."Day Line No."));
     end;
 
@@ -162,7 +162,7 @@ codeunit 60023 "Day Planning Seq No. Tests"
     end;
 
     [Test]
-    procedure GivenSkillSetButPlanDateBlank_WhenInsertDirect_ThenSequenceNoStaysZero()
+    procedure GivenSkillSetButPlanDateBlank_WhenInsertDirect_ThenSequenceNoIsAssigned()
     var
         DayPlanning: Record "Day Planning";
     begin
@@ -174,8 +174,37 @@ codeunit 60023 "Day Planning Seq No. Tests"
         // (e.g. a page's very first Insert on a brand-new row, before the user has typed a date)
         DayPlanning := InsertDayPlanningDirect(10000, TestSkillCode, 0D, 0);
 
-        // [THEN] Sequence No. stays 0 - not required/asserted until Plan Date is also set
-        AssertAreEqual(0, DayPlanning."Sequence No.", 'Sequence No. must stay 0 while Plan Date is still 0D, even with Skill set.');
+        // [THEN] Sequence No. is assigned: a Skill is enough, a Plan Date is not required
+        AssertAreEqual(1, DayPlanning."Sequence No.", 'Sequence No. must be assigned when Skill is set, even while Plan Date is 0D.');
+    end;
+
+    [Test]
+    procedure GivenSkillSet_WhenInsertAndModifyWithoutTrigger_ThenSequenceNoIsAssigned()
+    var
+        DayPlanning: Record "Day Planning";
+    begin
+        // [GIVEN] Clean state
+        Initialize();
+        ClearDayPlanningsFor(TestJobNo, TestJobTaskNo);
+
+        // [WHEN] A line with a Skill is inserted without running the table trigger
+        DayPlanning.Init();
+        DayPlanning."Job No." := TestJobNo;
+        DayPlanning."Job Task No." := TestJobTaskNo;
+        DayPlanning."Day Line No." := 10000;
+        DayPlanning.Skill := TestSkillCode;
+        DayPlanning."Plan Date" := WorkDate();
+        DayPlanning.Insert(false);
+
+        // [THEN] Sequence No. is assigned
+        AssertAreEqual(1, DayPlanning."Sequence No.", 'Insert(false) must still fill Sequence No.');
+
+        // [WHEN] A line without a number is saved without running the table trigger
+        DayPlanning."Sequence No." := 0;
+        DayPlanning.Modify();
+
+        // [THEN] Sequence No. is assigned again
+        AssertAreEqual(1, DayPlanning."Sequence No.", 'Modify() must still fill Sequence No.');
     end;
 
     [Test]
@@ -183,8 +212,7 @@ codeunit 60023 "Day Planning Seq No. Tests"
     var
         DayPlanning: Record "Day Planning";
     begin
-        // [GIVEN] A line inserted with Skill set but no Plan Date yet (Sequence No. stays 0, per
-        // the previous test)
+        // [GIVEN] A line inserted with Skill set but no Plan Date yet
         Initialize();
         ClearDayPlanningsFor(TestJobNo, TestJobTaskNo);
         DayPlanning := InsertDayPlanningDirect(10000, TestSkillCode, 0D, 0);
