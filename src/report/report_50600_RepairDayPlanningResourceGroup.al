@@ -32,7 +32,47 @@ report 50600 "RepairData"
 
     trigger OnPreReport()
     begin
+        DeleteDayPlanningOfResourceAndFillBlankSkill('MEMBER1');
+    end;
 
+    /// <summary>
+    /// Current company: force delete every Day Planning with Requested or Assigned Resource No. = ResourceNo
+    /// (also posted lines, lines with hours and lines of another Data Owner), then set Skill = Daily Optimizer
+    /// Setup's Default Skill on every Day Planning with a blank Skill. No table trigger runs.
+    /// </summary>
+    local procedure DeleteDayPlanningOfResourceAndFillBlankSkill(ResourceNo: Code[20])
+    var
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        SkillCode: Record "Skill Code";
+        DayPlanning: Record "Day Planning";
+        DayPlanningSequenceMgt: Codeunit "Day Planning Sequence Mgt.";
+        Deleted: Integer;
+        Updated: Integer;
+    begin
+        DailyOptimizerSetup.Get();
+        DailyOptimizerSetup.TestField("Default Skill");
+        SkillCode.Get(DailyOptimizerSetup."Default Skill");
+
+        DayPlanning.SetRange("Requested Resource No.", ResourceNo);
+        Deleted := DayPlanning.Count();
+        DayPlanning.DeleteAll(false);
+
+        DayPlanning.Reset();
+        DayPlanning.SetRange("Assigned Resource No.", ResourceNo);
+        Deleted += DayPlanning.Count();
+        DayPlanning.DeleteAll(false);
+
+        DayPlanning.Reset();
+        DayPlanning.SetRange(Skill, '');
+        if DayPlanning.FindSet(true) then
+            repeat
+                DayPlanning.Skill := SkillCode.Code;
+                DayPlanningSequenceMgt.CalcSequence(DayPlanning);
+                DayPlanning.Modify(false);
+                Updated += 1;
+            until DayPlanning.Next() = 0;
+
+        Message('%1 Day Planning line(s) of resource %2 deleted, %3 line(s) with blank Skill set to %4.', Deleted, ResourceNo, Updated, SkillCode.Code);
     end;
 
     local procedure DeleteEntries()
