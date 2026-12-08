@@ -13,119 +13,147 @@ page 50668 "Day Planning Card Opt"
             group(General)
             {
                 Editable = IsPlannerOwned;
-                Group(Project)
-                {
-                    field(JobNo; Rec."Job No.")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                        editable = false;
-                    }
-                    field(JobTaskNo; Rec."Job Task No.")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                        editable = false;
-                    }
-                    field(DaylineNo; Rec."Day Line No.")
-                    {
-                        ApplicationArea = All;
-                        editable = false;
 
-                    }
-                    field(ProjectManager; Rec."Project Manager")
+                group(LeftGroup)
+                {
+                    showcaption = false;
+
+                    Group(Project)
                     {
-                        ApplicationArea = All;
-                        ToolTip = 'Specifies the person who is assigned to manage the project task.';
+                        field(JobNo; Rec."Job No.")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                            editable = false;
+                        }
+                        field(JobTaskNo; Rec."Job Task No.")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                            editable = false;
+                        }
+                        field(DaylineNo; Rec."Day Line No.")
+                        {
+                            ApplicationArea = All;
+                            editable = false;
+
+                        }
+                        field(ProjectManager; Rec."Project Manager")
+                        {
+                            ApplicationArea = All;
+                            ToolTip = 'Specifies the person who is assigned to manage the project task.';
+                        }
+                    }
+                    Group(SequenceGroup)
+                    {
+                        Caption = 'Sequence';
+
+                        field(skill; Rec."Skill")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                        }
+                        field(sequence; Rec."Sequence No.")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                        }
+                    }
+                    Group(OrderIntake)
+                    {
+                        Caption = 'Order Intake';
+
+                        field("Order Intake No."; Rec."Order Intake No.")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                        }
                     }
                 }
-                Group(SequenceGroup)
+                group(RightGroup)
                 {
-                    Caption = 'Sequence';
+                    showcaption = false;
 
-                    field(skill; Rec."Skill")
+                    Group(Planning)
                     {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
+                        field("Task Date"; Rec."Plan Date")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                            caption = 'Plan Date';
+                        }
+                        field("Plan Status"; Rec."Plan Status")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                        }
+                        field("Data Owner"; Rec."Data Owner")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                        }
+                        field("Project Manager Status"; Rec."Project Manager Status")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                            Visible = false;
+                        }
+                        field("Planner Status"; Rec."Planner Status")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                            Visible = false;
+                        }
+                        field("Vendor Status"; Rec."Vendor Status")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                            Visible = false;
+                        }
+                        field("Approved Project Manager"; Rec."Approved Project Manager")
+                        {
+                            ApplicationArea = All;
+                            StyleExpr = OwnerStyle;
+                            Visible = false;
+                        }
                     }
-                    field(sequence; Rec."Sequence No.")
+
+                    field("task date fixation"; Rec."Task Date Fixation")
                     {
                         ApplicationArea = All;
                         StyleExpr = OwnerStyle;
                     }
                 }
-                Group(Planning)
-                {
-                    field("Task Date"; Rec."Plan Date")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                        caption = 'Plan Date';
-                    }
-                    field("Plan Status"; Rec."Plan Status")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                    }
-                    field("Data Owner"; Rec."Data Owner")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                    }
-                    field("Project Manager Status"; Rec."Project Manager Status")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                        Visible = false;
-                    }
-                    field("Planner Status"; Rec."Planner Status")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                        Visible = false;
-                    }
-                    field("Vendor Status"; Rec."Vendor Status")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                        Visible = false;
-                    }
-                    field("Approved Project Manager"; Rec."Approved Project Manager")
-                    {
-                        ApplicationArea = All;
-                        StyleExpr = OwnerStyle;
-                        Visible = false;
-                    }
-                }
 
-                field("task date fixation"; Rec."Task Date Fixation")
+
+            }
+
+            group(Realized)
+            {
+                Editable = IsPlannerOwned;
+                field("Realized Hours"; Rec."Realized Hours")
                 {
                     ApplicationArea = All;
                     StyleExpr = OwnerStyle;
                 }
-
-
-            }
-            group(LongDescription)
-            {
-                Caption = 'Long Description';
-                usercontrol(RichTextEditor; DHXRichTextAddin)
+                field("Start Time Realized"; Rec."Start Time Realized")
                 {
                     ApplicationArea = All;
-
-                    trigger ControlReady()
-                    begin
-                        AddinReady := true;
-                        RefreshLongDescription();
-                    end;
-
-                    trigger OnTextChanged(Html: Text)
-                    begin
-                        if IsPlannerOwned then
-                            Rec.SetLongDescription(Html);
-                    end;
+                    StyleExpr = OwnerStyle;
+                }
+                field("End Time Realized"; Rec."End Time Realized")
+                {
+                    ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
+                }
+                field(Posted; Rec.Posted)
+                {
+                    ApplicationArea = All;
+                    Editable = false;
+                    StyleExpr = OwnerStyle;
                 }
             }
+
             Group(Resource)
             {
                 Editable = IsPlannerOwned;
@@ -216,42 +244,28 @@ page 50668 "Day Planning Card Opt"
 
 
             }
-            group(Realized)
+
+            group(LongDescription)
             {
-                Editable = IsPlannerOwned;
-                field("Realized Hours"; Rec."Realized Hours")
+                Caption = 'Long Description';
+                usercontrol(RichTextEditor; DHXRichTextAddin)
                 {
                     ApplicationArea = All;
-                    StyleExpr = OwnerStyle;
-                }
-                field("Start Time Realized"; Rec."Start Time Realized")
-                {
-                    ApplicationArea = All;
-                    StyleExpr = OwnerStyle;
-                }
-                field("End Time Realized"; Rec."End Time Realized")
-                {
-                    ApplicationArea = All;
-                    StyleExpr = OwnerStyle;
-                }
-                field(Posted; Rec.Posted)
-                {
-                    ApplicationArea = All;
-                    Editable = false;
-                    StyleExpr = OwnerStyle;
+
+                    trigger ControlReady()
+                    begin
+                        AddinReady := true;
+                        RefreshLongDescription();
+                    end;
+
+                    trigger OnTextChanged(Html: Text)
+                    begin
+                        if IsPlannerOwned then
+                            Rec.SetLongDescription(Html);
+                    end;
                 }
             }
 
-            group(OrderIntake)
-            {
-                Caption = 'Order Intake';
-                Editable = IsPlannerOwned;
-                field("Work Order No."; Rec."Order Intake No.")
-                {
-                    ApplicationArea = All;
-                    StyleExpr = OwnerStyle;
-                }
-            }
             part(ItemPlanningLines; "Day Planning Item Lines Opt.")
             {
                 ApplicationArea = All;
