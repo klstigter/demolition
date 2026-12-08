@@ -1729,6 +1729,11 @@ function applySequence() {
     }
 }
 
+// Called from AL when the user answers No to the Execute confirmation.
+function CancelSequence() {
+    closeSequencePanel();
+}
+
 function SequenceExecuted() {
     if ($id("dpsSequencePanel").classList.contains("dps-open"))
         $id("dpsSelectionStatus").textContent = "Changes applied.";

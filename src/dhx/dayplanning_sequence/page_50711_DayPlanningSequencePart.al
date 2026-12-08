@@ -133,7 +133,10 @@ page 50711 "Day Planning Sequence Part"
                 begin
                     if (JobNo = '') or (JobTaskNo = '') then
                         exit;
-                    DayPlanningSequenceMgt.ExecuteSequenceSelection(PayloadJson, JobNo, JobTaskNo);
+                    if not DayPlanningSequenceMgt.ExecuteSequenceSelection(PayloadJson, JobNo, JobTaskNo) then begin
+                        CurrPage.DhxSequence.CancelSequence();
+                        exit;
+                    end;
                     CurrPage.DhxSequence.SequenceExecuted();
                     RefreshTimeline();
                     CurrPage.Update(false);

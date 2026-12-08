@@ -225,7 +225,10 @@ page 50712 "Day Planning Sequence"
 
                 trigger OnExecuteSequence(PayloadJson: Text)
                 begin
-                    DayPlanningSequenceMgt.ExecuteSequenceSelection(PayloadJson, '', '');
+                    if not DayPlanningSequenceMgt.ExecuteSequenceSelection(PayloadJson, '', '') then begin
+                        CurrPage.DhxSequence.CancelSequence();
+                        exit;
+                    end;
                     RefreshTimeline();
                     CurrPage.DhxSequence.SequenceExecuted();
                 end;

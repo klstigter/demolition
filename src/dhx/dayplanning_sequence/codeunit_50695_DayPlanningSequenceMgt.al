@@ -156,7 +156,7 @@ codeunit 50695 "Day Planning Sequence Mgt."
         ExtendJobTaskPlannedPeriod(JobNo, JobTaskNo, ActualMinDate, ActualMaxDate);
     end;
 
-    procedure ExecuteSequenceSelection(PayloadJson: Text; ContextJobNo: Code[20]; ContextJobTaskNo: Code[20])
+    procedure ExecuteSequenceSelection(PayloadJson: Text; ContextJobNo: Code[20]; ContextJobTaskNo: Code[20]): Boolean
     var
         DayPlanning: Record "Day Planning";
         Payload: JsonObject;
@@ -188,6 +188,10 @@ codeunit 50695 "Day Planning Sequence Mgt."
             Error('The selected Sequence is outside this Project Task.');
 
         ActionName := SequenceSelectionValue(Payload, 'action').AsText();
+        // Asked once for the whole selection, before any line is locked or changed.
+        if ActionName = 'resource' then
+            if not ConfirmSequenceResourceSkill(CopyStr(SequenceSelectionValue(Payload, 'resource').AsText(), 1, MaxStrLen(ResourceNo)), SkillCode) then
+                exit(false);
         DayPlanning.LockTable();
         DayPlanning.SetRange("Job No.", JobNo);
         DayPlanning.SetRange("Job Task No.", JobTaskNo);
@@ -198,7 +202,7 @@ codeunit 50695 "Day Planning Sequence Mgt."
 
         if ActionName = 'add' then begin
             AddSelectedSequenceDates(DayPlanning, Payload);
-            exit;
+            exit(true);
         end;
 
         if not (ActionName in ['times', 'resource', 'delete']) then
@@ -241,6 +245,26 @@ codeunit 50695 "Day Planning Sequence Mgt."
                     UpdateSelectedSequenceResource(DayPlanning, AssignedSide, ResourceNo);
             end;
         end;
+        exit(true);
+    end;
+
+    local procedure ConfirmSequenceResourceSkill(ResourceNo: Code[20]; SkillCode: Code[10]): Boolean
+    var
+        OptimizerSetup: Record "Daily Optimizer Setup";
+        ResourceSkill: Record "Resource Skill";
+        SkillMismatchQst: Label 'Resource %1 does not have Sequence skill %2. Do you want to continue?', Comment = '%1 = Resource No., %2 = Skill Code';
+    begin
+        if (ResourceNo = '') or (not GuiAllowed()) then
+            exit(true);
+        if OptimizerSetup.Get() then
+            if OptimizerSetup."Do Not Show Skill Confirm" then
+                exit(true);
+        ResourceSkill.SetRange(Type, ResourceSkill.Type::Resource);
+        ResourceSkill.SetRange("No.", ResourceNo);
+        ResourceSkill.SetRange("Skill Code", SkillCode);
+        if not ResourceSkill.IsEmpty() then
+            exit(true);
+        exit(Confirm(SkillMismatchQst, false, ResourceNo, SkillCode));
     end;
 
     local procedure AddSelectedSequenceDates(var SequenceLine: Record "Day Planning"; Payload: JsonObject)
@@ -338,17 +362,11 @@ codeunit 50695 "Day Planning Sequence Mgt."
     local procedure UpdateSelectedSequenceResource(var DayPlanning: Record "Day Planning"; AssignedSide: Boolean; ResourceNo: Code[20])
     var
         Resource: Record Resource;
-        ResourceSkill: Record "Resource Skill";
         SequenceSkill: Code[20];
     begin
         Resource.Get(ResourceNo);
         Resource.TestField(Blocked, false);
         SequenceSkill := DayPlanning.Skill;
-        ResourceSkill.SetRange(Type, ResourceSkill.Type::Resource);
-        ResourceSkill.SetRange("No.", ResourceNo);
-        ResourceSkill.SetRange("Skill Code", SequenceSkill);
-        if ResourceSkill.IsEmpty() then
-            Message('Resource %1 does not have Sequence skill %2.', ResourceNo, SequenceSkill);
 
         // Resource validation already sets or clears the pool based on the selected Resource.
         if AssignedSide then
