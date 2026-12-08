@@ -336,6 +336,7 @@ page 50621 "DHX Scheduler (Project)"
                 trigger OnSectionContextMenu(sectionId: Text; action: Text; payloadJson: Text)
                 var
                     SummaryPage: Page "Summary View";
+                    SequencePage: Page "Day Planning Sequence";
                     SectionParts: List of [Text];
                     SecJobNo: Code[20];
                     SecTaskNo: Code[20];
@@ -358,6 +359,13 @@ page 50621 "DHX Scheduler (Project)"
                             DHXDataHandler.OpenDayPlanningForSection(sectionId);
                         'OpenDayPlanningVisual':
                             DHXDataHandler.OpenDayPlanningVisual(sectionId);
+                        'OpenSequences':
+                            if SecJobNo <> 'nodata' then begin
+                                // Same scoping as the Gantt task list: Job (+ Job Task when the row has one)
+                                SequencePage.SetContext(SecJobNo, SecTaskNo, '');
+                                SequencePage.RunModal();
+                                RefreshSchedule();
+                            end;
                         'AddFilter':
                             if (SecJobNo <> '') and (SecJobNo <> 'nodata') then begin
                                 jobFilter := SecJobNo;

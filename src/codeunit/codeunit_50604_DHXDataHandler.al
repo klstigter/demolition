@@ -6064,7 +6064,7 @@ codeunit 50604 "DHX Data Handler"
             'OpenDayPlannings':
                 SkillResScheduler_OpenDayPlanningsForResource(ResNo, StartDate, EndDate);
             'OpenSequences':
-                SkillResScheduler_OpenSequencesForResource(ResNo, StartDate, EndDate);
+                SkillResScheduler_OpenSequencesForResource(ResNo);
             'OpenAssignmentBoard':
                 begin
                     if JobNo <> '' then
@@ -6103,9 +6103,9 @@ codeunit 50604 "DHX Data Handler"
     /// <summary>
     /// Resource-row right-click "Sequences": opens the Day Planning Sequence page (same as the Gantt
     /// "Sequences" item) showing only the sequence rows holding the resource's (Assigned or
-    /// Requested) Day Plannings within [StartDate, EndDate].
+    /// Requested) Day Plannings within the "Open Sequences" period (not the calling page's period).
     /// </summary>
-    procedure SkillResScheduler_OpenSequencesForResource(ResNo: Text; StartDate: Date; EndDate: Date)
+    procedure SkillResScheduler_OpenSequencesForResource(ResNo: Text)
     var
         DayPlanning: Record "Day Planning";
         SequencePage: Page "Day Planning Sequence";
@@ -6113,6 +6113,8 @@ codeunit 50604 "DHX Data Handler"
         HighlightKeys: JsonArray;
         ResNoCode: Code[20];
         FirstFound: Boolean;
+        StartDate: Date;
+        EndDate: Date;
         NoSequencesLbl: Label 'There are no Sequences for resource %1 in this period.';
     begin
         if StrLen(ResNo) > MaxStrLen(ResNoCode) then
@@ -6120,8 +6122,8 @@ codeunit 50604 "DHX Data Handler"
         ResNoCode := CopyStr(ResNo, 1, MaxStrLen(ResNoCode));
 
         DayPlanning.SetFilter(Skill, '<>%1', '');
-        if (StartDate <> 0D) and (EndDate <> 0D) then
-            DayPlanning.SetRange("Plan Date", StartDate, EndDate);
+        SequenceMgt.GetOpenSequencesPeriod(StartDate, EndDate);
+        DayPlanning.SetRange("Plan Date", StartDate, EndDate);
         DayPlanning.SetRange("Assigned Resource No.", ResNoCode);
         AddSequenceHighlightKeys(DayPlanning, SequencePage, SequenceMgt, HighlightKeys, FirstFound);
         DayPlanning.SetRange("Assigned Resource No.");

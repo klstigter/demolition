@@ -400,12 +400,9 @@ page 50620 "Gantt Demo DHX 2"
                 trigger OpenSequences(pIdList: Text)
                 var
                     DayPlanning: Record "Day Planning";
-                    GanttChartDataHandler: Codeunit "GanttChartDataHandler";
                     SequencePage: Page "Day Planning Sequence";
                     IdText: Text;
                     SysId: Guid;
-                    PeriodStart: Date;
-                    PeriodEnd: Date;
                     SequenceMgt: Codeunit "Day Planning Sequence Mgt.";
                     HighlightKeys: JsonArray;
                     FirstFound: Boolean;
@@ -424,10 +421,6 @@ page 50620 "Gantt Demo DHX 2"
                         if Evaluate(SysId, IdText) then
                             if DayPlanning.GetBySystemId(SysId) then begin
                                 if not FirstFound then begin
-                                    // Sequence page follows the Gantt's displayed view period (same range
-                                    // the resource panel / OnResourceHover use). Must precede SetContext.
-                                    GanttChartDataHandler.GetDateRange(Setup, AnchorDate, PeriodStart, PeriodEnd);
-                                    SequencePage.SetPeriod(PeriodStart, PeriodEnd);
                                     SequencePage.SetContext(DayPlanning."Job No.", DayPlanning."Job Task No.", '');
                                     // No Job/Task/Skill scope here: the marker's lines can belong to any project (the resource
                                     // panel shows a resource's whole load), while the Gantt's task filter (e.g. Job = 50000)

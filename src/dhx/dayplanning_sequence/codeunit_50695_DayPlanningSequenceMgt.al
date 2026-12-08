@@ -11,27 +11,29 @@ codeunit 50695 "Day Planning Sequence Mgt."
     var
         OnlySectionKeys: List of [Text];
 
+    /// <summary>Date range of the "Open Sequences" action: the current week (from Monday) plus the next 7 weeks.</summary>
+    procedure GetOpenSequencesPeriod(var PeriodFrom: Date; var PeriodTo: Date)
+    begin
+        PeriodFrom := CalcDate('<-CW>', Today());
+        PeriodTo := CalcDate('<CW+7W>', Today());
+    end;
+
     /// <summary>
     /// Ensures DayPlanning."Sequence No." is a small ordinal (1, 2, 3, ...) that no OTHER Day
     /// Planning line for the same [Job No., Job Task No., Skill, Plan Date] already holds. Called
     /// from table 50610's OnInsert/OnModify whenever Skill is non-blank - safe to call repeatedly
     /// (idempotent no-op when the current value has no conflict), and never Inserts/Modifies any
     /// record itself (only mutates Rec's own in-memory field), so it cannot recurse.
-    /// Deliberately a no-op while "Plan Date" is still 0D (e.g. a page-level Insert that fires
-    /// before the user has filled in a date yet) - assigning a real row/thread identity before
-    /// there's a date to group by would just be a throwaway number that gets recomputed anyway
-    /// the moment Plan Date is set and the record is Modify()'d. Matches the confirmed contract:
-    /// "Sequence No." must be non-zero whenever Skill &lt;&gt; '' AND "Plan Date" &lt;&gt; 0D - see
-    /// test/DayPlanningSequenceNo.Test.Codeunit.al.
+    /// Contract: "Sequence No." must be non-zero whenever Skill &lt;&gt; '' (also while "Plan Date" is
+    /// still 0D; the number is kept when the date is filled in, unless it then conflicts) - see
+    /// test/DayPlanningSequenceNo.Test.Codeunit.al. Temporary records are never numbered.
     /// </summary>
     procedure CalcSequence(var DayPlanning: Record "Day Planning")
     var
         OtherDayPlanning: Record "Day Planning";
         Candidate: Integer;
     begin
-        if DayPlanning.Skill = '' then
-            exit;
-        if DayPlanning."Plan Date" = 0D then
+        if DayPlanning.IsTemporary() or (DayPlanning.Skill = '') then
             exit;
 
         OtherDayPlanning.SetRange("Job No.", DayPlanning."Job No.");
@@ -53,6 +55,22 @@ codeunit 50695 "Day Planning Sequence Mgt."
             OtherDayPlanning.SetRange("Sequence No.", Candidate);
         end;
         DayPlanning."Sequence No." := Candidate;
+    end;
+
+    // Insert/Modify/ModifyAll without RunTrigger skip table 50610's OnInsert/OnModify, but the table
+    // events still fire. Only a missing (0) number is filled here: a caller's own number is kept.
+    [EventSubscriber(ObjectType::Table, Database::"Day Planning", OnBeforeInsertEvent, '', false, false)]
+    local procedure FillSequenceNoOnBeforeInsert(var Rec: Record "Day Planning"; RunTrigger: Boolean)
+    begin
+        if (not RunTrigger) and (Rec."Sequence No." = 0) then
+            CalcSequence(Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Day Planning", OnBeforeModifyEvent, '', false, false)]
+    local procedure FillSequenceNoOnBeforeModify(var Rec: Record "Day Planning"; RunTrigger: Boolean)
+    begin
+        if (not RunTrigger) and (Rec."Sequence No." = 0) then
+            CalcSequence(Rec);
     end;
 
     /// <summary>
