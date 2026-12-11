@@ -452,29 +452,22 @@ window.BOOT = function() {
       makeItem(menu, "Skills", "&#127942;", function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenResourceSkills"]);
       });
-      makeItem(menu, "Day Plannings", "&#x1F4C5;", function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenDayPlannings"]);
+      makeItem(menu, "Capacity Scheduler", "&#x1F4C6;", function () {
+        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenCapacityScheduler", [currentResourceId, ""]);
+      });
+      makeItem(menu, "Resource Scheduler", "&#128101;", function () {
+        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenResourceScheduler"]);
+      });
+      makeItem(menu, "Resource Calendar","&#x1F4C6;", function () {
+        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("onOpenResourceCalendar", [
+          currentResourceId
+        ]);
       });
       makeItem(menu, "Sequences", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenSequences"]);
       });
       makeItem(menu, "Assignment Board", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenAssignmentBoard"]);
-      });
-      makeItem(menu, "Capacity", "&#x1F4CA;", function () {
-        if (currentResourceId.indexOf("RES-") !== 0 || currentResourceId === "RES-") return;
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenResourceCapacity", [currentResourceId.substring(4)]);
-      });
-      makeItem(menu, "Set Capacity", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Set_Capacity.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenSetCapacity"]);
-      });
-      makeItem(menu, "Capacity Scheduler", "&#x1F4C6;", function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenCapacityScheduler", [currentResourceId, ""]);
-      });
-      makeItem(menu, "Resource Calendar","&#x1F4C6;", function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("onOpenResourceCalendar", [
-          currentResourceId
-        ]);
       });
       makeItem(markerMenu, "Day Plannings", "&#x1F4C5;", function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenResourceLoadDay", [
