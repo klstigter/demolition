@@ -197,7 +197,7 @@ page 50620 "Gantt Demo DHX 2"
                     ResourcePanelToDate := ToDate;
 
                     // Pass filter context for the header tooltip (display only from here on)
-                    CurrPage.DHXGanttControl2.SetResourcePanelFilterInfo(JobNo, JobTaskNo, Format(FromDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(ToDate, 0, '<Year4>-<Month,2>-<Day,2>'), '');
+                    CurrPage.DHXGanttControl2.SetResourcePanelFilterInfo(JobNo, JobTaskNo, Format(FromDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(ToDate, 0, '<Year4>-<Month,2>-<Day,2>'), '', '', general.GetJobFilterCaption(JobNo), general.GetJobTaskFilterCaption(JobNo, JobTaskNo));
 
                     // Load resources and day plannings filtered to this task (and its children) -
                     // async via a Page Background Task; returns immediately, and
@@ -745,22 +745,8 @@ page 50620 "Gantt Demo DHX 2"
                 #region Task Filter Toolbar
 
                 trigger OnGanttFilterIconClick()
-                var
-                    FilterDlg: Report "Task Scheduler Filter";
-                    NewJobNo: Text;
-                    NewJobTaskNo: Text;
-                    NewSkill: Text;
                 begin
-                    FilterDlg.SetFilter(JobFilter, JobTaskFilter, SkillFilter);
-                    FilterDlg.RunModal();
-                    if FilterDlg.IsConfirmed() then begin
-                        FilterDlg.GetFilter(NewJobNo, NewJobTaskNo, NewSkill);
-                        JobFilter := NewJobNo;
-                        JobTaskFilter := NewJobTaskNo;
-                        SkillFilter := NewSkill;
-                        ClearResourcePanelFilter();
-                        RefreshGantt();
-                    end;
+                    RunGanttFilterDialog(JobFilter, JobTaskFilter, SkillFilter);
                 end;
 
                 trigger OnGanttClearTaskFilter()
@@ -768,6 +754,9 @@ page 50620 "Gantt Demo DHX 2"
                     JobFilter := '';
                     JobTaskFilter := '';
                     SkillFilter := '';
+                    ResourceNoFilter := '';
+                    ResourceNameFilter := '';
+                    ResourceGroupFilter := '';
                     ClearResourcePanelFilter();
                     RefreshGantt();
                 end;
@@ -781,24 +770,10 @@ page 50620 "Gantt Demo DHX 2"
                 /// summary/parent task) so the filter still keeps its child tasks in scope.
                 /// </summary>
                 trigger OnGanttContextAddFilter(jobNo: Text; jobTaskNo: Text)
-                var
-                    FilterDlg: Report "Task Scheduler Filter";
-                    NewJobNo: Text;
-                    NewJobTaskNo: Text;
-                    NewSkill: Text;
                 begin
                     if jobNo = '' then
                         exit;
-                    FilterDlg.SetFilter(jobNo, jobTaskNo, '');
-                    FilterDlg.RunModal();
-                    if FilterDlg.IsConfirmed() then begin
-                        FilterDlg.GetFilter(NewJobNo, NewJobTaskNo, NewSkill);
-                        JobFilter := NewJobNo;
-                        JobTaskFilter := NewJobTaskNo;
-                        SkillFilter := NewSkill;
-                        ClearResourcePanelFilter(); // drop any "Show Job Resources" scope so the panel follows the task filter
-                        RefreshGantt();
-                    end;
+                    RunGanttFilterDialog(jobNo, jobTaskNo, '');
                 end;
 
                 #endregion
@@ -1411,6 +1386,9 @@ page 50620 "Gantt Demo DHX 2"
         JobFilter: Text;
         JobTaskFilter: Text;
         SkillFilter: Text;
+        ResourceNoFilter: Text;
+        ResourceNameFilter: Text;
+        ResourceGroupFilter: Text;
         CurrentResourcePanelFilterJsonString: Text;
         PreviewCancelled: Boolean;
         ResourcePanelChildTaskIds: List of [Text]; // each entry "JobNo|JobTaskNo", populated in OnShowResourcesForTask; read by BuildResourcePanelJobTaskKeysText to build the background task's JobTaskKeys parameter
@@ -1452,7 +1430,56 @@ page 50620 "Gantt Demo DHX 2"
         ResourcePanelChunkJobFilter: Text;
         ResourcePanelChunkJobTaskFilter: Text;
         ResourcePanelChunkSkillFilter: Text;
+        ResourcePanelChunkResNoFilter: Text;
+        ResourcePanelChunkResNameFilter: Text;
+        ResourcePanelChunkResGroupFilter: Text;
         ResourcePanelChunkAnchorDate: Date;
+
+    /// <summary>
+    /// "Filter by Resource" dialog (report 50609): Resource Group/No./Name/Skill + Job/Job Task,
+    /// pre-filled with the given Job/Job Task/Skill and the current resource filters.
+    /// </summary>
+    local procedure RunGanttFilterDialog(pJobFilter: Text; pJobTaskFilter: Text; pSkillFilter: Text)
+    var
+        FilterDlg: Report "Resource Scheduler Filter";
+        NewJobNo: Text;
+        NewJobTaskNo: Text;
+    begin
+        FilterDlg.EnableResourceGroupFilter();
+        FilterDlg.SetResourceGroupFilter(ResourceGroupFilter);
+        FilterDlg.SetFilter(ResourceNoFilter, ResourceNameFilter, pSkillFilter);
+        FilterDlg.EnableJobFilter();
+        FilterDlg.SetJobFilter(pJobFilter, pJobTaskFilter);
+        FilterDlg.RunModal();
+        if not FilterDlg.IsConfirmed() then
+            exit;
+        ResourceGroupFilter := FilterDlg.GetResourceGroupFilter();
+        FilterDlg.GetFilter(ResourceNoFilter, ResourceNameFilter, SkillFilter);
+        FilterDlg.GetJobFilter(NewJobNo, NewJobTaskNo);
+        JobFilter := NewJobNo;
+        JobTaskFilter := NewJobTaskNo;
+        ClearResourcePanelFilter(); // drop any "Show Job Resources" scope so the panel follows the task filter
+        RefreshGantt();
+    end;
+
+    local procedure GetResourceFilterCaption(): Text
+    var
+        Caption: Text;
+    begin
+        if ResourceGroupFilter <> '' then
+            Caption := 'Group ' + ResourceGroupFilter;
+        if ResourceNoFilter <> '' then begin
+            if Caption <> '' then
+                Caption += ', ';
+            Caption += ResourceNoFilter;
+        end;
+        if ResourceNameFilter <> '' then begin
+            if Caption <> '' then
+                Caption += ', ';
+            Caption += ResourceNameFilter;
+        end;
+        exit(Caption);
+    end;
 
     /// <summary>
     /// The Job/Job Task/Skill scope the resource panel is currently showing: the "Show Job
@@ -1514,13 +1541,13 @@ page 50620 "Gantt Demo DHX 2"
         StartDate: Date;
         EndDate: Date;
     begin
-        if (JobFilter = '') and (JobTaskFilter = '') and (SkillFilter = '') then begin
+        if (JobFilter = '') and (JobTaskFilter = '') and (SkillFilter = '') and (GetResourceFilterCaption() = '') then begin
             CurrPage.DHXGanttControl2.ClearResourceFilter();
             exit;
         end;
         Setup.Get(UserId);
         GanttChartDataHandler.GetDateRange(Setup, AnchorDate, StartDate, EndDate);
-        CurrPage.DHXGanttControl2.SetResourcePanelFilterInfo(JobFilter, JobTaskFilter, Format(StartDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(EndDate, 0, '<Year4>-<Month,2>-<Day,2>'), SkillFilter);
+        CurrPage.DHXGanttControl2.SetResourcePanelFilterInfo(JobFilter, JobTaskFilter, Format(StartDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(EndDate, 0, '<Year4>-<Month,2>-<Day,2>'), SkillFilter, GetResourceFilterCaption(), general.GetJobFilterCaption(JobFilter), general.GetJobTaskFilterCaption(JobFilter, JobTaskFilter));
     end;
 
     [TryFunction]
@@ -1616,7 +1643,7 @@ page 50620 "Gantt Demo DHX 2"
         // changes (OnGanttFilterIconClick/OnGanttClearTaskFilter) as well as the external
         // SetJobFilter/SetJobTaskFilter entry points (their callers invoke Gantt.RunModal()/Run()
         // right after, which lands on OnOpenPage -> ControlReady -> LoadAllData).
-        CurrPage.DHXGanttControl2.SetGanttTaskFilterInfo(JobFilter, JobTaskFilter, Format(StartDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(EndDate, 0, '<Year4>-<Month,2>-<Day,2>'), SkillFilter);
+        CurrPage.DHXGanttControl2.SetGanttTaskFilterInfo(general.GetJobFilterCaption(JobFilter), general.GetJobTaskFilterCaption(JobFilter, JobTaskFilter), Format(StartDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(EndDate, 0, '<Year4>-<Month,2>-<Day,2>'), SkillFilter, GetResourceFilterCaption());
 
         // Set project range first
         CurrPage.DHXGanttControl2.LoadProject(StartDate, EndDate);
@@ -1663,7 +1690,7 @@ page 50620 "Gantt Demo DHX 2"
             // Panel period follows the displayed view period (changes on Previous/Today/Next)
             ResourcePanelFromDate := StartDate;
             ResourcePanelToDate := EndDate;
-            CurrPage.DHXGanttControl2.SetResourcePanelFilterInfo(ResourcePanelJobNo, ResourcePanelJobTaskNo, Format(ResourcePanelFromDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(ResourcePanelToDate, 0, '<Year4>-<Month,2>-<Day,2>'), '');
+            CurrPage.DHXGanttControl2.SetResourcePanelFilterInfo(ResourcePanelJobNo, ResourcePanelJobTaskNo, Format(ResourcePanelFromDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(ResourcePanelToDate, 0, '<Year4>-<Month,2>-<Day,2>'), '', '', general.GetJobFilterCaption(ResourcePanelJobNo), general.GetJobTaskFilterCaption(ResourcePanelJobNo, ResourcePanelJobTaskNo));
             if GuiAllowed() then
                 Window.Update(1, 'Resources && Day Plannings (loading in background)...');
             EnqueueFilteredResourcePanelReload(ResourcePanelFromDate, ResourcePanelToDate);
@@ -1803,10 +1830,14 @@ page 50620 "Gantt Demo DHX 2"
             ResourcePanelChunkJobFilter := JobFilter;
             ResourcePanelChunkJobTaskFilter := JobTaskFilter;
             ResourcePanelChunkSkillFilter := SkillFilter;
+            ResourcePanelChunkResNoFilter := ResourceNoFilter;
+            ResourcePanelChunkResNameFilter := ResourceNameFilter;
+            ResourcePanelChunkResGroupFilter := ResourceGroupFilter;
             ResourcePanelChunkAnchorDate := AnchorDate;
             ResourcePanelTaskId := 0; // any in-flight background result is now stale
             PendingResultAvailable := false;
             GanttChartDataHandler.SetSkillFilter(SkillFilter);
+            GanttChartDataHandler.SetResourceFilter(ResourceNoFilter, ResourceNameFilter, ResourceGroupFilter);
             // Capacity first: the render happens on the last Day Planning chunk, later chunks reuse it.
             CurrPage.DHXGanttControl2.LoadResourceCapacity(GanttChartDataHandler.GetResourceCapacityAsJson(AnchorDate, JobFilter, JobTaskFilter), true);
             if pLoadResources then
@@ -1827,6 +1858,9 @@ page 50620 "Gantt Demo DHX 2"
         TaskParameters.Add('JobFilter', JobFilter);
         TaskParameters.Add('JobTaskFilter', JobTaskFilter);
         TaskParameters.Add('SkillFilter', SkillFilter);
+        TaskParameters.Add('ResourceNoFilter', ResourceNoFilter);
+        TaskParameters.Add('ResourceNameFilter', ResourceNameFilter);
+        TaskParameters.Add('ResourceGroupFilter', ResourceGroupFilter);
         TaskParameters.Add('AnchorDate', Format(AnchorDate, 0, '<Year4>-<Month,2>-<Day,2>'));
         if pLoadDayPlannings then begin
             // Chunk 0 (Skip=0) - see this procedure's header comment.
@@ -1834,6 +1868,9 @@ page 50620 "Gantt Demo DHX 2"
             ResourcePanelChunkJobFilter := JobFilter;
             ResourcePanelChunkJobTaskFilter := JobTaskFilter;
             ResourcePanelChunkSkillFilter := SkillFilter;
+            ResourcePanelChunkResNoFilter := ResourceNoFilter;
+            ResourcePanelChunkResNameFilter := ResourceNameFilter;
+            ResourcePanelChunkResGroupFilter := ResourceGroupFilter;
             ResourcePanelChunkAnchorDate := AnchorDate;
         end;
 
@@ -1863,6 +1900,9 @@ page 50620 "Gantt Demo DHX 2"
         TaskParameters.Add('JobFilter', ResourcePanelChunkJobFilter);
         TaskParameters.Add('JobTaskFilter', ResourcePanelChunkJobTaskFilter);
         TaskParameters.Add('SkillFilter', ResourcePanelChunkSkillFilter);
+        TaskParameters.Add('ResourceNoFilter', ResourcePanelChunkResNoFilter);
+        TaskParameters.Add('ResourceNameFilter', ResourcePanelChunkResNameFilter);
+        TaskParameters.Add('ResourceGroupFilter', ResourcePanelChunkResGroupFilter);
         TaskParameters.Add('AnchorDate', Format(ResourcePanelChunkAnchorDate, 0, '<Year4>-<Month,2>-<Day,2>'));
         TaskParameters.Add('DayPlanningCursor', pCursor);
         TaskParameters.Add('DayPlanningPageSize', Format(ResourcePanelDayPlanningChunkPageSize));
@@ -1902,7 +1942,8 @@ page 50620 "Gantt Demo DHX 2"
 
         CurrPage.DHXGanttControl2.SetResourcePanelFilterInfo(ResourcePanelJobNo, ResourcePanelJobTaskNo,
             Format(ResourcePanelFromDate, 0, '<Year4>-<Month,2>-<Day,2>'),
-            Format(ResourcePanelToDate, 0, '<Year4>-<Month,2>-<Day,2>'), '');
+            Format(ResourcePanelToDate, 0, '<Year4>-<Month,2>-<Day,2>'), '', '',
+            general.GetJobFilterCaption(ResourcePanelJobNo), general.GetJobTaskFilterCaption(ResourcePanelJobNo, ResourcePanelJobTaskNo));
         CurrPage.DHXGanttControl2.GetResourceFilter();
 
         // Re-marking each child task is no longer needed here - ResourcePanelChildTaskIds (the
@@ -1920,6 +1961,7 @@ page 50620 "Gantt Demo DHX 2"
         JsonTxtTasks: Text;
     begin
         GanttChartDataHandler.SetSkillFilter(SkillFilter);
+        GanttChartDataHandler.SetResourceFilter(ResourceNoFilter, ResourceNameFilter, ResourceGroupFilter);
         JsonTxtTasks := GanttChartDataHandler.GetJobTasksAsJson(AnchorDate, JobFilter, JobTaskFilter);
         if JsonTxtTasks <> '' then begin
             CurrPage.DHXGanttControl2.LoadProjectData(JsonTxtTasks);
@@ -1952,6 +1994,7 @@ page 50620 "Gantt Demo DHX 2"
         // Covers exactly what the resource panel shows: the listed resources' Day Plannings in the
         // period (any Job/Task/Skill) - task-scoped panel or Default panel.
         GanttChartDataHandler.SetSkillFilter(SkillFilter);
+        GanttChartDataHandler.SetResourceFilter(ResourceNoFilter, ResourceNameFilter, ResourceGroupFilter);
         if ResourcePanelJobNo <> '' then begin
             JobTaskKeys := BuildResourcePanelJobTaskKeysText().Split(';');
             GanttChartDataHandler.GetDayPlanningFingerprintByJobTask(JobTaskKeys, ResourcePanelFromDate, ResourcePanelToDate, Cnt, MaxModified);
@@ -1980,6 +2023,7 @@ page 50620 "Gantt Demo DHX 2"
         if (AfterCount = BeforeCount) and (AfterMax = BeforeMax) then
             exit;
         GanttChartDataHandler.SetSkillFilter(SkillFilter);
+        GanttChartDataHandler.SetResourceFilter(ResourceNoFilter, ResourceNameFilter, ResourceGroupFilter);
         if (ResourcePanelJobNo = '') and not ResourcePanelTaskRunning then
             if GanttChartDataHandler.GetChangedDayPlanningsAsJson(AnchorDate, JobFilter, JobTaskFilter, BeforeMax, BeforeCount, AfterCount, ChangedJson, ResourcesJson, CapacityJson) then begin
                 CurrPage.DHXGanttControl2.LoadResourceCapacity(CapacityJson, false);

@@ -3349,10 +3349,14 @@ function SetResourcePanelVisibility(resource_toggle) {
 // Resource Panel Filter Info (AL -> JS)
 // Called by BC to store the filter context shown in tooltip
 // -------------------------------------------------------
-function SetResourcePanelFilterInfo(jobNo, taskNo, periodFrom, periodTo, skill) {  _resourceFilterInfo = {
+// jobCaption/taskCaption = "No. - Description" for the tooltip only; job/task stay the raw filters (round-tripped to AL via OnResourceFilterRetrieved).
+function SetResourcePanelFilterInfo(jobNo, taskNo, periodFrom, periodTo, skill, resource, jobCaption, taskCaption) {  _resourceFilterInfo = {
     job: jobNo || "",
     task: taskNo || "",
     skill: skill || "",
+    resource: resource || "",
+    jobCaption: jobCaption || "",
+    taskCaption: taskCaption || "",
     periodFrom: periodFrom || "",
     periodTo: periodTo || ""
   };
@@ -3402,9 +3406,10 @@ function _updateResourceHeaderTooltip() {
     // Build tooltip HTML lines
     var fi = _resourceFilterInfo;
     var lines = ["<b>Filter applied:</b>"];
-    if (fi.job) lines.push("Job = " + _escHtml(fi.job));
-    if (fi.task) lines.push("Task = " + _escHtml(fi.task));
+    if (fi.job) lines.push("Job = " + _escHtml(fi.jobCaption || fi.job));
+    if (fi.task) lines.push("Task = " + _escHtml(fi.taskCaption || fi.task));
     if (fi.skill) lines.push("Skill = " + _escHtml(fi.skill));
+    if (fi.resource) lines.push("Resource = " + _escHtml(fi.resource));
     if (fi.periodFrom || fi.periodTo)
       lines.push(" " + _escHtml(fi.periodFrom) + " to " + _escHtml(fi.periodTo));
     popup.innerHTML = lines.join("<br/>");
@@ -3461,14 +3466,15 @@ function _positionResFilterTooltip(e) {
 // appears next to it. Mirrors the wiring added for the Task Scheduler page
 // (src/dhx/projectschedule/wrapper.js: setupFilterToolbar/SetTaskFilterInfo).
 // -------------------------------------------------------
-function SetGanttTaskFilterInfo(jobNo, taskNo, periodFrom, periodTo, skill) {
-  if (!jobNo && !taskNo && !skill) {
+function SetGanttTaskFilterInfo(jobNo, taskNo, periodFrom, periodTo, skill, resource) {
+  if (!jobNo && !taskNo && !skill && !resource) {
     _ganttTaskFilterInfo = null;
   } else {
     _ganttTaskFilterInfo = {
       job: jobNo || "",
       task: taskNo || "",
       skill: skill || "",
+      resource: resource || "",
       periodFrom: periodFrom || "",
       periodTo: periodTo || ""
     };
@@ -3624,7 +3630,7 @@ function _updateGanttFilterToolbar() {
     var fi = _ganttTaskFilterInfo;
     popup.innerHTML = "";
     var titleEl = document.createElement("b");
-    titleEl.textContent = fi ? "Filter applied:" : "Click to filter by Job / Job Task";
+    titleEl.textContent = fi ? "Filter applied:" : "Click to filter by Resource / Job / Job Task";
     popup.appendChild(titleEl);
     if (fi) {
       if (fi.job) {
@@ -3634,6 +3640,10 @@ function _updateGanttFilterToolbar() {
       if (fi.task) {
         popup.appendChild(document.createElement("br"));
         popup.appendChild(document.createTextNode("Task = " + fi.task));
+      }
+      if (fi.resource) {
+        popup.appendChild(document.createElement("br"));
+        popup.appendChild(document.createTextNode("Resource = " + fi.resource));
       }
       if (fi.skill) {
         popup.appendChild(document.createElement("br"));

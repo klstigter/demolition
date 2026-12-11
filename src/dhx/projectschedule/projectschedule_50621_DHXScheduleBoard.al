@@ -107,7 +107,7 @@ page 50621 "DHX Scheduler (Project)"
                     // SetSkillFontBorderColors/event_class for the per-skill application.
                     CurrPage.DhxScheduler.SetSkillFontBorderColors(DHXDataHandler.BuildSkillFontBorderColorsJson());
                     CurrPage.DhxScheduler.LoadData(PlanninJsonTxt);
-                    CurrPage.DhxScheduler.SetTaskFilterInfo(jobFilter, JobTaskFilter, Format(startDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(endDate, 0, '<Year4>-<Month,2>-<Day,2>'), SkillFilter);
+                    CurrPage.DhxScheduler.SetTaskFilterInfo(PlanningUtils.GetJobFilterCaption(jobFilter), PlanningUtils.GetJobTaskFilterCaption(jobFilter, JobTaskFilter), Format(startDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(endDate, 0, '<Year4>-<Month,2>-<Day,2>'), SkillFilter);
                     AnchorDate := startDate;
 
                     if GuiAllowed() then
@@ -631,6 +631,7 @@ page 50621 "DHX Scheduler (Project)"
 
     var
         DHXDataHandler: Codeunit "DHX Data Handler";
+        PlanningUtils: Codeunit "General Planning Utilities";
         ShowDefaultTabs: Boolean;
         AnchorDate: Date;
         ResourceFilter: Text;
@@ -748,7 +749,7 @@ page 50621 "DHX Scheduler (Project)"
             Window.Update(1, 'Rendering...');
         CurrPage.DhxScheduler.RefreshTimeline(ResourceJSONTxt, EventsJsonTxt, startDate);
         PushDayOffInfo(startDate, endDate);
-        CurrPage.DhxScheduler.SetTaskFilterInfo(jobFilter, JobTaskFilter, Format(startDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(endDate, 0, '<Year4>-<Month,2>-<Day,2>'), SkillFilter);
+        CurrPage.DhxScheduler.SetTaskFilterInfo(PlanningUtils.GetJobFilterCaption(jobFilter), PlanningUtils.GetJobTaskFilterCaption(jobFilter, JobTaskFilter), Format(startDate, 0, '<Year4>-<Month,2>-<Day,2>'), Format(endDate, 0, '<Year4>-<Month,2>-<Day,2>'), SkillFilter);
 
         if GuiAllowed() then
             Window.Close();

@@ -79,6 +79,7 @@ codeunit 50713 "Gantt BG Resource Panel Data"
                     JobFilter := GetParam(TaskParameters, 'JobFilter');
                     JobTaskFilter := GetParam(TaskParameters, 'JobTaskFilter');
                     GanttChartDataHandler.SetSkillFilter(GetParam(TaskParameters, 'SkillFilter'));
+                    GanttChartDataHandler.SetResourceFilter(GetParam(TaskParameters, 'ResourceNoFilter'), GetParam(TaskParameters, 'ResourceNameFilter'), GetParam(TaskParameters, 'ResourceGroupFilter'));
                     EvaluateDateParam(TaskParameters, 'AnchorDate', AnchorDate);
 
                     DayPlanningCursor := GetParam(TaskParameters, 'DayPlanningCursor');

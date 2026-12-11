@@ -612,6 +612,7 @@ page 50712 "Day Planning Sequence"
 
     local procedure PushFilterInfo()
     var
+        PlanningUtils: Codeunit "General Planning Utilities";
         ShownJobFilter: Text;
         ShownJobTaskFilter: Text;
         ShownSkillFilter: Text;
@@ -623,7 +624,7 @@ page 50712 "Day Planning Sequence"
         GetShownFilters(ShownJobFilter, ShownJobTaskFilter, ShownSkillFilter, ShownResourceFilter, ShownDate);
         ShownPeriodFrom := FormatIsoDate(PeriodFrom);
         ShownPeriodTo := FormatIsoDate(PeriodTo);
-        CurrPage.DhxSequence.SetFilterInfo(ShownJobFilter, ShownJobTaskFilter, ShownSkillFilter, ShownResourceFilter, ShownPeriodFrom, ShownPeriodTo);
+        CurrPage.DhxSequence.SetFilterInfo(PlanningUtils.GetJobFilterCaption(ShownJobFilter), PlanningUtils.GetJobTaskFilterCaption(ShownJobFilter, ShownJobTaskFilter), ShownSkillFilter, ShownResourceFilter, ShownPeriodFrom, ShownPeriodTo);
     end;
 
     local procedure FormatIsoDate(D: Date): Text

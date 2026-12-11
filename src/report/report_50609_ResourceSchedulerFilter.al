@@ -153,6 +153,33 @@ report 50609 "Resource Scheduler Filter"
                 {
                     ShowCaption = false;
 
+                    field(fldResourceGroup; ResourceGroupFilter)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Resource Group';
+                        ToolTip = 'Specifies the filter to apply on the Resource Group No. Standard filter syntax is supported (e.g. wildcards, ranges, OR-lists), or use the lookup to multi-select resource groups.';
+                        TableRelation = "Resource Group";
+                        Visible = ShowResourceGroupFilter;
+
+                        trigger OnLookup(var Text: Text): Boolean
+                        var
+                            ResourceGroup: Record "Resource Group";
+                            ResourceGroupList: Page "Resource Groups";
+                            SelectionFilterManagement: Codeunit SelectionFilterManagement;
+                            RecRef: RecordRef;
+                        begin
+                            ResourceGroup.SetFilter("No.", ResourceGroupFilter);
+                            ResourceGroupList.SetTableView(ResourceGroup);
+                            ResourceGroupList.LookupMode(true);
+                            if ResourceGroupList.RunModal() = Action::LookupOK then begin
+                                ResourceGroupList.SetSelectionFilter(ResourceGroup);
+                                RecRef.GetTable(ResourceGroup);
+                                Text := SelectionFilterManagement.GetSelectionFilter(RecRef, ResourceGroup.FieldNo("No."));
+                                exit(true);
+                            end;
+                            exit(false);
+                        end;
+                    }
                     field(fldResourceNo; ResourceNoFilter)
                     {
                         ApplicationArea = All;
@@ -221,12 +248,49 @@ report 50609 "Resource Scheduler Filter"
                         Caption = 'Job No.';
                         ToolTip = 'Specifies the filter to apply on Day Planning''s Job No. Standard filter syntax is supported (e.g. wildcards, ranges, OR-lists).';
                         TableRelation = Job;
+
+                        trigger OnLookup(var Text: Text): Boolean
+                        var
+                            Job: Record Job;
+                            JobList: Page "Job List";
+                            SelectionFilterManagement: Codeunit SelectionFilterManagement;
+                        begin
+                            Job.SetFilter("No.", JobNoFilter);
+                            JobList.SetTableView(Job);
+                            JobList.LookupMode(true);
+                            if JobList.RunModal() = Action::LookupOK then begin
+                                JobList.SetSelectionFilter(Job);
+                                Text := SelectionFilterManagement.GetSelectionFilterForJob(Job);
+                                exit(true);
+                            end;
+                            exit(false);
+                        end;
                     }
                     field(fldJobTaskNo; JobTaskNoFilter)
                     {
                         ApplicationArea = All;
                         Caption = 'Job Task No.';
-                        ToolTip = 'Specifies the filter to apply on Day Planning''s Job Task No. Standard filter syntax is supported (e.g. wildcards, ranges, OR-lists). Not constrained by Job No. - enter both fields for a meaningful filter.';
+                        ToolTip = 'Specifies the filter to apply on Day Planning''s Job Task No. Standard filter syntax is supported (e.g. wildcards, ranges, OR-lists), or use the lookup to multi-select job tasks. The lookup is limited to the Job No. filter above, if any.';
+                        TableRelation = "Job Task"."Job Task No.";
+
+                        trigger OnLookup(var Text: Text): Boolean
+                        var
+                            JobTask: Record "Job Task";
+                            JobTaskList: Page "Job Task List";
+                            SelectionFilterManagement: Codeunit SelectionFilterManagement;
+                        begin
+                            if JobNoFilter <> '' then
+                                JobTask.SetFilter("Job No.", JobNoFilter);
+                            JobTask.SetFilter("Job Task No.", JobTaskNoFilter);
+                            JobTaskList.SetTableView(JobTask);
+                            JobTaskList.LookupMode(true);
+                            if JobTaskList.RunModal() = Action::LookupOK then begin
+                                JobTaskList.SetSelectionFilter(JobTask);
+                                Text := SelectionFilterManagement.GetSelectionFilterForJobTask(JobTask);
+                                exit(true);
+                            end;
+                            exit(false);
+                        end;
                     }
                 }
             }
@@ -246,6 +310,8 @@ report 50609 "Resource Scheduler Filter"
         JobNoFilter: Text;
         JobTaskNoFilter: Text;
         ShowJobFilter: Boolean;
+        ResourceGroupFilter: Text;
+        ShowResourceGroupFilter: Boolean;
         Confirmed: Boolean;
 
     /// <summary>
@@ -312,5 +378,26 @@ report 50609 "Resource Scheduler Filter"
     begin
         pJobNoFilter := JobNoFilter;
         pJobTaskNoFilter := JobTaskNoFilter;
+    end;
+
+    /// <summary>
+    /// Must be called BEFORE RunModal(). Opt-in switch that shows the Resource Group field
+    /// (used by Page 50620 Gantt). Hidden by default for the other callers.
+    /// </summary>
+    procedure EnableResourceGroupFilter()
+    begin
+        ShowResourceGroupFilter := true;
+    end;
+
+    /// <summary>Must be called BEFORE RunModal(). Pre-fills the Resource Group filter.</summary>
+    procedure SetResourceGroupFilter(pResourceGroupFilter: Text)
+    begin
+        ResourceGroupFilter := pResourceGroupFilter;
+    end;
+
+    /// <summary>Must be called AFTER RunModal(), guarded by IsConfirmed().</summary>
+    procedure GetResourceGroupFilter(): Text
+    begin
+        exit(ResourceGroupFilter);
     end;
 }
