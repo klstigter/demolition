@@ -717,14 +717,56 @@ function dpsInvoke(name, args) {
     try { Microsoft.Dynamics.NAV.InvokeExtensibilityMethod(name, args); } catch (err) { /* ignore */ }
 }
 
+/// <summary>
+/// Row-label hover card: Job/Task, Start/End date and Requested vs Assigned hours per resource,
+/// summed over the sequence's loaded Day Planning lines. Requested hours count on the Requested
+/// Resource, Assigned hours on the Assigned Resource; lines without that resource go to "Unassigned".
+/// </summary>
 function showSectionTooltip(section, x, y) {
     var t = $id("dpsTooltip");
-    t.innerHTML =
-        '<div class="dps-tooltip-head">' + escapeHtml(section.skillDescription) + ' &middot; Seq ' + escapeHtml(section.sequenceNo) + '</div>' +
-        '<div class="dps-tooltip-body">' +
-            '<div class="dps-tooltip-row"><div class="dps-tooltip-label">First date</div><div class="dps-tooltip-value">' + escapeHtml(section.minDate) + '</div></div>' +
-            '<div class="dps-tooltip-row"><div class="dps-tooltip-label">Last date</div><div class="dps-tooltip-value">' + escapeHtml(section.maxDate) + '</div></div>' +
+    var rows = {}, order = [], unassigned = { name: "Unassigned", requested: 0, assigned: 0 };
+    var rowFor = function (no, name) {
+        if (!no) return unassigned;
+        if (!rows[no]) { rows[no] = { name: name || no, requested: 0, assigned: 0 }; order.push(no); }
+        return rows[no];
+    };
+    scheduler.getEvents().forEach(function (ev) {
+        if (ev.section_id !== section.key) return;
+        rowFor(ev.requestedResourceNo, ev.requestedResourceName).requested += Number(ev.requestedHours) || 0;
+        rowFor(ev.assignedResourceNo, ev.assignedResourceName).assigned += Number(ev.assignedHours) || 0;
+    });
+    var list = order.map(function (no) { return rows[no]; });
+    if (unassigned.requested || unassigned.assigned) list.push(unassigned);
+    var totReq = 0, totAsg = 0;
+    list.forEach(function (r) { totReq += r.requested; totAsg += r.assigned; });
+    var pct = totReq > 0 ? Math.min(100, Math.round(totAsg / totReq * 100)) : 0;
+    var h = function (v) { return (Math.round(v * 100) / 100).toFixed(2); };
+
+    var html =
+        '<div class="dps-sec-card">' +
+        '<div class="dps-sec-title">' + escapeHtml(section.skillDescription) + ' &middot; Seq ' + escapeHtml(section.sequenceNo) + '</div>' +
+        '<div class="dps-sec-caption">Job and task</div>' +
+        '<div class="dps-sec-line"><b>' + escapeHtml(section.jobNo) + '</b>&nbsp; ' + escapeHtml(section.jobDescription || "") + '</div>' +
+        '<div class="dps-sec-line"><b>' + escapeHtml(section.jobTaskNo) + '</b>&nbsp; ' + escapeHtml(section.taskDescription || "") + '</div>' +
+        '<div class="dps-sec-sep"></div>' +
+        '<div class="dps-sec-dates">' +
+            '<div><div class="dps-sec-label">Start Date</div><div class="dps-sec-date">' + escapeHtml(section.minDate) + '</div></div>' +
+            '<div><div class="dps-sec-label">End Date</div><div class="dps-sec-date">' + escapeHtml(section.maxDate) + '</div></div>' +
+        '</div>' +
+        '<div class="dps-sec-sep"></div>' +
+        '<div class="dps-sec-caption">Resources &amp; hours</div>' +
+        '<table class="dps-sec-table"><thead><tr><th>Resource</th><th>Requested</th><th>Assigned</th></tr></thead><tbody>';
+    list.forEach(function (r) {
+        html += '<tr><td>' + escapeHtml(r.name) + '</td><td>' + h(r.requested) + '</td><td>' + h(r.assigned) + '</td></tr>';
+    });
+    html +=
+        '<tr class="dps-sec-total"><td>Total hours</td><td>' + h(totReq) + '</td><td>' + h(totAsg) + '</td></tr>' +
+        '</tbody></table>' +
+        '<div class="dps-sec-outstanding"><span>Outstanding hours</span><b>' + h(Math.max(0, totReq - totAsg)) + '</b></div>' +
+        '<div class="dps-sec-bar"><div style="width:' + pct + '%"></div></div>' +
+        '<div class="dps-sec-pct">' + pct + '% assigned</div>' +
         '</div>';
+    t.innerHTML = html;
     positionTooltip(t, x, y);
 }
 

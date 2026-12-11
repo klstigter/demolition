@@ -798,6 +798,7 @@ codeunit 50695 "Day Planning Sequence Mgt."
         PaletteIndex: Integer;
         ProjectName: Text;
         TaskName: Text;
+        ResNameCache: Dictionary of [Code[20], Text];
     begin
         EarliestDate := 0D;
         LatestDate := 0D;
@@ -882,6 +883,9 @@ codeunit 50695 "Day Planning Sequence Mgt."
                         EventObj.Add('assignedEndTime', '');
                     EventObj.Add('assignedResourceNo', DayPlanning."Assigned Resource No.");
                     EventObj.Add('requestedResourceNo', DayPlanning."Requested Resource No.");
+                    // Names for the row-label hover card's "Resources & hours" table.
+                    EventObj.Add('assignedResourceName', GetCachedResourceName(ResNameCache, DayPlanning."Assigned Resource No."));
+                    EventObj.Add('requestedResourceName', GetCachedResourceName(ResNameCache, DayPlanning."Requested Resource No."));
                     EventObj.Add('planStatus', Format(DayPlanning."Plan Status"));
                     EventObj.Add('requestedHours', DayPlanning."Requested Hours");
                     EventObj.Add('assignedHours', DayPlanning."Assigned Hours");
@@ -903,6 +907,12 @@ codeunit 50695 "Day Planning Sequence Mgt."
             SectionObj.Add('key', LoopSectionKey);
             SectionObj.Add('jobNo', RowJobNo);
             SectionObj.Add('jobTaskNo', RowJobTaskNo);
+            if not JobNameCache.Get(RowJobNo, ProjectName) then
+                ProjectName := '';
+            SectionObj.Add('jobDescription', ProjectName);
+            if not TaskNameCache.Get(RowJobNo + '|' + RowJobTaskNo, TaskName) then
+                TaskName := '';
+            SectionObj.Add('taskDescription', TaskName);
             SectionObj.Add('skill', RowSkillCode);
             SectionObj.Add('skillDescription', SkillDescription);
             SectionObj.Add('sequenceNo', RowSequenceNo);
@@ -925,6 +935,24 @@ codeunit 50695 "Day Planning Sequence Mgt."
 
         SectionsArray.WriteTo(SectionsJson);
         EventsArray.WriteTo(EventsJson);
+    end;
+
+    local procedure GetCachedResourceName(var ResNameCache: Dictionary of [Code[20], Text]; ResourceNo: Code[20]): Text
+    var
+        Resource: Record Resource;
+        ResName: Text;
+    begin
+        if ResourceNo = '' then
+            exit('');
+        if ResNameCache.Get(ResourceNo, ResName) then
+            exit(ResName);
+        ResName := ResourceNo;
+        Resource.SetLoadFields(Name);
+        if Resource.Get(ResourceNo) then
+            if Resource.Name <> '' then
+                ResName := Resource.Name;
+        ResNameCache.Add(ResourceNo, ResName);
+        exit(ResName);
     end;
 
     /// <summary>The restricted scope as distinct "Project / Task / Skill" lines (max 5, then "..."), for messages.</summary>
