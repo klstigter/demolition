@@ -4,6 +4,9 @@ codeunit 50613 "GanttChartDataHandler"
         GenUtils: Codeunit "General Planning Utilities";
         ParentJobTaskId: array[10] of Text;
         SkillFilterText: Text;
+        ResourceFilterActive: Boolean;
+        AllowedResources: Dictionary of [Code[20], Boolean];
+        AllowedResourceFilter: Text;
         MatchDP: Record "Day Planning" temporary;
         ScopePairSet: List of [Text];
         InFilterActive: Boolean;
@@ -13,7 +16,7 @@ codeunit 50613 "GanttChartDataHandler"
     // active Job/Task/Skill filter (or, task-scoped, the requested "JobNo|JobTaskNo" keys) may count
     // in hours. InitInFilter* set that scope; AddInFilterFlag then adds "in_filter": false to the
     // JSON of every row outside it (flag omitted = in filter / no filter active).
-    local procedure InitInFilter(JobNo: Code[20]; JobTaskNo: Code[20])
+    local procedure InitInFilter(JobNo: Text; JobTaskNo: Text)
     begin
         ScopeUsesPairs := false;
         MatchDP.Reset();
@@ -60,6 +63,43 @@ codeunit 50613 "GanttChartDataHandler"
     procedure SetSkillFilter(pSkillFilter: Text)
     begin
         SkillFilterText := pSkillFilter;
+    end;
+
+    /// <summary>
+    /// Optional Resource No./Name/Resource Group filter: the task list keeps only Posting tasks with a
+    /// Day Planning of a matching resource (Assigned, else Requested), the resource panel lists only
+    /// matching resources (and no '- NONE -' row). All blank = no resource filter.
+    /// </summary>
+    procedure SetResourceFilter(pResourceNoFilter: Text; pResourceNameFilter: Text; pResourceGroupFilter: Text)
+    var
+        Resource: Record Resource;
+    begin
+        Clear(AllowedResources);
+        AllowedResourceFilter := '';
+        ResourceFilterActive := (pResourceNoFilter <> '') or (pResourceNameFilter <> '') or (pResourceGroupFilter <> '');
+        if not ResourceFilterActive then
+            exit;
+        Resource.SetLoadFields("No.");
+        if pResourceNoFilter <> '' then
+            Resource.SetFilter("No.", pResourceNoFilter);
+        if pResourceNameFilter <> '' then
+            Resource.SetFilter(Name, pResourceNameFilter);
+        if pResourceGroupFilter <> '' then
+            Resource.SetFilter("Resource Group No.", pResourceGroupFilter);
+        if Resource.FindSet() then
+            repeat
+                AllowedResources.Add(Resource."No.", true);
+                if AllowedResourceFilter <> '' then
+                    AllowedResourceFilter += '|';
+                AllowedResourceFilter += '''' + Resource."No." + '''';
+            until Resource.Next() = 0;
+    end;
+
+    local procedure IsResourceAllowed(ResourceNo: Code[20]): Boolean
+    begin
+        if not ResourceFilterActive then
+            exit(true);
+        exit(AllowedResources.ContainsKey(ResourceNo));
     end;
 
     procedure GetDateRange(GanttSetup: Record "Gantt Chart Setup";
@@ -112,7 +152,7 @@ codeunit 50613 "GanttChartDataHandler"
         EffectiveEndDate: Date;
         JsonArray: JsonArray;
         JsonObject: JsonObject;
-        JobNoFilter: Code[20];
+        JobNoFilter: Text;
         OldJobNo: Code[20];
         Skip: Boolean;
         HasPlannedRow: Boolean;
@@ -122,6 +162,7 @@ codeunit 50613 "GanttChartDataHandler"
         SkillDayPlanning: Record "Day Planning";
         SkillTaskKeys: List of [Text];
         SkillTaskKey: Text;
+        SkillPass: Integer;
     begin
         GanttSetup.Get(UserId);
         JobNoFilter := GanttSetup."Job No. Filter";
@@ -153,20 +194,34 @@ codeunit 50613 "GanttChartDataHandler"
 
         // Skill filter: Job Task has no skill field, so keep only Posting tasks that have at least
         // one Day Planning with that Skill (non-posting parent rows stay so the tree is not orphaned).
-        if SkillFilterText <> '' then begin
-            SkillDayPlanning.SetLoadFields("Job No.", "Job Task No.", Skill);
-            if JobNoFilter <> '' then
-                SkillDayPlanning.SetFilter("Job No.", JobNoFilter);
-            if pJobTaskFilter <> '' then
-                SkillDayPlanning.SetFilter("Job Task No.", pJobTaskFilter);
-            SkillDayPlanning.SetFilter(Skill, SkillFilterText);
-            if SkillDayPlanning.FindSet() then
-                repeat
-                    SkillTaskKey := SkillDayPlanning."Job No." + '|' + SkillDayPlanning."Job Task No.";
-                    if not SkillTaskKeys.Contains(SkillTaskKey) then
-                        SkillTaskKeys.Add(SkillTaskKey);
-                until SkillDayPlanning.Next() = 0;
-        end;
+        // Resource filter works the same way: keep Posting tasks with a Day Planning of a matching
+        // resource (Assigned, else Requested) - pass 1 = Assigned, pass 2 = only Requested.
+        if (SkillFilterText <> '') or ResourceFilterActive then
+            for SkillPass := 1 to 2 do
+                if (SkillPass = 1) or ResourceFilterActive then begin
+                    SkillDayPlanning.Reset();
+                    SkillDayPlanning.SetLoadFields("Job No.", "Job Task No.", Skill, "Assigned Resource No.", "Requested Resource No.");
+                    if JobNoFilter <> '' then
+                        SkillDayPlanning.SetFilter("Job No.", JobNoFilter);
+                    if pJobTaskFilter <> '' then
+                        SkillDayPlanning.SetFilter("Job Task No.", pJobTaskFilter);
+                    if SkillFilterText <> '' then
+                        SkillDayPlanning.SetFilter(Skill, SkillFilterText);
+                    if ResourceFilterActive then
+                        if SkillPass = 1 then
+                            SkillDayPlanning.SetFilter("Assigned Resource No.", AllowedResourceFilter)
+                        else begin
+                            SkillDayPlanning.SetRange("Assigned Resource No.", '');
+                            SkillDayPlanning.SetFilter("Requested Resource No.", AllowedResourceFilter);
+                        end;
+                    if (not ResourceFilterActive) or (AllowedResourceFilter <> '') then
+                        if SkillDayPlanning.FindSet() then
+                            repeat
+                                SkillTaskKey := SkillDayPlanning."Job No." + '|' + SkillDayPlanning."Job Task No.";
+                                if not SkillTaskKeys.Contains(SkillTaskKey) then
+                                    SkillTaskKeys.Add(SkillTaskKey);
+                            until SkillDayPlanning.Next() = 0;
+                end;
 
         HasPlannedRow := JobTaskByPlanned.FindSet();
         HasConstraintRow := JobTaskByConstraint.FindSet();
@@ -193,7 +248,7 @@ codeunit 50613 "GanttChartDataHandler"
             end;
             Skip := (JobTask."Job Task Type" = JobTask."Job Task Type"::"End-Total") or
                  (JobTask."Job Task Type" = JobTask."Job Task Type"::"Total");
-            if (not Skip) and (SkillFilterText <> '') and (JobTask."Job Task Type" = JobTask."Job Task Type"::Posting) then
+            if (not Skip) and ((SkillFilterText <> '') or ResourceFilterActive) and (JobTask."Job Task Type" = JobTask."Job Task Type"::Posting) then
                 Skip := not SkillTaskKeys.Contains(JobTask."Job No." + '|' + JobTask."Job Task No.");
             if not Skip then begin
                 // GetEffectivePeriod is now a plain field pick (no date math - see below), so this
@@ -390,7 +445,7 @@ codeunit 50613 "GanttChartDataHandler"
 
     // Returns only resources used by the Day Plannings GetDayPlanningsAsJson(AnchorDate, JobNo, JobTaskNo)
     // would load (same period + filters, same two passes, same Assigned-else-Requested rule as GetResourceId).
-    procedure GetResourcesAsJson(AnchorDate: Date; JobNo: Code[20]; JobTaskNo: Code[20]) JsonText: Text
+    procedure GetResourcesAsJson(AnchorDate: Date; JobNo: Text; JobTaskNo: Text) JsonText: Text
     var
         Resource: Record Resource;
         UsedResources: Dictionary of [Code[20], Boolean];
@@ -419,7 +474,7 @@ codeunit 50613 "GanttChartDataHandler"
     // Assigned-else-Requested rule as GetResourceId). Only decides which resource ROWS are listed -
     // the bars of those rows are loaded by resource, not by these filters (see
     // SetDayPlanningPassFilters).
-    local procedure CollectUsedResources(AnchorDate: Date; JobNo: Code[20]; JobTaskNo: Code[20]; var UsedResources: Dictionary of [Code[20], Boolean])
+    local procedure CollectUsedResources(AnchorDate: Date; JobNo: Text; JobTaskNo: Text; var UsedResources: Dictionary of [Code[20], Boolean])
     var
         GanttSetup: Record "Gantt Chart Setup";
         DayPlanning: Record "Day Planning";
@@ -444,7 +499,7 @@ codeunit 50613 "GanttChartDataHandler"
                 ResourceNo := UsedResourcesQuery.AssignedResourceNo;
                 if ResourceNo = '' then
                     ResourceNo := UsedResourcesQuery.RequestedResourceNo;
-                if ResourceNo <> '' then
+                if (ResourceNo <> '') and IsResourceAllowed(ResourceNo) then
                     if not UsedResources.ContainsKey(ResourceNo) then
                         UsedResources.Add(ResourceNo, true);
             end;
@@ -486,7 +541,7 @@ codeunit 50613 "GanttChartDataHandler"
     //   3: dated, no resource at all ('- NONE -' row)   6: undated placeholder, no resource at all
     // Passes 3 and 6 have no resource to filter on, so they keep the Job/Job Task/Skill filters.
     // Returns false when the pass has nothing to load (resource pass with an empty ResFilter).
-    local procedure SetDayPlanningPassFilters(var DayPlanning: Record "Day Planning"; Pass: Integer; ResFilter: Text; FromDate: Date; ToDate: Date; JobNo: Code[20]; JobTaskNo: Code[20]): Boolean
+    local procedure SetDayPlanningPassFilters(var DayPlanning: Record "Day Planning"; Pass: Integer; ResFilter: Text; FromDate: Date; ToDate: Date; JobNo: Text; JobTaskNo: Text): Boolean
     begin
         DayPlanning.Reset();
         if ((Pass = 1) or (Pass = 2) or (Pass = 4) or (Pass = 5)) and (ResFilter = '') then
@@ -501,6 +556,8 @@ codeunit 50613 "GanttChartDataHandler"
                 end;
             3, 6:
                 begin
+                    if ResourceFilterActive then
+                        exit(false); // a resource filter hides the '- NONE -' row
                     DayPlanning.SetRange("Assigned Resource No.", '');
                     DayPlanning.SetRange("Requested Resource No.", '');
                     if JobNo <> '' then
@@ -531,7 +588,7 @@ codeunit 50613 "GanttChartDataHandler"
     // Real daily capacity of the listed resources (Default scope), as a flat JSON array
     // [{"r":"RES-<No>","d":"yyyy-mm-dd","h":<summed Res. Capacity Entry.Capacity>}], for the resource
     // panel's cell colour. One query for all listed resources + the displayed period.
-    procedure GetResourceCapacityAsJson(AnchorDate: Date; JobNo: Code[20]; JobTaskNo: Code[20]) JsonText: Text
+    procedure GetResourceCapacityAsJson(AnchorDate: Date; JobNo: Text; JobTaskNo: Text) JsonText: Text
     var
         GanttSetup: Record "Gantt Chart Setup";
         UsedResources: Dictionary of [Code[20], Boolean];
@@ -591,7 +648,7 @@ codeunit 50613 "GanttChartDataHandler"
     // Cheap change marker (record count + latest SystemModifiedAt) over exactly the Day Plannings the
     // Default resource panel shows (same listed resources, same six passes). Used by page 50620 to
     // detect changes after a sub page closes.
-    procedure GetDayPlanningFingerprint(AnchorDate: Date; JobNo: Code[20]; JobTaskNo: Code[20]; var Cnt: Integer; var MaxModified: DateTime)
+    procedure GetDayPlanningFingerprint(AnchorDate: Date; JobNo: Text; JobTaskNo: Text; var Cnt: Integer; var MaxModified: DateTime)
     var
         GanttSetup: Record "Gantt Chart Setup";
         DayPlanning: Record "Day Planning";
@@ -662,7 +719,7 @@ codeunit 50613 "GanttChartDataHandler"
         ResourceNo := DayPlanning."Assigned Resource No.";
         if ResourceNo = '' then
             ResourceNo := DayPlanning."Requested Resource No.";
-        if ResourceNo <> '' then
+        if (ResourceNo <> '') and IsResourceAllowed(ResourceNo) then
             if not UsedResources.ContainsKey(ResourceNo) then
                 UsedResources.Add(ResourceNo, true);
     end;
@@ -961,7 +1018,7 @@ codeunit 50613 "GanttChartDataHandler"
         exit(GetDayPlanningsAsJson(StartData, '', ''));
     end;
 
-    procedure GetDayPlanningsAsJson(AnchorDate: date; JobNo: Code[20]) JsonText: Text
+    procedure GetDayPlanningsAsJson(AnchorDate: date; JobNo: Text) JsonText: Text
     var
         DayPlanning: Record "Day Planning";
         JsonArray: JsonArray;
@@ -970,7 +1027,7 @@ codeunit 50613 "GanttChartDataHandler"
         exit(GetDayPlanningsAsJson(AnchorDate, JobNo, ''));
     end;
 
-    procedure GetDayPlanningsAsJson(AnchorDate: date; JobNo: Code[20]; JobTaskNo: Code[20]) JsonText: Text
+    procedure GetDayPlanningsAsJson(AnchorDate: date; JobNo: Text; JobTaskNo: Text) JsonText: Text
     var
         HasMore: Boolean;
         NextCursor: Text;
@@ -994,7 +1051,7 @@ codeunit 50613 "GanttChartDataHandler"
     /// Paging is keyset-based (Cursor/NextCursor = last emitted primary key + pass), so each chunk
     /// resumes where the previous one ended instead of re-scanning from the start.
     /// </summary>
-    procedure GetDayPlanningsAsJson(AnchorDate: date; JobNo: Code[20]; JobTaskNo: Code[20]; Cursor: Text; PageSize: Integer; var HasMore: Boolean; var NextCursor: Text) JsonText: Text
+    procedure GetDayPlanningsAsJson(AnchorDate: date; JobNo: Text; JobTaskNo: Text; Cursor: Text; PageSize: Integer; var HasMore: Boolean; var NextCursor: Text) JsonText: Text
     var
         GanttSetup: Record "Gantt Chart Setup";
         DayPlanning: Record "Day Planning";
@@ -1074,7 +1131,7 @@ codeunit 50613 "GanttChartDataHandler"
     /// inserts/modifies only (a delete, or a record moved in/out of the period/scope - detected by
     /// the count not adding up: BeforeCount + created = AfterCount), so the caller reloads fully.
     /// </summary>
-    procedure GetChangedDayPlanningsAsJson(AnchorDate: Date; JobNo: Code[20]; JobTaskNo: Code[20]; Since: DateTime; BeforeCount: Integer; AfterCount: Integer; var ChangedJson: Text; var ResourcesJson: Text; var CapacityJson: Text): Boolean
+    procedure GetChangedDayPlanningsAsJson(AnchorDate: Date; JobNo: Text; JobTaskNo: Text; Since: DateTime; BeforeCount: Integer; AfterCount: Integer; var ChangedJson: Text; var ResourcesJson: Text; var CapacityJson: Text): Boolean
     var
         GanttSetup: Record "Gantt Chart Setup";
         DayPlanning: Record "Day Planning";

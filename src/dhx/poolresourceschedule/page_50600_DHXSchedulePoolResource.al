@@ -42,7 +42,7 @@ page 50600 "DHX Scheduler (Pool Resource)"
                     if AnchorDate = 0D then
                         AnchorDate := Today(); // SetAnchorDate may preset it
                     DHXDataHandler.GetWeekPeriodDates(AnchorDate, startDate, endDate);
-                    ResourceJSONTxt := DHXDataHandler.GetYUnitElementsJSON_Pool(Today(), startDate, endDate, false, PlanninJsonTxt, EarliestPlanningDate, ResourceFilter, ResourceNameFilter, SkillFilter);
+                    ResourceJSONTxt := DHXDataHandler.GetYUnitElementsJSON_Pool(Today(), startDate, endDate, false, PlanninJsonTxt, EarliestPlanningDate, GetDataResourceFilter(), ResourceNameFilter, SkillFilter);
                     if AnchorPreset then
                         EarliestPlanningDate := startDate; // open the timeline on the week the caller asked for
 
@@ -191,10 +191,13 @@ page 50600 "DHX Scheduler (Pool Resource)"
                     NewResNameFilter: Text;
                     NewSkillFilter: Text;
                 begin
+                    FilterDlg.EnableResourceGroupFilter();
+                    FilterDlg.SetResourceGroupFilter(ResourceGroupFilter);
                     FilterDlg.SetFilter(ResourceFilter, ResourceNameFilter, SkillFilter);
                     FilterDlg.RunModal();
                     if FilterDlg.IsConfirmed() then begin
                         FilterDlg.GetFilter(NewResNoFilter, NewResNameFilter, NewSkillFilter);
+                        ResourceGroupFilter := FilterDlg.GetResourceGroupFilter();
                         ResourceFilter := NewResNoFilter;
                         ResourceNameFilter := NewResNameFilter;
                         SkillFilter := NewSkillFilter;
@@ -206,6 +209,7 @@ page 50600 "DHX Scheduler (Pool Resource)"
                 begin
                     ResourceFilter := '';
                     ResourceNameFilter := '';
+                    ResourceGroupFilter := '';
                     SkillFilter := '';
                     RefreshSchedule();
                 end;
@@ -468,6 +472,7 @@ page 50600 "DHX Scheduler (Pool Resource)"
         AnchorDate: Date;
         ResourceFilter: Text;
         ResourceNameFilter: Text;
+        ResourceGroupFilter: Text;
         SkillFilter: Text;
 
     procedure SetResourceFilter(NewResourceFilter: Text)
@@ -525,7 +530,7 @@ page 50600 "DHX Scheduler (Pool Resource)"
                                                                       ResourceJSONTxt,
                                                                       EventsJsonTxt,
                                                                       EarliestPlanningDate,
-                                                                      ResourceFilter,
+                                                                      GetDataResourceFilter(),
                                                                       ResourceNameFilter,
                                                                       SkillFilter);
 
@@ -550,11 +555,39 @@ page 50600 "DHX Scheduler (Pool Resource)"
             GanttChartDataHandler.GetHolidaysAsJson(pStartDate, pEndDate));
     end;
 
+    /// <summary>
+    /// Resource filter handed to the data builders: ResourceFilter as-is, or - when a Resource
+    /// Group filter is set - the resources in that group (and in ResourceFilter) as an OR-list.
+    /// </summary>
+    local procedure GetDataResourceFilter(): Text
+    var
+        Resource: Record Resource;
+        NewFilter: Text;
+    begin
+        if ResourceGroupFilter = '' then
+            exit(ResourceFilter);
+        Resource.SetLoadFields("No.");
+        if ResourceFilter <> '' then
+            Resource.SetFilter("No.", ResourceFilter);
+        Resource.SetFilter("Resource Group No.", ResourceGroupFilter);
+        if Resource.FindSet() then
+            repeat
+                if NewFilter <> '' then
+                    NewFilter += '|';
+                NewFilter += '''' + Resource."No." + '''';
+            until Resource.Next() = 0;
+        if NewFilter = '' then
+            exit('''''');
+        exit(NewFilter);
+    end;
+
     local procedure PushResourceFilterInfo(pStartDate: Date; pEndDate: Date)
     var
         ResNameLbl: Text;
     begin
         ResNameLbl := GetResourceName(ResourceFilter);
+        if ResourceGroupFilter <> '' then
+            ResNameLbl += StrSubstNo(' (group filter: %1)', ResourceGroupFilter);
         if ResourceNameFilter <> '' then
             ResNameLbl += StrSubstNo(' (name filter: %1)', ResourceNameFilter);
         if SkillFilter <> '' then

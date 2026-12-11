@@ -159,6 +159,29 @@ codeunit 50612 "General Planning Utilities"
         exit(WorkingMinutes);
     end;
 
+    /// <summary>Filter tooltip text: "No. - Description" when the filter is a single existing Job, else the filter as-is.</summary>
+    procedure GetJobFilterCaption(pJobFilter: Text): Text
+    var
+        Job: Record Job;
+    begin
+        if (pJobFilter = '') or (StrLen(pJobFilter) > MaxStrLen(Job."No.")) then
+            exit(pJobFilter);
+        Job.SetLoadFields(Description);
+        if Job.Get(pJobFilter) then
+            exit(pJobFilter + ' - ' + Job.Description);
+        exit(pJobFilter);
+    end;
+
+    /// <summary>Filter tooltip text: "No. - Description" when Job and Job Task filters each name a single existing Job Task, else the Job Task filter as-is.</summary>
+    procedure GetJobTaskFilterCaption(pJobFilter: Text; pJobTaskFilter: Text): Text
+    var
+        JobTask: Record "Job Task";
+    begin
+        if (pJobFilter = '') or (pJobTaskFilter = '') or (StrLen(pJobFilter) > MaxStrLen(JobTask."Job No.")) or (StrLen(pJobTaskFilter) > MaxStrLen(JobTask."Job Task No.")) then
+            exit(pJobTaskFilter);
+        JobTask.SetLoadFields(Description);
+        if JobTask.Get(pJobFilter, pJobTaskFilter) then
+            exit(pJobTaskFilter + ' - ' + JobTask.Description);
+        exit(pJobTaskFilter);
+    end;
 }
-
-

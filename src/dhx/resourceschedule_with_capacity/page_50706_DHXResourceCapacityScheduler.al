@@ -39,9 +39,9 @@ page 50706 "Resource Scheduler - TimeLine"
                         AnchorDate := Today(); // SetAnchorDate may preset it
                     DHXDataHandler.GetWeekPeriodDates(AnchorDate, AnchorDate, DummyEndDate);
                     if IsResourceGroupMode() then
-                        TreeJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildTreeJson(ResourceFilter, SkillFilter)
+                        TreeJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildTreeJson(GetDataResourceFilter(), SkillFilter)
                     else
-                        TreeJsonTxt := DHXDataHandler.SkillResScheduler_BuildTreeJson(ResourceFilter, SkillFilter, AnchorDate, DummyEndDate);
+                        TreeJsonTxt := DHXDataHandler.SkillResScheduler_BuildTreeJson(GetDataResourceFilter(), SkillFilter, AnchorDate, DummyEndDate);
 
                     HasSetup := ResSchedSetup.Get(UserId);
                     if HasSetup and (ResSchedSetup."Timeline Hour Step" > 0) then
@@ -123,11 +123,11 @@ page 50706 "Resource Scheduler - TimeLine"
                 begin
                     DHXDataHandler.GetWeekPeriodDates(AnchorDate, startDate, endDate);
                     if IsResourceGroupMode() then begin
-                        CapacityJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildCapacityJson(ResourceFilter, SkillFilter, startDate, endDate);
-                        EventsJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildDayPlanningJson(ResourceFilter, SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
+                        CapacityJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildCapacityJson(GetDataResourceFilter(), SkillFilter, startDate, endDate);
+                        EventsJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildDayPlanningJson(GetDataResourceFilter(), SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
                     end else begin
-                        CapacityJsonTxt := DHXDataHandler.SkillResScheduler_BuildCapacityJson(ResourceFilter, SkillFilter, startDate, endDate);
-                        EventsJsonTxt := DHXDataHandler.SkillResScheduler_BuildDayPlanningJson(ResourceFilter, SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
+                        CapacityJsonTxt := DHXDataHandler.SkillResScheduler_BuildCapacityJson(GetDataResourceFilter(), SkillFilter, startDate, endDate);
+                        EventsJsonTxt := DHXDataHandler.SkillResScheduler_BuildDayPlanningJson(GetDataResourceFilter(), SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
                     end;
                     CurrPage.DhxScheduler.LoadCapacity(CapacityJsonTxt);
                     CurrPage.DhxScheduler.LoadData(EventsJsonTxt);
@@ -188,13 +188,13 @@ page 50706 "Resource Scheduler - TimeLine"
                     if startDate <> 0D then begin
                         AnchorDate := startDate;
                         if IsResourceGroupMode() then begin
-                            TreeJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildTreeJson(ResourceFilter, SkillFilter);
-                            CapacityJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildCapacityJson(ResourceFilter, SkillFilter, startDate, endDate);
-                            EventsJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildDayPlanningJson(ResourceFilter, SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
+                            TreeJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildTreeJson(GetDataResourceFilter(), SkillFilter);
+                            CapacityJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildCapacityJson(GetDataResourceFilter(), SkillFilter, startDate, endDate);
+                            EventsJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildDayPlanningJson(GetDataResourceFilter(), SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
                         end else begin
-                            TreeJsonTxt := DHXDataHandler.SkillResScheduler_BuildTreeJson(ResourceFilter, SkillFilter, startDate, endDate);
-                            CapacityJsonTxt := DHXDataHandler.SkillResScheduler_BuildCapacityJson(ResourceFilter, SkillFilter, startDate, endDate);
-                            EventsJsonTxt := DHXDataHandler.SkillResScheduler_BuildDayPlanningJson(ResourceFilter, SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
+                            TreeJsonTxt := DHXDataHandler.SkillResScheduler_BuildTreeJson(GetDataResourceFilter(), SkillFilter, startDate, endDate);
+                            CapacityJsonTxt := DHXDataHandler.SkillResScheduler_BuildCapacityJson(GetDataResourceFilter(), SkillFilter, startDate, endDate);
+                            EventsJsonTxt := DHXDataHandler.SkillResScheduler_BuildDayPlanningJson(GetDataResourceFilter(), SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
                         end;
 
                         if GuiAllowed() then
@@ -268,12 +268,15 @@ page 50706 "Resource Scheduler - TimeLine"
                     NewJobFilter: Text;
                     NewJobTaskFilter: Text;
                 begin
+                    FilterDlg.EnableResourceGroupFilter();
+                    FilterDlg.SetResourceGroupFilter(ResourceGroupFilter);
                     FilterDlg.SetFilter(ResourceFilter, ResourceNameFilter, SkillFilter);
                     FilterDlg.EnableJobFilter();
                     FilterDlg.SetJobFilter(JobFilter, JobTaskFilter);
                     FilterDlg.RunModal();
                     if FilterDlg.IsConfirmed() then begin
                         FilterDlg.GetFilter(NewResNoFilter, NewResNameFilter, NewSkillFilter);
+                        ResourceGroupFilter := FilterDlg.GetResourceGroupFilter();
                         // "Resource Scheduler Filter" collects a Resource No./Name/Skill triple; only
                         // Resource No. and Skill feed this add-in's tree/event filtering today (see
                         // SkillResScheduler_* procedures) - ResourceNameFilter is kept for the toolbar
@@ -301,6 +304,7 @@ page 50706 "Resource Scheduler - TimeLine"
                 begin
                     ResourceFilter := '';
                     ResourceNameFilter := '';
+                    ResourceGroupFilter := '';
                     SkillFilter := '';
                     JobFilter := '';
                     JobTaskFilter := '';
@@ -522,10 +526,12 @@ page 50706 "Resource Scheduler - TimeLine"
 
     var
         DHXDataHandler: Codeunit "DHX Data Handler";
+        PlanningUtils: Codeunit "General Planning Utilities";
         AnchorDate: Date;
         DummyEndDate: Date;
         ResourceFilter: Text;
         ResourceNameFilter: Text;
+        ResourceGroupFilter: Text;
         SkillFilter: Text;
         JobFilter: Text;
         JobTaskFilter: Text;
@@ -548,6 +554,32 @@ page 50706 "Resource Scheduler - TimeLine"
     begin
         SkillFilter := SkillCodeVal;
         ResourceFilter := '';
+    end;
+
+    /// <summary>
+    /// Resource filter handed to the data builders: ResourceFilter as-is, or - when a Resource
+    /// Group filter is set - the resources in that group (and in ResourceFilter) as an OR-list.
+    /// </summary>
+    local procedure GetDataResourceFilter(): Text
+    var
+        Resource: Record Resource;
+        NewFilter: Text;
+    begin
+        if ResourceGroupFilter = '' then
+            exit(ResourceFilter);
+        Resource.SetLoadFields("No.");
+        if ResourceFilter <> '' then
+            Resource.SetFilter("No.", ResourceFilter);
+        Resource.SetFilter("Resource Group No.", ResourceGroupFilter);
+        if Resource.FindSet() then
+            repeat
+                if NewFilter <> '' then
+                    NewFilter += '|';
+                NewFilter += '''' + Resource."No." + '''';
+            until Resource.Next() = 0;
+        if NewFilter = '' then
+            exit('''''');
+        exit(NewFilter);
     end;
 
     /// <summary>Filters the scheduler to a single Resource No. only (no Skill filter).</summary>
@@ -612,13 +644,13 @@ page 50706 "Resource Scheduler - TimeLine"
 
         DHXDataHandler.GetWeekPeriodDates(AnchorDate, startDate, endDate);
         if IsResourceGroupMode() then begin
-            TreeJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildTreeJson(ResourceFilter, SkillFilter);
-            CapacityJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildCapacityJson(ResourceFilter, SkillFilter, startDate, endDate);
-            EventsJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildDayPlanningJson(ResourceFilter, SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
+            TreeJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildTreeJson(GetDataResourceFilter(), SkillFilter);
+            CapacityJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildCapacityJson(GetDataResourceFilter(), SkillFilter, startDate, endDate);
+            EventsJsonTxt := DHXDataHandler.ResGroupResScheduler_BuildDayPlanningJson(GetDataResourceFilter(), SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
         end else begin
-            TreeJsonTxt := DHXDataHandler.SkillResScheduler_BuildTreeJson(ResourceFilter, SkillFilter, startDate, endDate);
-            CapacityJsonTxt := DHXDataHandler.SkillResScheduler_BuildCapacityJson(ResourceFilter, SkillFilter, startDate, endDate);
-            EventsJsonTxt := DHXDataHandler.SkillResScheduler_BuildDayPlanningJson(ResourceFilter, SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
+            TreeJsonTxt := DHXDataHandler.SkillResScheduler_BuildTreeJson(GetDataResourceFilter(), SkillFilter, startDate, endDate);
+            CapacityJsonTxt := DHXDataHandler.SkillResScheduler_BuildCapacityJson(GetDataResourceFilter(), SkillFilter, startDate, endDate);
+            EventsJsonTxt := DHXDataHandler.SkillResScheduler_BuildDayPlanningJson(GetDataResourceFilter(), SkillFilter, JobFilter, JobTaskFilter, startDate, endDate);
         end;
 
         if GuiAllowed() then
@@ -654,12 +686,14 @@ page 50706 "Resource Scheduler - TimeLine"
     begin
         DHXDataHandler.GetWeekPeriodDates(AnchorDate, startDate, endDate);
         ResNameLbl := GetResourceName(ResourceFilter);
+        if ResourceGroupFilter <> '' then
+            ResNameLbl += StrSubstNo(' (group filter: %1)', ResourceGroupFilter);
         if ResourceNameFilter <> '' then
             ResNameLbl += StrSubstNo(' (name filter: %1)', ResourceNameFilter);
         if SkillFilter <> '' then
             ResNameLbl += StrSubstNo(' (skill filter: %1)', SkillFilter);
         if (JobFilter <> '') or (JobTaskFilter <> '') then
-            ResNameLbl += StrSubstNo(' (job filter: %1 %2)', JobFilter, JobTaskFilter);
+            ResNameLbl += StrSubstNo(' (job filter: %1 %2)', PlanningUtils.GetJobFilterCaption(JobFilter), PlanningUtils.GetJobTaskFilterCaption(JobFilter, JobTaskFilter));
         CurrPage.DhxScheduler.SetResourceFilterInfo(
             ResourceFilter,
             ResNameLbl,
