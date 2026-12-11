@@ -641,9 +641,10 @@ function attachScaleInteraction() {
             if (!section || !section.jobNo) return;
             e.preventDefault();
             hideTooltip();
+            var img = function (f) { return '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/" + f) + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">'; };
             showRowContextMenu(e.clientX, e.clientY, [
-                { text: "Project", fn: function () { dpsInvoke("OnOpenProject", [section.jobNo]); } },
-                { text: "Project Task", fn: function () { dpsInvoke("OnOpenProjectTask", [section.jobNo, section.jobTaskNo || ""]); } }
+                { icon: img("Job.png"), text: "Project", fn: function () { dpsInvoke("OnOpenProject", [section.jobNo]); } },
+                { icon: img("Task.png"), text: "Project Task", fn: function () { dpsInvoke("OnOpenProjectTask", [section.jobNo, section.jobTaskNo || ""]); } }
             ]);
             return;
         }
