@@ -1134,3 +1134,107 @@
 }
 .dps-context-item { padding: 6px 14px; cursor: pointer; }
 .dps-context-item:hover { background: #e6f0fb; }
+
+/* Row-label hover card (showSectionTooltip): Job/Task, dates, Requested vs Assigned hours per resource. */
+.dps-sec-card {
+    padding: 10px 12px 12px;
+    min-width: 300px;
+    font-size: 11px;
+}
+
+.dps-sec-title {
+    background: #eef2f6;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f3a5a;
+    margin-bottom: 8px;
+}
+
+.dps-sec-caption {
+    text-transform: uppercase;
+    font-size: 10px;
+    color: #4a5568;
+    margin: 6px 0 4px;
+}
+
+.dps-sec-line {
+    padding: 1px 0;
+}
+
+.dps-sec-line b {
+    font-weight: 600;
+}
+
+.dps-sec-sep {
+    height: 1px;
+    background: #e3e7ee;
+    margin: 8px 0;
+}
+
+.dps-sec-dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dps-sec-label {
+    color: #6b7280;
+}
+
+.dps-sec-date {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.dps-sec-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.dps-sec-table th,
+.dps-sec-table td {
+    padding: 4px 0;
+    border-bottom: 1px solid #edf0f4;
+    font-weight: normal;
+    text-align: right;
+}
+
+.dps-sec-table th:first-child,
+.dps-sec-table td:first-child {
+    text-align: left;
+}
+
+.dps-sec-table .dps-sec-total td {
+    font-weight: 600;
+    border-bottom: none;
+}
+
+.dps-sec-outstanding {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+.dps-sec-outstanding b {
+    font-size: 12px;
+}
+
+.dps-sec-bar {
+    height: 4px;
+    background: #e5e7eb;
+    border-radius: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+
+.dps-sec-bar > div {
+    height: 100%;
+    background: #1e7d4f;
+}
+
+.dps-sec-pct {
+    margin-top: 5px;
+    color: #4a5568;
+}
