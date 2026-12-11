@@ -1449,6 +1449,7 @@ codeunit 50604 "DHX Data Handler"
         ResNo: Code[20];
         PoolNo: Code[20];
         CapSkillsCache: Dictionary of [Code[20], Text];
+        ResSkillsMap: Dictionary of [Code[20], Text];
         section_id: Text;
         New_section_id: Text;
         StartDateTxt: Text;
@@ -1650,6 +1651,7 @@ codeunit 50604 "DHX Data Handler"
                 end;
         if TempResGroup.FindSet() then begin
             Clear(DataArray);
+            BuildResourceSkillsMap(ResSkillsMap); // skills per resource for the left-panel hover tooltip
             repeat
                 // 1. Resource Group
                 Clear(GroupResObject);
@@ -1721,6 +1723,7 @@ codeunit 50604 "DHX Data Handler"
                                 ResourceObject.Add('key', TempResGroup."No." + '|' + ResourceTemp."No." + '|' + ResourceTemp."Pool Resource No.");
                                 ResourceObject.Add('label', ResourceTemp.Name);
                                 ResourceObject.Add('category', 'Resource');
+                                AddResourceSkillsJson(ResourceObject, ResourceTemp."No.", ResSkillsMap);
                                 InternalExternalChildrenArray.Add(ResourceObject);
                             until ResourceTemp.Next() = 0;
                         if InternalExternalChildrenArray.Count > 0 then begin
@@ -1736,6 +1739,7 @@ codeunit 50604 "DHX Data Handler"
                             end;
                             InternalExternalObject.Add('label', TempPool.Name);
                             InternalExternalObject.Add('open', true);
+                            AddResourceSkillsJson(InternalExternalObject, TempPool."No.", ResSkillsMap);
                             InternalExternalObject.Add('children', InternalExternalChildrenArray);
                             GroupChildrenArray.Add(InternalExternalObject);
                         end else
@@ -1746,6 +1750,7 @@ codeunit 50604 "DHX Data Handler"
                                 InternalExternalObject.Add('key', TempResGroup."No." + '|' + TempPool."No." + '|');
                                 InternalExternalObject.Add('category', 'Resource');
                                 InternalExternalObject.Add('label', TempPool.Name);
+                                AddResourceSkillsJson(InternalExternalObject, TempPool."No.", ResSkillsMap);
                                 GroupChildrenArray.Add(InternalExternalObject);
                             end;
                     until TempPool.Next() = 0;
@@ -6777,6 +6782,57 @@ codeunit 50604 "DHX Data Handler"
         SkillColorDict.Add(SkillCode, ResolvedColor);
         NextPaletteIndex += 1;
         exit(ResolvedColor);
+    end;
+
+    /// <summary>
+    /// Resource No. -> comma-joined {code, description, color, fontColor} JSON objects of its Resource
+    /// Skills, read in one pass (Skill Code + Resource Skill) for the Capacity Scheduler (page 50600)
+    /// left-panel resource hover tooltip. Colours use the same GetSkillBarColor/GetSkillFontColor
+    /// convention (and palette order) as BuildSkillFontBorderColorsJson.
+    /// </summary>
+    local procedure BuildResourceSkillsMap(var ResSkillsMap: Dictionary of [Code[20], Text])
+    var
+        SkillCodeRec: Record "Skill Code";
+        ResourceSkill: Record "Resource Skill";
+        ColorConstants: Codeunit "Visual Default Settings";
+        SkillInfo: Dictionary of [Code[10], Text];
+        SkillObj: JsonObject;
+        SkillTxt: Text;
+        ListTxt: Text;
+        PaletteIndex: Integer;
+    begin
+        Clear(ResSkillsMap);
+        if SkillCodeRec.FindSet() then
+            repeat
+                Clear(SkillObj);
+                SkillObj.Add('code', SkillCodeRec.Code);
+                SkillObj.Add('description', SkillCodeRec.Description);
+                SkillObj.Add('color', ColorConstants.GetSkillBarColor(SkillCodeRec.Code, PaletteIndex));
+                SkillObj.Add('fontColor', ColorConstants.GetSkillFontColor(SkillCodeRec.Code));
+                SkillObj.WriteTo(SkillTxt);
+                SkillInfo.Add(SkillCodeRec.Code, SkillTxt);
+                PaletteIndex += 1;
+            until SkillCodeRec.Next() = 0;
+
+        ResourceSkill.SetRange(Type, ResourceSkill.Type::Resource);
+        if ResourceSkill.FindSet() then
+            repeat
+                if SkillInfo.Get(ResourceSkill."Skill Code", SkillTxt) then
+                    if ResSkillsMap.Get(ResourceSkill."No.", ListTxt) then
+                        ResSkillsMap.Set(ResourceSkill."No.", ListTxt + ',' + SkillTxt)
+                    else
+                        ResSkillsMap.Add(ResourceSkill."No.", SkillTxt);
+            until ResourceSkill.Next() = 0;
+    end;
+
+    local procedure AddResourceSkillsJson(var ResourceObject: JsonObject; ResNo: Code[20]; var ResSkillsMap: Dictionary of [Code[20], Text])
+    var
+        SkillsArr: JsonArray;
+        ListTxt: Text;
+    begin
+        if ResSkillsMap.Get(ResNo, ListTxt) then
+            if SkillsArr.ReadFrom('[' + ListTxt + ']') then
+                ResourceObject.Add('skills', SkillsArr);
     end;
 
     /// <summary>

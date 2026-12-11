@@ -176,6 +176,12 @@ window.BOOT = function() {
         font-weight: normal !important;
         text-transform: none !important;
     }
+    /* Long pool names (e.g. "Gilbane Building Company") must not wrap to a centred 2nd line in the 20px row */
+    .dhx_matrix_scell.folder.vendor-category .dhx_scell_name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 
     /* Style for Vendor category parent cells in the left column */
     .dhx_matrix_scell.folder.vendor-category {
@@ -964,6 +970,8 @@ function Init(dataelements, EarliestPlanningDate) {
 
     setupResourceContextMenu();
 
+    setupResourceTooltip();
+
     // Notify BC
     Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnAfterInit", []);
 }
@@ -1034,6 +1042,53 @@ function setupResourceContextMenu() {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// Hover tooltip on a resource or pool row of the left panel (Resource Code / Name / one row
+// per skill in its skill colour). Top-level Group rows get none. Data = the section node itself (label +
+// "skills" array added by codeunit 50604 GetYUnitElementsJSON_Pool).
+// ═══════════════════════════════════════════════════════════════
+function setupResourceTooltip() {
+    var root = document.getElementById('scheduler_here');
+    if (!root || root._resTipWired) return;
+    root._resTipWired = true;
+
+    var tip = document.createElement('div');
+    tip.id = 'pool-res-tooltip';
+    tip.className = 'dhtmlXTooltip scheduler_tooltip tooltip';
+    document.body.appendChild(tip);
+    var shownKey = null;
+
+    function hide() { tip.style.display = 'none'; shownKey = null; }
+
+    root.addEventListener('mousemove', function (e) {
+        var row = e.target.closest('.dhx_timeline_label_row');
+        var key = row ? (row.getAttribute('data-row-id') || '') : '';
+        var parts = key.split('|');
+        if (!row || parts.length < 2 || !parts[1]) { hide(); return; } // top-level Group rows ("<grp>||Group") have no resource
+        if (key !== shownKey) {
+            var node = poolFindSection(key) || {};
+            var html = '<table class="standard-tooltip-table"><thead><tr><th>Statistic</th><th>Value</th></tr></thead><tbody>' +
+                '<tr><th>Resource Code</th><td>' + poolEscHtml(parts[1]) + '</td></tr>' +
+                '<tr><th>Name</th><td>' + poolEscHtml(node.label) + '</td></tr>';
+            (node.skills || []).forEach(function (sk) {
+                html += '<tr><th>Skill</th><td style="background:' + poolEscHtml(sk.color || 'transparent') +
+                    ';color:' + poolEscHtml(sk.fontColor || 'inherit') + '">' +
+                    poolEscHtml(sk.description || sk.code) + '</td></tr>';
+            });
+            tip.innerHTML = html + '</tbody></table>';
+            tip.style.display = 'block';
+            shownKey = key;
+        }
+        var left = e.clientX + 14, top = e.clientY + 14;
+        if (left + tip.offsetWidth > window.innerWidth) left = Math.max(0, e.clientX - tip.offsetWidth - 14);
+        if (top + tip.offsetHeight > window.innerHeight) top = Math.max(0, e.clientY - tip.offsetHeight - 14);
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+    });
+    root.addEventListener('mouseleave', hide);
+    document.addEventListener('scroll', hide, true);
+}
+
+// ═══════════════════════════════════════════════════════════════
 // Collapse/Expand All (folder rows of the tree timeline)
 // ═══════════════════════════════════════════════════════════════
 function setupCollapseAllToggle() {
@@ -1067,10 +1122,10 @@ function poolIsoWeekNumber(dateValue) {
     return Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
 }
 
-// True when the section key is a group band (a tree node with children), not a resource row.
-function poolSectionIsGroup(key) {
+// Timeline section node by key, searched recursively in the tree.
+function poolFindSection(key) {
     var tl = scheduler.matrix && scheduler.matrix.timeline;
-    if (!tl || !key) return false;
+    if (!tl || !key) return null;
     function find(list) {
         if (!Array.isArray(list)) return null;
         for (var i = 0; i < list.length; i++) {
@@ -1080,7 +1135,12 @@ function poolSectionIsGroup(key) {
         }
         return null;
     }
-    var n = find(tl.y_unit_original) || find(tl.y_unit);
+    return find(tl.y_unit_original) || find(tl.y_unit);
+}
+
+// True when the section key is a group band (a tree node with children), not a resource row.
+function poolSectionIsGroup(key) {
+    var n = poolFindSection(key);
     return !!(n && Array.isArray(n.children) && n.children.length);
 }
 
