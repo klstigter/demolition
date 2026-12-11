@@ -89,6 +89,22 @@ page 50658 CustomersOpt
                         SentFields.Add('countryRegionId');
                     end;
                 }
+                field(phoneNo; Rec."Phone No.")
+                {
+                    Caption = 'Phone No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('phoneNo');
+                    end;
+                }
+                field(mobilePhoneNo; Rec."Mobile Phone No.")
+                {
+                    Caption = 'Mobile Phone No.';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('mobilePhoneNo');
+                    end;
+                }
                 field(blocked; BlockedText)
                 {
                     Caption = 'Blocked';
@@ -120,6 +136,14 @@ page 50658 CustomersOpt
                         SentFields.Add('systemModifiedAt');
                     end;
                 }
+            }
+            // Contacts linked via Contact Business Relation (company contact + its persons).
+            // Nested EntitySetName must stay camelCase, otherwise BC only processes the first line
+            part(contacts; "Contact Opt")
+            {
+                EntityName = 'contact';
+                EntitySetName = 'contacts';
+                SubPageLink = "Opt Customer No. Filter" = field("No.");
             }
         }
     }
@@ -196,6 +220,8 @@ page 50658 CustomersOpt
         FieldMap.Add('County', 'County');
         FieldMap.Add('Post Code', 'postCode');
         FieldMap.Add('Country/Region Code', 'countryRegionId');
+        FieldMap.Add('Phone No.', 'phoneNo');
+        FieldMap.Add('Mobile Phone No.', 'mobilePhoneNo');
         FieldMap.Add('SystemCreatedAt', 'systemCreatedAt');
         FieldMap.Add('SystemModifiedAt', 'systemModifiedAt');
     end;

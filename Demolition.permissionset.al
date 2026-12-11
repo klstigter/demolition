@@ -139,6 +139,7 @@ permissionset 50600 Demolition
         page "Capacity Planning Overview" = X,
         page "CapacityApi Opt" = X,
         page "Color Picker Lookup" = X,
+        page "Contact Opt" = X,
         page CustomersOpt = X,
         page "Daily Optimizer Setup" = X,
         page "Date Lookup Dialog" = X,
