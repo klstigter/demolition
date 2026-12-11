@@ -1132,39 +1132,26 @@ function setupContextMenu() {
     var viewImg = '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/View.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">';
     menu.innerHTML =
         evItem('dp', 'OpenDayPlanningCard', viewImg, 'View') +
-        evItem('dp', 'OpenDayPlanning', '&#128197;', 'Day Plannings') +
-        evItem('any', 'OpenCapacity', '&#128202;', 'Capacity') +
+        evItem('any', 'OpenCapacitySchedulerVisual', '&#128202;', 'Capacity Scheduler') +
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
         evItem('dp', 'OpenTask', '&#128196;', 'Job Task Card') +
-        evItem('dp', 'ShowJobResources', '&#128100;', 'Job Task Resources') +
         evItem('dp', 'OpenDayPlanningVisual', '&#128248;', 'Job Task Scheduler') +
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
-        evItem('dp', 'OpenResSchedulerTimeline', '&#128101;', 'Resource Scheduler') +
-        '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
-        evItem('dp', 'OpenResourceSchedulerAssigned', '&#128101;', 'Resource Scheduler (assigned)') +
-        evItem('dp', 'OpenResourceSchedulerRequested', '&#128101;', 'Resource Scheduler (Requested)') +
-        evItem('dp', 'OpenAssignedResourceCard', '&#128100;', 'Resource Card (assigned)') +
-        evItem('dp', 'OpenRequestedResourceCard', '&#128100;', 'Resource Card (Requested)') +
+        evItem('dp', 'OpenResSchedulerTimeline', '&#128101;', 'Resource Scheduler (Skill)') +
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
         evItem('dp', 'OpenSequences', '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', 'Sequences') +
-        '<div class="dhx-ctx-item" data-action="OpenResourceCard">' +
+        '<div class="dhx-ctx-item" data-res="1" data-action="OpenResourceCard">' +
             '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/View.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>View</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenResourceSkills">' +
+        '<div class="dhx-ctx-item" data-res="1" data-action="OpenResourceSkills">' +
             '<span class="dhx-ctx-icon">&#127942;</span>Skills</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenDayPlannings">' +
-            '<span class="dhx-ctx-icon">&#128198;</span>Day Plannings</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenSequences">' +
-            '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenAssignmentBoard">' +
-            '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Assignment Board</div>' +
-        '<div class="dhx-ctx-item" data-action="ShowCapacity">' +
-            '<span class="dhx-ctx-icon">&#128202;</span>Capacity</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenSetCapacity">' +
-            '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Set_Capacity.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Set Capacity</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenCapacityScheduler">' +
+        '<div class="dhx-ctx-item" data-res="1" data-action="OpenCapacityScheduler">' +
             '<span class="dhx-ctx-icon">&#128198;</span>Capacity Scheduler</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenResourceCalendar">' +
+        '<div class="dhx-ctx-item" data-res="1" data-action="OpenResourceCalendar">' +
             '<span class="dhx-ctx-icon">&#128198;</span>Resource Calendar</div>' +
+        '<div class="dhx-ctx-item" data-res="1" data-action="OpenSequences">' +
+            '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
+        '<div class="dhx-ctx-item" data-res="1" data-action="OpenAssignmentBoard">' +
+            '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Assignment Board</div>' +
         '<div class="dhx-ctx-separator"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel">' +
             '<span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';
@@ -1183,15 +1170,9 @@ function setupContextMenu() {
             var k = el.getAttribute('data-ev');
             el.style.display = (isEvent && (k === 'any' || isDayPlanningEvent)) ? '' : 'none';
         });
-        menu.querySelector('[data-action="OpenResourceCard"]').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="OpenResourceSkills"]').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="OpenDayPlannings"]').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="OpenSequences"]:not([data-ev])').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="OpenAssignmentBoard"]').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="ShowCapacity"]').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="OpenSetCapacity"]').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="OpenCapacityScheduler"]').style.display = isResourceSection ? '' : 'none';
-        menu.querySelector('[data-action="OpenResourceCalendar"]').style.display = isResourceSection ? '' : 'none';
+        Array.prototype.forEach.call(menu.querySelectorAll('[data-res]'), function (el) {
+            el.style.display = isResourceSection ? '' : 'none';
+        });
 
         if (isSkillSection) { hideMenu(); return; } // no menu items apply to a Skill row
 

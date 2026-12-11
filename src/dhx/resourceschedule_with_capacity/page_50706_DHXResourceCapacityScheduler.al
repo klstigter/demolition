@@ -233,6 +233,10 @@ page 50706 "Resource Scheduler - TimeLine"
 
                 trigger OnEventContextMenu(eventId: Text; action: Text; payloadJson: Text)
                 begin
+                    if action = 'OpenCapacitySchedulerVisual' then begin
+                        DHXDataHandler.SkillResScheduler_OpenCapacitySchedulerByEventId(eventId);
+                        exit;
+                    end;
                     if eventId.StartsWith('CAP|') then begin
                         if action = 'OpenCapacity' then
                             DHXDataHandler.SkillResScheduler_OpenCapacityByEventId(eventId);

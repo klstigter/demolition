@@ -5910,6 +5910,47 @@ codeunit 50604 "DHX Data Handler"
     /// "Res. Capacity Entry" (it can sum several rows for the same day), so this filters by
     /// resource + week instead of looking up one entry, mirroring OpenCapacity's own filter.
     /// </summary>
+    /// <summary>
+    /// Resource Scheduler bar right-click "Capacity Scheduler": opens the visual Capacity Scheduler
+    /// for the bar's resource and day. EventId = "CAP|ResNo|YYYYMMDD|..." or a Day Planning RecordId.
+    /// </summary>
+    procedure SkillResScheduler_OpenCapacitySchedulerByEventId(EventId: Text)
+    var
+        DayPlanning: Record "Day Planning";
+        RecRef: RecordRef;
+        RecId: RecordId;
+        Parts: List of [Text];
+        ResNo: Text;
+        BarDate: Date;
+        Y: Integer;
+        M: Integer;
+        D: Integer;
+    begin
+        if EventId.StartsWith('CAP|') then begin
+            Parts := EventId.Split('|');
+            if Parts.Count() < 3 then
+                exit;
+            ResNo := Parts.Get(2);
+            if (StrLen(Parts.Get(3)) = 8) and Evaluate(Y, CopyStr(Parts.Get(3), 1, 4)) and
+               Evaluate(M, CopyStr(Parts.Get(3), 5, 2)) and Evaluate(D, CopyStr(Parts.Get(3), 7, 2))
+            then
+                BarDate := DMY2Date(D, M, Y);
+        end else begin
+            if not Evaluate(RecId, EventId) then
+                exit;
+            if not RecRef.Get(RecId) then
+                exit;
+            RecRef.SetTable(DayPlanning);
+            ResNo := DayPlanning."Assigned Resource No.";
+            if ResNo = '' then
+                ResNo := DayPlanning."Requested Resource No.";
+            BarDate := DayPlanning."Plan Date";
+        end;
+        if ResNo = '' then
+            exit;
+        ResourceMenu_Run(ResNo, 'OpenCapacityScheduler', BarDate, BarDate);
+    end;
+
     procedure SkillResScheduler_OpenCapacityByEventId(EventId: Text)
     var
         ResCap: Record "Res. Capacity Entry";
@@ -6129,6 +6170,8 @@ codeunit 50604 "DHX Data Handler"
                         CapacityScheduler.SetAnchorDate(StartDate);
                     CapacityScheduler.RunModal();
                 end;
+            'OpenResourceScheduler':
+                OpenResSchedulerTimelineForResource(CopyStr(ResNo, 1, 20), StartDate);
             'OpenResourceCalendar':
                 begin
                     if StartDate <> 0D then begin
