@@ -5794,7 +5794,9 @@ function renderManualFilterPopover() {
 // AL-driven data entry point (SetPlanningData).
 // ═══════════════════════════════════════════════════════════════
 
-const APP_MARKUP = `
+// A function, not a constant: GetImageResource is not always available yet while this file loads,
+// and calling it then aborted the whole script (blank board).
+function appMarkup() { return `
   <div id="app">
     <div id="plannerSplit" class="planner-split">
       <section id="requestPane" class="pane split-pane request-pane">
@@ -6040,7 +6042,7 @@ const APP_MARKUP = `
         </div>
       </div>
     </div>
-`;
+`; }
 
 let schedulersInitialized = false;
 
@@ -6117,7 +6119,7 @@ window.BOOT = function BOOT() {
   host.style.height = "100%";
   host.style.margin = "0";
   host.style.padding = "0";
-  host.innerHTML = APP_MARKUP;
+  host.innerHTML = appMarkup();
 
   // Show immediately — earliest point this add-in's own JS runs, well before
   // ControlReady/SetPlanningData's round-trip ever completes.

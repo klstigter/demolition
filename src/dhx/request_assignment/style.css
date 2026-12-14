@@ -12,6 +12,25 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 1050px; background: #f5f7f8; }
 #app { padding: 0 18px 28px; }
+/* Progress popup for the gap before BOOT() (wrapper.js) has drawn #app. CSS only, so it
+   still shows when the script is slow, fails to load or never runs - the "blank board" case.
+   Disappears by itself once #app exists. */
+#controlAddIn:not(:has(#app))::before {
+  content: "Loading Assignment Board...\A If this message stays, close this window and open it again.";
+  white-space: pre;
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 18px 26px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.8;
+  background: #fff;
+  border: 1px solid #d8d8d8;
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
 .app-header {
   margin: 0 -18px 14px;
   padding: 16px 22px;
