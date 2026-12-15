@@ -3190,3 +3190,17 @@ body.hierarchy-density-normal #requestScheduler .task-group-cell {
 body:has(#slotContextMenu:not([hidden])) .request-detail-tooltip,
 body:has(#slotContextMenu:not([hidden])) .assignment-detail-tooltip,
 body:has(#slotContextMenu:not([hidden])) .resource-skill-warning-tooltip { display: none !important; }
+
+/* Sequences list hover card (sequenceCardHtml), inside .request-detail-tooltip. */
+.seq-card { min-width: 300px; font-size: 11px; }
+.seq-card-title { background: #eef2f6; color: #1f3a5a; border-radius: 6px; padding: 7px 10px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.seq-card-caption { text-transform: uppercase; font-size: 10px; margin: 6px 0 4px; }
+.seq-card-sep { height: 1px; background: #e3e7ee; margin: 8px 0; }
+.seq-card-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seq-card-table { width: 100%; border-collapse: collapse; }
+.seq-card-table th, .seq-card-table td { padding: 4px 0; border-bottom: 1px solid #edf0f4; font-weight: normal; text-align: right; }
+.seq-card-table th:first-child, .seq-card-table td:first-child { text-align: left; }
+.seq-card-table .seq-card-total td { font-weight: 600; border-bottom: none; }
+.seq-card-outstanding { display: flex; justify-content: space-between; margin-top: 8px; }
+.seq-card-bar { height: 4px; background: #e5e7eb; border-radius: 2px; margin: 6px 0 5px; overflow: hidden; }
+.seq-card-bar > div { height: 100%; background: #1e7d4f; }
