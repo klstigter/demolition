@@ -356,7 +356,7 @@ window.BOOT = function() {
     }
     #dhx-ctx-menu.hidden { display: none; }
     /* Any scheduler tooltip is suppressed while the right-click menu is open (class toggled in showMenu/hideMenu) */
-    body.dhx-ctx-open .dhtmlXTooltip { display: none !important; }
+    body.dhx-ctx-open .dhtmlXTooltip, body.dhx-ctx-open #tsk-filter-tooltip-popup { display: none !important; }
     .dhx-ctx-item {
         display: flex;
         align-items: center;

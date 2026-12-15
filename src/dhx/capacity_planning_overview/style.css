@@ -1008,3 +1008,8 @@
     width: 14px;
     height: 14px;
 }
+
+/* No hover tooltips while the context menu is open */
+body:has(#cpo-tree-context-menu:not([hidden])) .cpo-event-tip,
+body:has(#cpo-tree-context-menu:not([hidden])) .cpo-daily-summary-tip,
+body:has(#cpo-tree-context-menu:not([hidden])) .dhtmlXTooltip { display: none !important; }

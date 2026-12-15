@@ -530,6 +530,7 @@ function ShowSummaryTip(e) {
     var catIdx = ResolveHoveredCategoryIndex(e);
     if (catIdx < 0) { HideSummaryTip(); return; }
     if (contextMenuEl && catIdx !== contextMenuCat) HideContextMenu(); // cursor moved to another bar: close the right-click popup
+    if (contextMenuEl) { HideSummaryTip(); return; } // no tooltip while the popup is open
     if (!summaryTipEl) {
         summaryTipEl = document.createElement("div");
         summaryTipEl.style.cssText = "display:none;position:fixed;z-index:20000;border:1px solid #d7d7d7;border-radius:6px;" +
@@ -1206,6 +1207,7 @@ function HideContextMenu() {
 // setTimeout(...,0) so the SAME right-click that opened the menu doesn't immediately close it again
 // via event bubbling to `document`.
 function ShowContextMenu(clientX, clientY, onShowData, caption, extraItems) {
+    HideSummaryTip();
     HideContextMenu(); // always clears any previous menu AND its dismiss-listener set first - see HideContextMenu's own comment for why this is the actual fix, not just cosmetic cleanup
 
     contextMenuEl = document.createElement("div");
