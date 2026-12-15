@@ -2076,9 +2076,11 @@ body.pane-resizing {
 
 /* Highlight mode: matching Sequences get a clear but non-warning blue emphasis. */
 #requestScheduler .seq-cell.sequence-skill-match {
+  border-radius: 4px;
+}
+#requestScheduler .seq-cell.sequence-skill-match.sequence-skill-active {
   background: #eaf5fb;
   box-shadow: inset 3px 0 0 #7fbad4;
-  border-radius: 4px;
 }
 
 #requestScheduler .seq-cell.sequence-skill-match .seq-title {
@@ -3204,3 +3206,43 @@ body:has(#slotContextMenu:not([hidden])) .resource-skill-warning-tooltip { displ
 .seq-card-outstanding { display: flex; justify-content: space-between; margin-top: 8px; }
 .seq-card-bar { height: 4px; background: #e5e7eb; border-radius: 2px; margin: 6px 0 5px; overflow: hidden; }
 .seq-card-bar > div { height: 100%; background: #1e7d4f; }
+
+/* Day Planning Selector (bottom panel) - mirrors the Sequence add-in's Modify Sequence selector */
+.ras-dsel-panel { margin: 0; }
+.ras-dsel-panel[hidden] { display: none; }
+.ras-dsel-head { display: flex; align-items: center; gap: 16px; padding: 6px 14px; border-bottom: 1px solid var(--border); }
+.ras-dsel-head h2 { margin: 0; font-size: 13px; }
+.ras-dsel-seq { font-size: 11px; font-weight: 650; color: var(--brand-blue); }
+.ras-dsel-legend { margin-left: auto; font-size: 11px; color: #6f7f87; display: inline-flex; align-items: center; gap: 6px; }
+.ras-dsel-timeline { display: flex; overflow-x: auto; min-height: 76px; }
+.ras-dsel-calendar { display: grid; flex: none; grid-auto-columns: 20px; }
+.ras-dsel-month { padding: 3px 8px; text-align: center; font-size: 12px; font-weight: 600; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #aab6c6; white-space: nowrap; overflow: hidden; }
+.ras-dsel-week { height: 16px; line-height: 16px; text-align: center; font-size: 10px; white-space: nowrap; overflow: hidden; border-right: 1px solid #ccd6e5; border-bottom: 1px solid #cbd5e1; }
+.ras-dsel-week.odd { background: #ece8e2; }
+.ras-dsel-day { box-sizing: border-box; width: 20px; height: 40px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-right: 1px solid #e1e7ef; background: #fff; }
+.ras-dsel-day.week-start { border-left: 1px solid #8290a3; }
+.ras-dsel-day.weekend { background: #fde4e4; }
+.ras-dsel-num { font-size: 10px; line-height: 13px; color: #26364a; }
+.ras-dsel-day.odd .ras-dsel-num { color: #1f3c9a; }
+.ras-dsel-marks { display: flex; flex-direction: column; gap: 2px; height: 9px; align-items: center; }
+.ras-dsel-mark { display: inline-block; width: 13px; height: 7px; border-radius: 2px; background: #183f9e; }
+.ras-dsel-month-btn { flex: none; align-self: flex-end; margin: 5px; white-space: nowrap; font-size: 11px; padding: 3px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; cursor: pointer; }
+.ras-dsel-month-btn:hover { background: #f0f4f9; }
+
+/* Day Task Line outside the visible work-day window: small hatched, faded blue block at the day's edge. */
+#requestScheduler .dhx_cal_event_line.request-out-of-range,
+#requestScheduler .dhx_cal_event_line.request-out-of-range[class*="request-skill-"],
+#requestScheduler .dhx_cal_event.request-out-of-range[class*="request-skill-"] .dhx_body,
+#requestScheduler .dhx_cal_event.request-out-of-range .dhx_body {
+  background: repeating-linear-gradient(-45deg,
+    rgba(0, 120, 212, .55) 0 2px, rgba(0, 120, 212, .12) 2px 6px) !important;
+  border: 2px dashed #0078d4 !important;
+  box-sizing: border-box;
+  opacity: .8;
+  color: transparent !important;
+  font-size: 0 !important;
+}
+#requestScheduler .dhx_cal_event.request-out-of-range .dhx_event_resize {
+  background: transparent !important;
+  border: 0 !important;
+}

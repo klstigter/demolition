@@ -41,12 +41,15 @@ page 50710 "DHX Request Assignment Board"
                 trigger OnAcceptSequence(PayloadJsonTxt: Text)
                 var
                     DHXDataHandler: Codeunit "DHX Data Handler";
+                    AppliedJson: Text;
                 begin
                     // JS already applied its own optimistic update for the whole-sequence drop -
                     // this is the only point where that drop actually persists (confirmed product
-                    // decision - see codeunit 50604's ReqAssign_AcceptSequence doc comment). No
-                    // need to push data back to the control afterwards.
-                    DHXDataHandler.ReqAssign_AcceptSequence(PayloadJsonTxt);
+                    // decision - see codeunit 50604's ReqAssign_AcceptSequence doc comment). The
+                    // times BC actually saved (e.g. from the Work-Hour Template) are pushed back.
+                    DHXDataHandler.ReqAssign_AcceptSequence(PayloadJsonTxt, AppliedJson);
+                    if AppliedJson <> '' then
+                        CurrPage.DhxScheduler.UpdateAssignedTimes(AppliedJson);
                 end;
 
                 trigger OnRejectSequence(PayloadJsonTxt: Text)
@@ -166,6 +169,22 @@ page 50710 "DHX Request Assignment Board"
                     RefreshPlanningData();
                 end;
 
+                trigger OnChangePeriod(StartDateTxt: Text; EndDateTxt: Text)
+                var
+                    NewStart: Date;
+                    NewEnd: Date;
+                begin
+                    if (StartDateTxt = '') or (EndDateTxt = '') then
+                        exit;
+                    if not Evaluate(NewStart, StartDateTxt, 9) then
+                        exit;
+                    if not Evaluate(NewEnd, EndDateTxt, 9) then
+                        exit;
+                    PeriodStartOverride := NewStart;
+                    PeriodEndOverride := NewEnd;
+                    RefreshPlanningData();
+                end;
+
                 #region Background-loaded remaining Day Task Lines (Part B pagination)
 
                 /// <summary>
@@ -260,6 +279,11 @@ page 50710 "DHX Request Assignment Board"
         EndDate := CurDate;
         if LatestDate > EndDate then
             EndDate := LatestDate;
+
+        if (PeriodStartOverride <> 0D) and (PeriodEndOverride >= PeriodStartOverride) then begin
+            StartDate := PeriodStartOverride;
+            EndDate := PeriodEndOverride;
+        end;
     end;
 
     local procedure IsWorkday(D: Date): Boolean
@@ -322,6 +346,8 @@ page 50710 "DHX Request Assignment Board"
     var
         JobNoFilter: Code[20];
         JobTaskNoFilter: Code[20];
+        PeriodStartOverride: Date;
+        PeriodEndOverride: Date;
         DayTaskLinesTaskId: Integer; // TaskId of the most recently enqueued day-task-lines background task; OnPageBackgroundTaskCompleted/Error discard any result whose TaskId doesn't match (superseded by a later reload)
         PendingDayTaskLinesJson: Text; // set by OnPageBackgroundTaskCompleted, delivered into the control add-in by OnPollDayTaskLinesResult (see that trigger's comment for why the split is necessary)
         PendingDayTaskLinesResultAvailable: Boolean;
