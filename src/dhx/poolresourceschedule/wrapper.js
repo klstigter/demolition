@@ -997,13 +997,17 @@ function setupResourceContextMenu() {
     }
     menu.innerHTML =
         '<div class="dhx-ctx-item" data-action="OpenResourceCard"><span class="dhx-ctx-icon">' + img('View.png') + '</span>View</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenResourceSkills"><span class="dhx-ctx-icon">&#127942;</span>Skills</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenDayPlannings"><span class="dhx-ctx-icon">&#128198;</span>Day Plannings</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenSequences"><span class="dhx-ctx-icon">' + img('Sequence_and_AssignmentBoard.png') + '</span>Sequences</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenAssignmentBoard"><span class="dhx-ctx-icon">' + img('Sequence_and_AssignmentBoard.png') + '</span>Assignment Board</div>' +
-        '<div class="dhx-ctx-item" data-action="ShowCapacity"><span class="dhx-ctx-icon">&#128202;</span>Capacity</div>' +
+        '<div class="dhx-ctx-item" data-action="OpenResourceSkills"><span class="dhx-ctx-icon">' + img('Skill.png') + '</span>Skills</div>' +
+        '<div class="dhx-ctx-separator"></div>' +
+        '<div class="dhx-ctx-item" data-action="OpenSequences"><span class="dhx-ctx-icon">' + img('Sequence.png') + '</span>Sequences</div>' +
+        '<div class="dhx-ctx-item" data-action="OpenAssignmentBoard"><span class="dhx-ctx-icon">' + img('AssignmentBoard.png') + '</span>Assignment Board</div>' +
+        '<div class="dhx-ctx-separator"></div>' +
+        '<div class="dhx-ctx-item" data-action="ShowCapacity"><span class="dhx-ctx-icon">' + img('Capacity.png') + '</span>Capacity</div>' +
         '<div class="dhx-ctx-item" data-action="OpenSetCapacity"><span class="dhx-ctx-icon">' + img('Set_Capacity.png') + '</span>Set Capacity</div>' +
-        '<div class="dhx-ctx-item" data-action="OpenResourceCalendar"><span class="dhx-ctx-icon">&#128198;</span>Resource Calendar</div>' +
+        '<div class="dhx-ctx-item" data-action="OpenAbsence"><span class="dhx-ctx-icon">' + img('Absence.png') + '</span>Absence</div>' +
+        '<div class="dhx-ctx-separator"></div>' +
+        '<div class="dhx-ctx-item" data-action="OpenDayPlannings"><span class="dhx-ctx-icon">' + img('Day_Planning.png') + '</span>Day Plannings</div>' +
+        '<div class="dhx-ctx-item" data-action="OpenResourceCalendar"><span class="dhx-ctx-icon">' + img('Calendar.png') + '</span>Resource Calendar</div>' +
         '<div class="dhx-ctx-separator"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel"><span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';
 
@@ -1034,8 +1038,8 @@ function setupResourceContextMenu() {
         if (parts.length < 2 || !parts[1] || poolSectionIsGroup(sectionId)) { hideMenu(); return; }
         target = sectionId;
         menu.className = '';
-        var left = (e.clientX + 210 > window.innerWidth) ? window.innerWidth - 214 : e.clientX;
-        var top = (e.clientY + 220 > window.innerHeight) ? window.innerHeight - 224 : e.clientY;
+        var left = (e.clientX + menu.offsetWidth > window.innerWidth) ? window.innerWidth - menu.offsetWidth - 4 : e.clientX;
+        var top = Math.max(0, (e.clientY + menu.offsetHeight > window.innerHeight) ? window.innerHeight - menu.offsetHeight - 4 : e.clientY);
         menu.style.left = left + 'px';
         menu.style.top = top + 'px';
     });

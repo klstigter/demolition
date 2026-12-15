@@ -1129,6 +1129,9 @@ function setupContextMenu() {
     function evItem(ev, action, icon, caption) {
         return '<div class="dhx-ctx-item" data-ev="' + ev + '" data-action="' + action + '"><span class="dhx-ctx-icon">' + icon + '</span>' + caption + '</div>';
     }
+    function resItem(action, image, caption) {
+        return '<div class="dhx-ctx-item" data-res="1" data-action="' + action + '"><span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/' + image) + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>' + caption + '</div>';
+    }
     var viewImg = '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/View.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">';
     menu.innerHTML =
         evItem('dp', 'OpenDayPlanningCard', viewImg, 'View') +
@@ -1139,19 +1142,19 @@ function setupContextMenu() {
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
         evItem('dp', 'OpenResSchedulerTimeline', '&#128101;', 'Resource Scheduler (Skill)') +
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
-        evItem('dp', 'OpenSequences', '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', 'Sequences') +
-        '<div class="dhx-ctx-item" data-res="1" data-action="OpenResourceCard">' +
-            '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/View.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>View</div>' +
-        '<div class="dhx-ctx-item" data-res="1" data-action="OpenResourceSkills">' +
-            '<span class="dhx-ctx-icon">&#127942;</span>Skills</div>' +
-        '<div class="dhx-ctx-item" data-res="1" data-action="OpenCapacityScheduler">' +
-            '<span class="dhx-ctx-icon">&#128198;</span>Capacity Scheduler</div>' +
-        '<div class="dhx-ctx-item" data-res="1" data-action="OpenResourceCalendar">' +
-            '<span class="dhx-ctx-icon">&#128198;</span>Resource Calendar</div>' +
-        '<div class="dhx-ctx-item" data-res="1" data-action="OpenSequences">' +
-            '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
-        '<div class="dhx-ctx-item" data-res="1" data-action="OpenAssignmentBoard">' +
-            '<span class="dhx-ctx-icon"><img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Assignment Board</div>' +
+        evItem('dp', 'OpenSequences', '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', 'Sequences') +
+        resItem('OpenResourceCard', 'View.png', 'View') +
+        resItem('OpenResourceSkills', 'Skill.png', 'Skills') +
+        '<div class="dhx-ctx-separator" data-res="1"></div>' +
+        resItem('OpenSequences', 'Sequence.png', 'Sequences') +
+        resItem('OpenAssignmentBoard', 'AssignmentBoard.png', 'Assignment Board') +
+        '<div class="dhx-ctx-separator" data-res="1"></div>' +
+        resItem('ShowCapacity', 'Capacity.png', 'Capacity') +
+        resItem('OpenSetCapacity', 'Set_Capacity.png', 'Set Capacity') +
+        resItem('OpenAbsence', 'Absence.png', 'Absence') +
+        '<div class="dhx-ctx-separator" data-res="1"></div>' +
+        resItem('OpenDayPlannings', 'Day_Planning.png', 'Day Plannings') +
+        resItem('OpenResourceCalendar', 'Calendar.png', 'Resource Calendar') +
         '<div class="dhx-ctx-separator"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel">' +
             '<span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';

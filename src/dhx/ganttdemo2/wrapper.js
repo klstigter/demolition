@@ -463,10 +463,10 @@ window.BOOT = function() {
           currentResourceId
         ]);
       });
-      makeItem(menu, "Sequences", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
+      makeItem(menu, "Sequences", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenSequences"]);
       });
-      makeItem(menu, "Assignment Board", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
+      makeItem(menu, "Assignment Board", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/AssignmentBoard.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenAssignmentBoard"]);
       });
       makeItem(markerMenu, "Day Plannings", "&#x1F4C5;", function () {
@@ -1014,8 +1014,8 @@ window.BOOT = function() {
         { label: "View",                 icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/View.png')+'" style="width:18px;height:18px;vertical-align:middle;">', cls: "ctx-open-task" },
         { label: "Day Planning",         icon: "&#x1F4C5;", cls: "ctx-open-DayPlanning" },
         { label: "Task Scheduler",  icon: "&#x1F4C5;", cls: "ctx-open-DayPlanningvisual" },
-        { label: "Sequence",             icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png')+'" style="width:18px;height:18px;vertical-align:middle;">', cls: "ctx-open-sequence" },
-        { label: "Assignment Board",     icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png')+'" style="width:18px;height:18px;vertical-align:middle;">', cls: "ctx-open-assignment" },
+        { label: "Sequence",             icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')+'" style="width:18px;height:18px;vertical-align:middle;">', cls: "ctx-open-sequence" },
+        { label: "Assignment Board",     icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/AssignmentBoard.png')+'" style="width:18px;height:18px;vertical-align:middle;">', cls: "ctx-open-assignment" },
         { sep: true },
         { label: "Add Filter",           icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/filter_image.png')+'" style="width:20px;height:20px;vertical-align:middle;">', cls: "ctx-add-filter" },
         { sep: true },

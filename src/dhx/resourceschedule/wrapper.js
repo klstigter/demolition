@@ -784,15 +784,19 @@ function setupContextMenu() {
         '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenAssignedResourceCard"><span class="dhx-ctx-icon">&#128100;</span>Resource Card (assigned)</div>' +
         '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenRequestedResourceCard"><span class="dhx-ctx-icon">&#128100;</span>Resource Card (Requested)</div>' +
         '<div class="dhx-ctx-separator" data-for="event" data-dp="1"></div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenSequences"><span class="dhx-ctx-icon">' + ctxImg('Sequence_and_AssignmentBoard.png') + '</span>Sequences</div>' +
+        '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenSequences"><span class="dhx-ctx-icon">' + ctxImg('Sequence.png') + '</span>Sequences</div>' +
         '<div class="dhx-ctx-item" data-for="resource" data-action="OpenResourceCard"><span class="dhx-ctx-icon">' + ctxImg('View.png') + '</span>View</div>' +
-        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenResourceSkills"><span class="dhx-ctx-icon">&#127942;</span>Skills</div>' +
-        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenDayPlannings"><span class="dhx-ctx-icon">&#128198;</span>Day Plannings</div>' +
-        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenSequences"><span class="dhx-ctx-icon">' + ctxImg('Sequence_and_AssignmentBoard.png') + '</span>Sequences</div>' +
-        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenAssignmentBoard"><span class="dhx-ctx-icon">' + ctxImg('Sequence_and_AssignmentBoard.png') + '</span>Assignment Board</div>' +
-        '<div class="dhx-ctx-item" data-for="resource" data-action="ShowCapacity"><span class="dhx-ctx-icon">&#128202;</span>Capacity</div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenResourceSkills"><span class="dhx-ctx-icon">' + ctxImg('Skill.png') + '</span>Skills</div>' +
+        '<div class="dhx-ctx-separator" data-for="resource"></div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenSequences"><span class="dhx-ctx-icon">' + ctxImg('Sequence.png') + '</span>Sequences</div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenAssignmentBoard"><span class="dhx-ctx-icon">' + ctxImg('AssignmentBoard.png') + '</span>Assignment Board</div>' +
+        '<div class="dhx-ctx-separator" data-for="resource"></div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="ShowCapacity"><span class="dhx-ctx-icon">' + ctxImg('Capacity.png') + '</span>Capacity</div>' +
         '<div class="dhx-ctx-item" data-for="resource" data-action="OpenSetCapacity"><span class="dhx-ctx-icon">' + ctxImg('Set_Capacity.png') + '</span>Set Capacity</div>' +
-        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenCapacityScheduler"><span class="dhx-ctx-icon">&#128198;</span>Capacity Scheduler</div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenAbsence"><span class="dhx-ctx-icon">' + ctxImg('Absence.png') + '</span>Absence</div>' +
+        '<div class="dhx-ctx-separator" data-for="resource"></div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenDayPlannings"><span class="dhx-ctx-icon">' + ctxImg('Day_Planning.png') + '</span>Day Plannings</div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenResourceCalendar"><span class="dhx-ctx-icon">' + ctxImg('Calendar.png') + '</span>Resource Calendar</div>' +
         '<div class="dhx-ctx-separator"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel">' +
             '<span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';
