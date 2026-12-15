@@ -36,6 +36,12 @@ page 50624 "Day Planning Info FactBox"
                     ToolTip = 'Specifies the task date.';
                     Caption = 'Plan Date';
                 }
+                field("Skill"; Rec."Skill")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the skill of the day planning.';
+                    Caption = 'Skill';
+                }
                 field("Data Owner"; Rec."Data Owner")
                 {
                     Caption = 'Data Owner';
