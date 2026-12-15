@@ -755,7 +755,7 @@ function showSectionTooltip(section, x, y) {
         '</div>' +
         '<div class="dps-sec-sep"></div>' +
         '<div class="dps-sec-caption">Resources &amp; hours</div>' +
-        '<table class="dps-sec-table"><thead><tr><th>Resource</th><th>Requested</th><th>Assigned</th></tr></thead><tbody>';
+        '<table class="dps-sec-table"><thead><tr><th>Resource</th><th>Open Request</th><th>Assigned</th></tr></thead><tbody>';
     list.forEach(function (r) {
         html += '<tr><td>' + escapeHtml(r.name) + '</td><td>' + h(r.requested) + '</td><td>' + h(r.assigned) + '</td></tr>';
     });

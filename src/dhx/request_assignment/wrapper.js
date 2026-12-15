@@ -849,6 +849,66 @@ function requestTooltipHtml(line) {
     </table>`;
 }
 
+// Sequences list hover card: same content as the Sequence add-in's row card (showSectionTooltip).
+function sequenceCardHtml(sequenceKey) {
+  const lines = sequenceAllLines(sequenceKey);
+  if (!lines.length) return "";
+
+  const first = lines[0];
+  const rows = new Map();
+  const unassigned = { name: "Unassigned", requested: 0, assigned: 0 };
+  const rowFor = (no, name) => {
+    if (!no) return unassigned;
+    if (!rows.has(no)) rows.set(no, { name: name || no, requested: 0, assigned: 0 });
+    return rows.get(no);
+  };
+
+  lines.forEach(line => {
+    rowFor(line.requestedResource, line.requestedResourceName).requested += Number(line.requestedHours) || 0;
+    // assignedHours is not refreshed after an assignment made on this board, so fall back to the slot length.
+    rowFor(line.assignedResource, findResource(line.assignedResource)?.label).assigned +=
+      line.assignedResource ? Number(line.assignedHours) || Number(line.assignedDuration) || 0 : 0;
+  });
+
+  const list = [...rows.values()];
+  if (unassigned.requested || unassigned.assigned) list.push(unassigned);
+
+  const totReq = list.reduce((sum, r) => sum + r.requested, 0);
+  const totAsg = list.reduce((sum, r) => sum + r.assigned, 0);
+  const pct = totReq > 0 ? Math.min(100, Math.round(totAsg / totReq * 100)) : 0;
+  const h = v => (Math.round(v * 100) / 100).toFixed(2);
+  const times = lines.map(line => line.date.getTime());
+  const ymd = time => {
+    const d = new Date(time);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  return `
+    <div class="seq-card">
+      <div class="seq-card-title">${escapeHtml(first.requiredSkill)} &middot; Seq ${escapeHtml(first.seq)}</div>
+      <div class="seq-card-caption">Job and task</div>
+      <div><b>${escapeHtml(first.projectId)}</b>&nbsp; ${escapeHtml(first.projectName)}</div>
+      <div><b>${escapeHtml(first.taskId)}</b>&nbsp; ${escapeHtml(first.taskName)}</div>
+      <div class="seq-card-sep"></div>
+      <div class="seq-card-dates">
+        <div><div>Start Date</div><b>${ymd(Math.min(...times))}</b></div>
+        <div><div>End Date</div><b>${ymd(Math.max(...times))}</b></div>
+      </div>
+      <div class="seq-card-sep"></div>
+      <div class="seq-card-caption">Resources &amp; hours</div>
+      <table class="seq-card-table">
+        <thead><tr><th>Resource</th><th>Open Request</th><th>Assigned</th></tr></thead>
+        <tbody>
+          ${list.map(r => `<tr><td>${escapeHtml(r.name)}</td><td>${h(r.requested)}</td><td>${h(r.assigned)}</td></tr>`).join("")}
+          <tr class="seq-card-total"><td>Total hours</td><td>${h(totReq)}</td><td>${h(totAsg)}</td></tr>
+        </tbody>
+      </table>
+      <div class="seq-card-outstanding"><span>Outstanding hours</span><b>${h(Math.max(0, totReq - totAsg))}</b></div>
+      <div class="seq-card-bar"><div style="width:${pct}%"></div></div>
+      <div>${pct}% assigned</div>
+    </div>`;
+}
+
 function moveRequestTooltip(clientX, clientY) {
   if (
     !requestDetailTooltip ||
@@ -3087,8 +3147,7 @@ function createRequestScheduler() {
           return `
           <div
             class="seq-cell hierarchy-clickable request-skill-${safeSkillClass(section.requiredSkill)} ${pending ? "sequence-pending-cell" : ""} ${activeSkillSequenceKey === section.key ? "sequence-skill-active" : ""} ${skillMatches ? "sequence-skill-match" : ""}"
-            data-sequence-select="${section.key}"
-            title="Required skill: ${section.requiredSkill}">
+            data-sequence-select="${section.key}">
             ${
               accepted
                 ? `<span class="seq-state-icon" title="Accepted; individual slots are independent">✓</span>`
@@ -6328,14 +6387,21 @@ window.BOOT = function BOOT() {
   document.getElementById("requestScheduler").addEventListener("mousemove", event => {
     const line =
       requestLineFromPointerTarget(event.target);
+    // The drag handle and state icon keep their own title hints; no card while a mouse button is down (drag).
+    const seqCell =
+      !event.buttons && !event.target.closest(".seq-drag, .seq-state-icon")
+        ? event.target.closest(".seq-cell[data-sequence-select]")
+        : null;
+    const html = line
+      ? requestTooltipHtml(line)
+      : seqCell ? sequenceCardHtml(seqCell.dataset.sequenceSelect) : "";
 
-    if (!line) {
+    if (!html) {
       hideRequestTooltip();
       return;
     }
 
-    requestDetailTooltip.innerHTML =
-      requestTooltipHtml(line);
+    requestDetailTooltip.innerHTML = html;
 
     requestDetailTooltip.hidden = false;
 
