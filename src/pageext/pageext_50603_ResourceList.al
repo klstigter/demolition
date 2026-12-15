@@ -79,7 +79,7 @@ pageextension 50603 "Opt ResourceList" extends "Resource List"
                 var
                     ResScheduler: page "DHX Scheduler (Pool Resource)";
                 begin
-                    //ResScheduler.SetResourceFilter(Rec."No.");
+                    ResScheduler.SetResourceFilter(GetSelectionFilter());
                     ResScheduler.RunModal();
                 end;
             }
@@ -119,7 +119,7 @@ pageextension 50603 "Opt ResourceList" extends "Resource List"
                 var
                     ResScheduler: page "Resource Calendar";
                 begin
-                    ResScheduler.SetResourceFilter(Rec."No.");
+                    ResScheduler.SetResourceFilter(GetSelectionFilter());
                     ResScheduler.RunModal();
                 end;
             }

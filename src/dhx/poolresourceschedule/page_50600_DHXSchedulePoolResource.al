@@ -263,26 +263,12 @@ page 50600 "DHX Scheduler (Pool Resource)"
                 #region Timeline Navigate
                 trigger OnTimelineNavigate(NavigateJson: Text)
                 var
-                    DHXDataHandler: Codeunit "DHX Data Handler";
-                    ResourceJSONTxt: Text;
-                    EventsJsonTxt: Text;
                     StartDate: Date;
                     EndDate: Date;
-                    Window: Dialog;
-                    LoadingLbl: Label 'Loading Capacity data...\n#1######################';
                 begin
-                    if GuiAllowed() then
-                        Window.Open(LoadingLbl);
-                    if DHXDataHandler.GetDayPlanningAsResourcesAndEventsJSon_Resource(NavigateJson, False, ResourceJSONTxt, EventsJsonTxt) then begin
-                        DHXDataHandler.GetStartEndDatesFromTimeLineJSon(NavigateJson, startDate, endDate);
-                        if GuiAllowed() then
-                            Window.Update(1, 'Rendering...');
-                        CurrPage.DhxScheduler.RefreshTimeline(ResourceJSONTxt, EventsJsonTxt, startDate); //TODO: pass resourcesJson and eventsJson
-                        AnchorDate := startDate;
-                        PushDayOffInfo(startDate, endDate);
-                    end;
-                    if GuiAllowed() then
-                        Window.Close();
+                    DHXDataHandler.GetStartEndDatesFromTimeLineJSon(NavigateJson, StartDate, EndDate);
+                    AnchorDate := StartDate;
+                    RefreshSchedule();
                 end;
                 #endregion Timeline Navigate
 

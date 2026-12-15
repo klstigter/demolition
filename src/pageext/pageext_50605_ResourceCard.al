@@ -143,8 +143,7 @@ pageextension 50605 "ResourceCard Opti" extends "Resource Card"
                 var
                     ResScheduler: page "Resource Scheduler - TimeLine";
                 begin
-                    //TODO SetFilter
-                    //ResScheduler.SetResourceFilter(Rec."No.");
+                    ResScheduler.SetResourceNoFilter(Rec."No.");
                     ResScheduler.RunModal();
                 end;
             }
@@ -155,7 +154,7 @@ pageextension 50605 "ResourceCard Opti" extends "Resource Card"
                 var
                     ResScheduler: page "DHX Scheduler (Pool Resource)";
                 begin
-                    //ResScheduler.SetResourceFilter(Rec."No.");
+                    ResScheduler.SetResourceFilter(Rec."No.");
                     ResScheduler.RunModal();
                 end;
             }
