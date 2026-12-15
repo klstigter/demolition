@@ -396,7 +396,7 @@ page 50601 "Opti Resource List"
                     var
                         ResScheduler: page "DHX Scheduler (Pool Resource)";
                     begin
-                        //ResScheduler.SetResourceFilter(Rec."No.");
+                        ResScheduler.SetResourceFilter(GetSelectionFilter());
                         ResScheduler.RunModal();
                     end;
                 }
