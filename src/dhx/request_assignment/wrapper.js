@@ -436,10 +436,182 @@ function updateSequenceScopeEditor(sequenceKey = activeScopeSequenceKey) {
     `${included} of ${total} Day Task Lines in horizon · through ${endDate.toLocaleDateString("en-GB")}`;
 }
 
+// ---------------------------------------------------------------------------
+// Day Planning Selector (bottom panel). Same calendar look as the Sequence
+// add-in's Modify Sequence selector: row 1 = Requested Day Task Lines of the
+// active sequence, row 2 = lines currently assigned to a resource (filled when
+// a sequence is dropped on a resource, cleared again on undo/reject/unassign).
+// Display only - it never changes data.
+// ---------------------------------------------------------------------------
+let daySelKey = null;
+let daySelRestoreKey = null; // sequence to re-select after a period reload (see changeBoardPeriod)
+
+function daySelIsoWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dow = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dow);
+  return Math.ceil(((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
+}
+
+// "Add Month": widen the board period by one calendar month on the left (-1) or right (+1) and have
+// AL reload the Request/Assignment panels for it. A reload discards unsaved client state, so it is
+// refused while provisional assignments are waiting for Accept/Reject.
+function changeBoardPeriod(direction) {
+  if (!workdays.length) return;
+  if (pendingSequences.size > 0) {
+    showSimplePopup("Accept or reject the provisional assignments before changing the period.");
+    return;
+  }
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const firstDay = workdays[0];
+  const lastDay = workdays[workdays.length - 1];
+  const start = direction < 0
+    ? new Date(firstDay.getFullYear(), firstDay.getMonth() - 1, 1)
+    : new Date(firstDay.getFullYear(), firstDay.getMonth(), firstDay.getDate());
+  const end = direction > 0
+    ? new Date(lastDay.getFullYear(), lastDay.getMonth() + 2, 0)
+    : new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate());
+  daySelRestoreKey = activeSkillSequenceKey;
+  Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnChangePeriod", [iso(start), iso(end)]);
+}
+
+// After a reload the selection is cleared; put the same sequence back as soon as its lines exist.
+function restoreDaySelSelection() {
+  const key = daySelRestoreKey;
+  if (!key || !sequenceRowsByKey.has(key)) return;
+  daySelRestoreKey = null;
+  activateSkillFilter(key, { render: false });
+  activateSequenceScope(key, { render: false });
+  renderAll();
+}
+
+function daySelMonthButton(direction) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "ras-dsel-month-btn";
+  b.dataset.dir = String(direction);
+  b.textContent = direction < 0 ? "← Add Month" : "Add Month →";
+  return b;
+}
+
+function renderDaySelector() {
+  const host = document.getElementById("daySelTimeline");
+  if (!host) return;
+  const label = document.getElementById("daySelSequence");
+
+  // Shown only while a Sequence row is selected (same row highlight as the Sequences column);
+  // hidden otherwise, and the planner is re-fitted to the freed/used height.
+  const key = activeSkillSequenceKey;
+  const panel = document.getElementById("daySelPanel");
+  const wasHidden = panel.hidden;
+  panel.hidden = !key;
+  if (wasHidden !== panel.hidden) fitPlannerToViewport();
+  if (!key) { daySelKey = null; host.replaceChildren(); return; }
+  daySelKey = key;
+  // Layer 2 only while the sequence is provisional (dropped, not yet accepted/rejected), and only
+  // for lines not yet saved as Assigned.
+  const showAssigned = pendingSequences.has(key);
+
+  const lines = key ? sequenceAllLines(key) : [];
+  host.replaceChildren();
+  if (!lines.length) {
+    label.textContent = "Select or drag a sequence";
+    return;
+  }
+
+  const row = sequenceRowsByKey.get(key);
+  const isAsg = l => showAssigned && l.assigned !== true && !!l.assignedResource;
+  const assignedCount = lines.filter(isAsg).length;
+  label.textContent =
+    `${row?.taskId ?? ""} · Seq ${row?.seq ?? ""} · ${lines.length} requested · ${assignedCount} assigned`;
+
+  const byDate = new Map();
+  lines.forEach(line => {
+    const k = dateOnlyKey(line.date);
+    if (!byDate.has(k)) byDate.set(k, []);
+    byDate.get(k).push(line);
+  });
+
+  // The selector always spans exactly the board period (first to last date of the Request and
+  // Assignment panels); "Add Month" changes that period, so all three stay equal.
+  const keys = workdays.length
+    ? [dateOnlyKey(workdays[0]), dateOnlyKey(workdays[workdays.length - 1])]
+    : Array.from(byDate.keys()).sort();
+  const first = new Date(keys[0] + "T12:00:00");
+  const last = new Date(keys[keys.length - 1] + "T12:00:00");
+
+  host.appendChild(daySelMonthButton(-1));
+  const cal = document.createElement("div");
+  cal.className = "ras-dsel-calendar";
+  host.appendChild(cal);
+
+  const date = new Date(first);
+  let col = 1, monthEl = null, weekEl = null;
+  while (date <= last) {
+    const week = daySelIsoWeek(date);
+    if (date.getDate() === 1 || !monthEl) {
+      monthEl = document.createElement("div");
+      monthEl.className = "ras-dsel-month";
+      monthEl.textContent = date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      monthEl.style.gridRow = "1";
+      monthEl.style.gridColumnStart = col;
+      cal.appendChild(monthEl);
+    }
+    if (col === 1 || date.getDay() === 1) {
+      weekEl = document.createElement("div");
+      weekEl.className = "ras-dsel-week " + (week % 2 ? "odd" : "even");
+      weekEl.textContent = "Week " + week;
+      weekEl.style.gridRow = "2";
+      weekEl.style.gridColumnStart = col;
+      cal.appendChild(weekEl);
+    }
+    monthEl.style.gridColumnEnd = col + 1;
+    weekEl.style.gridColumnEnd = col + 1;
+
+    const dk = dateOnlyKey(date);
+    const dayLines = byDate.get(dk) || [];
+    const cell = document.createElement("div");
+    cell.className = "ras-dsel-day" + (week % 2 ? " odd" : " even") +
+      (date.getDay() === 1 ? " week-start" : "") +
+      (date.getDay() === 0 || date.getDay() === 6 ? " weekend" : "");
+    cell.style.gridRow = "3";
+    cell.style.gridColumn = col++;
+    cell.title = date.toLocaleDateString(undefined, { dateStyle: "full" }) + " · Week " + week;
+
+    const num = document.createElement("span");
+    num.className = "ras-dsel-num";
+    num.textContent = date.getDate();
+    cell.appendChild(num);
+
+    const requested = document.createElement("div");
+    requested.className = "ras-dsel-marks";
+    const assigned = document.createElement("div");
+    assigned.className = "ras-dsel-marks assigned";
+    dayLines.forEach(line => {
+      const m = document.createElement("span");
+      m.className = "ras-dsel-mark";
+      m.title = `Requested · ${dk}`;
+      requested.appendChild(m);
+      if (isAsg(line)) {
+        const a = document.createElement("span");
+        a.className = "ras-dsel-mark";
+        a.title = `Assigned · ${findResource(line.assignedResource)?.label ?? line.assignedResource} · ${dk}`;
+        assigned.appendChild(a);
+      }
+    });
+    cell.appendChild(requested);
+    cell.appendChild(assigned);
+    cal.appendChild(cell);
+    date.setDate(date.getDate() + 1);
+  }
+  host.appendChild(daySelMonthButton(1));
+}
+
 function activateSequenceScope(sequenceKey, { render = true } = {}) {
   activeScopeSequenceKey = sequenceKey;
   getGlobalSelectionEndDate();
   updateSequenceScopeEditor(sequenceKey);
+  renderDaySelector();
   if (render) renderRequest();
 }
 
@@ -1162,6 +1334,7 @@ function activateSkillFilter(sequenceKey, { render = true } = {}) {
   activeSkillSequenceKey = sequenceKey;
   activeSkillFilter = skill;
   updateResourceFilterUi();
+  renderDaySelector();
 
   if (render) {
     renderResources();
@@ -1179,6 +1352,7 @@ function clearSkillFilter({ render = true } = {}) {
   activeSkillFilter = null;
   activeSkillSequenceKey = null;
   updateResourceFilterUi();
+  renderDaySelector();
 
   if (render) {
     renderResources();
@@ -2070,11 +2244,15 @@ function acceptSequenceKeys(sequenceKeys, undoLabel) {
       JSON.stringify({
         sequenceKey: item.sequenceKey,
         resourceId: item.resourceId,
-        lines: lines.map(line => ({
-          id: line.id,
-          startHour: line.assignedStart,
-          durationHours: line.assignedDuration
-        }))
+        // Only the lines this drop assigned. A line already saved as Assigned in Business Central
+        // is owned by its Data Owner (e.g. ProjectManager) and AL's OnModify refuses to change it.
+        lines: lines
+          .filter(line => line.assigned !== true && line.assignedResource === item.resourceId)
+          .map(line => ({
+            id: line.id,
+            startHour: line.assignedStart,
+            durationHours: line.assignedDuration
+          }))
       })
     ]);
   });
@@ -2309,8 +2487,18 @@ function assignmentBarLabel(start, end, event) {
   return `${event.skillLabel} ${hm(start)}-${hm(end)}${event.text.slice(event.skillLabel.length)}`;
 }
 
+// Assigned is authoritative: an assigned line with no requested time (duration 0) is drawn at its
+// assigned time, otherwise it collapses to 00:00 and falls outside the visible time axis.
+function requestBarSpan(line) {
+  if ((line.assigned === true || line.assignedResource) && !(Number(line.requestedDuration) > 0) && Number(line.assignedDuration) > 0) {
+    return { start: Number(line.assignedStart), duration: Number(line.assignedDuration) };
+  }
+  return { start: line.requestedStart, duration: line.requestedDuration };
+}
+
 function requestBarText(line) {
-  const timeText = `${line.requestedStart}:00–${line.requestedStart + line.requestedDuration}:00`;
+  const span = requestBarSpan(line);
+  const timeText = `${span.start}:00–${span.start + span.duration}:00`;
   // Assigned -> Assigned Resource's Name; otherwise the Requested Resource's Name (if any).
   if (!line.assignedResource) {
     return line.requestedResourceName ? `${timeText} | ${line.requestedResourceName}` : timeText;
@@ -2319,20 +2507,41 @@ function requestBarText(line) {
   return `${timeText} | ${resource?.label ?? line.assignedResource}`;
 }
 
+// A Day Task Line wholly before/after the visible work-day window cannot be drawn by the timeline
+// at all, so it is clipped to a small block at that edge of its day (black, same tooltip as a
+// normal bar). Returns "early", "late" or "" (drawn normally, incl. partial overlaps).
+const OUT_OF_RANGE_BLOCK_HOURS = 0.5;
+
+function requestOutOfRange(span) {
+  const end = span.start + span.duration;
+  if (end <= currentWorkdayStart) return "early";
+  if (span.start >= currentWorkdayEnd) return "late";
+  return "";
+}
+
 function requestEvents() {
   return dayTaskLines
     .filter(line => requestLineMatchesFilters(line))
-    .map(line => ({
+    .map(line => {
+    const span = requestBarSpan(line);
+    const outOfRange = requestOutOfRange(span);
+    const startHour = outOfRange === "early" ? currentWorkdayStart
+      : outOfRange === "late" ? currentWorkdayEnd - OUT_OF_RANGE_BLOCK_HOURS : span.start;
+    const endHour = outOfRange === "early" ? currentWorkdayStart + OUT_OF_RANGE_BLOCK_HOURS
+      : outOfRange === "late" ? currentWorkdayEnd : span.start + span.duration;
+    return {
+    outOfRange,
     id: line.id,
-    text: requestBarText(line),
-    start_date: atTime(line.date, line.requestedStart),
-    end_date: atTime(line.date, line.requestedStart + line.requestedDuration),
+    text: outOfRange ? "" : requestBarText(line),
+    start_date: atTime(line.date, startHour),
+    end_date: atTime(line.date, endHour),
     sequence_id: line.sequenceKey,
     taskId: line.taskId,
     seq: line.seq,
     dayTaskLineId: line.id,
     assigned: !!line.assignedResource
-  }));
+  };
+  });
 }
 
 function lineAssignmentTimeMatchesRequest(line) {
@@ -2694,6 +2903,16 @@ function showSlotContextMenu(event, targetInfo) {
       caption: "Modify sequence",
       icon: "modify",
       action: () => openModifySequencePanel(targetInfo.sequenceKey)
+    });
+
+    // Day Plannings list filtered to this sequence row (Job / Task / Skill / Sequence No.).
+    addContextMenuItem({
+      caption: "Day Plannings",
+      iconHtml: `<img src="${Microsoft.Dynamics.NAV.GetImageResource("images/Day_Planning.png")}" style="width:14px;height:14px;vertical-align:middle;pointer-events:none;">`,
+      action: () => {
+        const first = sequenceAllLines(targetInfo.sequenceKey)[0];
+        if (first) Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnDayPlanningBarAction", [first.id, "OpenSequenceDayPlannings:" + dateOnlyKey(workdays[0])]);
+      }
     });
   }
 
@@ -3139,14 +3358,10 @@ function createRequestScheduler() {
           const accepted = sequenceIsAccepted(section.key);
           const pending = sequenceIsPending(section.key);
           const allAssigned = !accepted && sequenceAllLinesAssigned(section.key);
-          const skillMatches =
-            sequenceSkillBehavior === "highlight" &&
-            !!activeSkillFilter &&
-            section.requiredSkill === activeSkillFilter;
 
           return `
           <div
-            class="seq-cell hierarchy-clickable request-skill-${safeSkillClass(section.requiredSkill)} ${pending ? "sequence-pending-cell" : ""} ${activeSkillSequenceKey === section.key ? "sequence-skill-active" : ""} ${skillMatches ? "sequence-skill-match" : ""}"
+            class="seq-cell hierarchy-clickable request-skill-${safeSkillClass(section.requiredSkill)} ${pending ? "sequence-pending-cell" : ""} ${activeSkillSequenceKey === section.key ? "sequence-skill-active" : ""} "
             data-sequence-select="${section.key}">
             ${
               accepted
@@ -3199,7 +3414,8 @@ function createRequestScheduler() {
     const skillClass =
       ` request-skill-${safeSkillClass(line?.requiredSkill ?? sequenceRequiredSkill(event.sequence_id))}`;
 
-    return `${event.assigned ? "request-assigned" : "request-event"} ${idClass}${selectedClass}${pendingClass}${acceptedClass}${scopeClass}${timeCompareClass}${skillClass}`;
+    const rangeClass = event.outOfRange ? ` request-out-of-range request-out-of-range-${event.outOfRange}` : "";
+    return `${event.assigned ? "request-assigned" : "request-event"} ${idClass}${rangeClass}${selectedClass}${pendingClass}${acceptedClass}${scopeClass}${timeCompareClass}${skillClass}`;
   };
 
   sch.templates.event_bar_text = function(start, end, event) {
@@ -4066,9 +4282,12 @@ function fitPlannerToViewport() {
   const viewportHeight =
     document.documentElement.clientHeight || window.innerHeight;
 
+  const daySel = document.getElementById("daySelPanel");
+  const daySelHeight = daySel && !daySel.hidden ? daySel.offsetHeight + 16 : 0;
+
   const available = Math.max(
     460,
-    viewportHeight - Math.max(0, rect.top) - bottomMargin
+    viewportHeight - Math.max(0, rect.top) - bottomMargin - daySelHeight
   );
 
   plannerSplit.style.height = `${available}px`;
@@ -4852,6 +5071,7 @@ function renderResources() {
 function renderAll() {
   renderRequest();
   renderResources();
+  renderDaySelector();
 }
 
 // ---------------------------------------------------------------------------
@@ -6049,6 +6269,15 @@ function appMarkup() { return `
           </div>
       </section>
     </div>
+
+    <section id="daySelPanel" class="pane ras-dsel-panel" hidden>
+      <div class="ras-dsel-head">
+        <h2>Day Planning Selector</h2>
+        <span id="daySelSequence" class="ras-dsel-seq">Select or drag a sequence</span>
+        <span class="ras-dsel-legend"><i class="ras-dsel-mark"></i>Requested (row 1) · Assigned (row 2)</span>
+      </div>
+      <div id="daySelTimeline" class="ras-dsel-timeline"></div>
+    </section>
   </div>
 
     <div id="sequenceDragTooltip" class="sequence-drag-tooltip" hidden></div>
@@ -6219,6 +6448,11 @@ window.BOOT = function BOOT() {
   plannerSplit = document.getElementById("plannerSplit");
   requestPane = document.getElementById("requestPane");
   resourcePane = document.getElementById("resourcePane");
+  document.getElementById("daySelTimeline").addEventListener("click", event => {
+    const b = event.target.closest("button[data-dir]");
+    if (!b) return;
+    changeBoardPeriod(Number(b.dataset.dir));
+  });
   paneSplitter = document.getElementById("paneSplitter");
   sequenceDragTooltip = document.getElementById("sequenceDragTooltip");
   assignmentDetailTooltip = document.getElementById("assignmentDetailTooltip");
@@ -7076,6 +7310,7 @@ window.BOOT = function BOOT() {
     manualFilterPopover.hidden = true;
 
     updateResourceFilterUi();
+    renderDaySelector();
     renderResources();
 
     resultStatus.textContent = "Resource skill filter reset.";
@@ -7328,6 +7563,7 @@ function AppendDayTaskLines(dayTaskLinesJsonTxt) {
     // pagination feature exists to avoid).
     rebuildRequestTree();
     renderAll();
+    restoreDaySelSelection();
 
     // Refresh the "N of M Day Task Lines in horizon" toolbar label and the
     // scope-editor date bounds - both are derived from dayTaskLines.length
@@ -7340,6 +7576,28 @@ function AppendDayTaskLines(dayTaskLinesJsonTxt) {
   }
 }
 window.AppendDayTaskLines = AppendDayTaskLines;
+
+// AL-callable: the times BC actually saved on Accept (e.g. taken from the Work-Hour Template when
+// the drop carried 0 hours). Payload: [{ id, startHour, durationHours, assignedHours, idleMinutes }].
+function UpdateAssignedTimes(appliedJsonTxt) {
+  try {
+    const applied = JSON.parse(appliedJsonTxt);
+    if (!Array.isArray(applied)) return;
+    applied.forEach(item => {
+      const line = findLine(item.id);
+      if (!line) return;
+      line.assignedStart = Number(item.startHour);
+      line.assignedDuration = Number(item.durationHours);
+      line.assignedHours = Number(item.assignedHours);
+      line.assignedIdleMinutes = Number(item.idleMinutes);
+      line.assigned = true;
+    });
+    renderAll();
+  } catch (e) {
+    console.error("UpdateAssignedTimes failed:", e);
+  }
+}
+window.UpdateAssignedTimes = UpdateAssignedTimes;
 
 // AL-callable: SetColors - applies "Daily Optimizer Setup"."Tooltip Background Color"/"Tooltip
 // Font Color" (via codeunit 50609's GetTooltipBackgroundColor/GetTooltipFontColor) to every
@@ -7469,6 +7727,8 @@ function SetPlanningData(planningDataJsonTxt) {
   updateSequenceScopeEditor(null);
   updateResourceFilterUi();
 
+  const reloadedWithSchedulers = schedulersInitialized;
+
   if (!schedulersInitialized) {
     schedulersInitialized = true;
 
@@ -7532,7 +7792,15 @@ function SetPlanningData(planningDataJsonTxt) {
   dragStatus.textContent = "Ready";
   resultStatus.textContent = "No assignments yet";
 
+  // The timelines were sized from the first load's workdays; on a reload with a different period
+  // (Add Month) they must be re-ranged, otherwise they keep stopping at the old last date.
+  if (reloadedWithSchedulers) {
+    applySchedulerTimelineSetup(requestScheduler, "request");
+    applySchedulerTimelineSetup(resourceScheduler, "resources");
+  }
+
   renderAll();
+  restoreDaySelSelection();
   updateUndoButton();
   updateDecisionButtons();
 

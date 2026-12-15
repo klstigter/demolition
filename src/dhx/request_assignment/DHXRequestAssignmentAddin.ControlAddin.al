@@ -49,6 +49,8 @@ controladdin DHXRequestAssignmentAddin
     // batch into the existing dayTaskLines array and calls rebuildRequestTree()/renderAll() once
     // for the merged set - never routes through SetPlanningData's full-reset path.
     procedure AppendDayTaskLines(DayTaskLinesJsonTxt: Text);
+    // Pushes the times BC actually saved on Accept back to the board.
+    procedure UpdateAssignedTimes(AppliedJsonTxt: Text);
     // Companion to OnPollDayTaskLinesResult below - called right after every day-task-lines
     // background task is enqueued (a normal synchronous AL call, not from the completion trigger)
     // so JS knows to (re)start its bounded poll loop. Same shape as ganttdemo2's
@@ -100,6 +102,8 @@ controladdin DHXRequestAssignmentAddin
     // unsaved client-side state and ask AL for a fresh SetPlanningData load instead - see page
     // 50710's OnRequestReset trigger.
     event OnRequestReset();
+    // JS asks AL to reload the board for an ISO (YYYY-MM-DD) start/end date.
+    event OnChangePeriod(StartDateTxt: Text; EndDateTxt: Text);
     // JS-initiated poll asking "is a background-task result ready yet?" (see page 50710's
     // OnPollDayTaskLinesResult / EnqueueDayTaskLinesBackgroundTask, and codeunit "ReqAssign BG Day
     // Task Lines") - a normal synchronous trigger call, so AL answering it with

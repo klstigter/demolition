@@ -91,6 +91,17 @@ report 50600 "RepairData"
                         ToolTip = 'Deletes all default dimensions of this company, including account type defaults, so posting cannot stop on a mandatory dimension.';
                     }
                 }
+                group(DayPlanningRepairs)
+                {
+                    Caption = 'Day Planning';
+
+                    field(fldUndoAcceptTest; UndoAcceptTest)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Undo accidental Accept test: Job 50000 / WO-NEW-0009 / ELEKTR / Seq 1';
+                        ToolTip = 'Resets the assignment side (resource, pool resource, times, idle minutes, hours, Assigned) of the lines of Job 50000 / WO-NEW-0009 / ELEKTR / Sequence 1 that a test of the Request/Assignment board wrongly assigned. Day Line No. 1370000 and every requested field are not changed.';
+                    }
+                }
             }
         }
     }
@@ -109,7 +120,7 @@ report 50600 "RepairData"
         BlankAccounts: Integer;
         DimDeleted: Integer;
     begin
-        if not (MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim) then
+        if not (MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim or UndoAcceptTest) then
             exit;
         // all questions before the first change, so answering No never leaves a half run
         if DeleteCapacity and GuiAllowed() then
@@ -133,7 +144,11 @@ report 50600 "RepairData"
         if DeleteDefaultDim then
             DimDeleted := DeleteAllDefaultDimensions();
 
-        Message(ResultMsg, Moved, Deleted, Created, Skipped, GenCreated, GenUpdated, VATCreated, VATUpdated, BlankAccounts, DimDeleted);
+        if UndoAcceptTest then
+            UndoAccidentalAcceptTest();
+
+        if MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim then
+            Message(ResultMsg, Moved, Deleted, Created, Skipped, GenCreated, GenUpdated, VATCreated, VATUpdated, BlankAccounts, DimDeleted);
         if Incomplete > 0 then
             Message(IncompleteMsg, Incomplete);
     end;
@@ -145,6 +160,7 @@ report 50600 "RepairData"
         CompleteGenSetup: Boolean;
         CompleteVATSetup: Boolean;
         DeleteDefaultDim: Boolean;
+        UndoAcceptTest: Boolean;
         DeleteDefaultDimQst: Label 'Do you want to delete ALL default dimensions of this company?';
         IncompleteMsg: Label '%1 moved absence(s) have no resource, reason or date. Complete or delete them in the Resource Absence List.', Comment = '%1 = number of absences';
         DeleteCapacityQst: Label 'Do you want to delete ALL resource capacity entries of this company?';
@@ -772,6 +788,38 @@ report 50600 "RepairData"
             until DayPlanning.Next() = 0;
 
         Message('%1 Day Planning line(s) of resource %2 deleted, %3 line(s) with blank Skill set to %4.', Deleted, ResourceNo, Updated, SkillCode.Code);
+    end;
+
+    /// <summary>
+    /// One-off repair: a test of the Request/Assignment board's Accept wrongly assigned lines of Job 50000 /
+    /// WO-NEW-0009 / ELEKTR / Sequence 1. Every assigned line except Day Line No. 1370000 (assigned originally)
+    /// goes back to unassigned: only the assignment side is reset. Direct assignment and Modify(false): no
+    /// table trigger runs.
+    /// </summary>
+    local procedure UndoAccidentalAcceptTest()
+    var
+        DayPlanning: Record "Day Planning";
+        LinesReset: Integer;
+    begin
+        DayPlanning.SetRange("Job No.", '50000');
+        DayPlanning.SetRange("Job Task No.", 'WO-NEW-0009');
+        DayPlanning.SetRange(Skill, 'ELEKTR');
+        DayPlanning.SetRange("Sequence No.", 1);
+        DayPlanning.SetFilter("Assigned Resource No.", '<>%1', '');
+        DayPlanning.SetFilter("Day Line No.", '<>%1', 1370000);
+        if DayPlanning.FindSet(true) then
+            repeat
+                DayPlanning."Assigned Resource No." := '';
+                DayPlanning."Assigned Pool Resource No." := '';
+                DayPlanning."Start Time Assigned" := 0T;
+                DayPlanning."End Time Assigned" := 0T;
+                DayPlanning."Idle Minutes Assigned" := 0;
+                DayPlanning."Assigned Hours" := 0;
+                DayPlanning.Assigned := false;
+                DayPlanning.Modify(false);
+                LinesReset += 1;
+            until DayPlanning.Next() = 0;
+        Message('%1 Day Planning line(s) of Job 50000 / WO-NEW-0009 / ELEKTR / Sequence 1 reset to unassigned.', LinesReset);
     end;
 
     local procedure DeleteEntries()

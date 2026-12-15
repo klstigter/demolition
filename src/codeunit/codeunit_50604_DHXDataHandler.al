@@ -9,6 +9,10 @@ codeunit 50604 "DHX Data Handler"
         // equivalent named status-colour convention exists in codeunit 50609, so kept static.
         ReqAssignOkStatusBackgroundColorTok: Label '#DDF2E5', Locked = true;
         ReqAssignOkStatusTextColorTok: Label '#26613A', Locked = true;
+        // Work-Hour Template lookup caches for ReqAssign_TemplateDefaultTimes (runs per line).
+        ReqAssignTaskTemplateCache: Dictionary of [Text, Code[20]];
+        ReqAssignSetupTemplate: Code[20];
+        ReqAssignSetupTemplateLoaded: Boolean;
         // Resource No. -> Name cache for CPO_BuildDayPlanningLineObj's 'assignedResourceName'.
         CPO_ResourceNameCache: Dictionary of [Code[20], Text];
 
@@ -3104,9 +3108,18 @@ codeunit 50604 "DHX Data Handler"
     procedure DayPlanningBar_Run(DayPlanning: Record "Day Planning"; Action: Text)
     var
         PipeId: Text;
+        ActionParts: List of [Text];
+        FromDate: Date;
     begin
         PipeId := DayPlanning."Job No." + '|' + DayPlanning."Job Task No." + '|' +
                   Format(DayPlanning."Plan Date", 0, 9) + '|' + Format(DayPlanning."Day Line No.");
+        if Action.Contains(':') then begin
+            ActionParts := Action.Split(':');
+            Action := ActionParts.Get(1);
+            if ActionParts.Count() > 1 then
+                if not Evaluate(FromDate, ActionParts.Get(2), 9) then
+                    FromDate := 0D;
+        end;
         case Action of
             'OpenDayPlanning':
                 OpenDayPlanning(PipeId);
@@ -3132,7 +3145,25 @@ codeunit 50604 "DHX Data Handler"
                 OpenRequestedResourceCard(PipeId);
             'OpenSequences':
                 OpenSequenceForDayPlanning(DayPlanning);
+            'OpenSequenceDayPlannings':
+                OpenDayPlanningsForSequence(DayPlanning, FromDate);
         end;
+    end;
+
+    local procedure OpenDayPlanningsForSequence(DayPlanning: Record "Day Planning"; FromDate: Date)
+    var
+        SequenceDayPlanning: Record "Day Planning";
+        DayPlannings: Page "Day Plannings";
+    begin
+        SequenceDayPlanning.SetRange("Job No.", DayPlanning."Job No.");
+        SequenceDayPlanning.SetRange("Job Task No.", DayPlanning."Job Task No.");
+        SequenceDayPlanning.SetRange(Skill, DayPlanning.Skill);
+        SequenceDayPlanning.SetRange("Sequence No.", DayPlanning."Sequence No.");
+        if FromDate <> 0D then
+            SequenceDayPlanning.SetFilter("Plan Date", '>=%1', FromDate);
+        Clear(DayPlannings);
+        DayPlannings.SetTableView(SequenceDayPlanning);
+        DayPlannings.RunModal();
     end;
 
     /// <summary>
@@ -7130,6 +7161,62 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
+    /// Requested start/duration (decimal hours) from the effective Work-Hour Template, for lines with
+    /// no stored "Start Time Requested". Mirrors "Day Planning Mgt".ApplyTemplateTimes without modifying the record.
+    /// </summary>
+    local procedure ReqAssign_TemplateDefaultTimes(DayPlanning: Record "Day Planning"; var StartHour: Decimal; var DurationHours: Decimal): Boolean
+    var
+        JobTask: Record "Job Task";
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        WorkHourTemplate: Record "Work-Hour Template";
+        TaskKey: Text;
+        TemplateCode: Code[20];
+        DayHours: Decimal;
+    begin
+        TaskKey := DayPlanning."Job No." + '|' + DayPlanning."Job Task No.";
+        if not ReqAssignTaskTemplateCache.Get(TaskKey, TemplateCode) then begin
+            if JobTask.Get(DayPlanning."Job No.", DayPlanning."Job Task No.") then
+                TemplateCode := JobTask."Work Hour Template";
+            ReqAssignTaskTemplateCache.Add(TaskKey, TemplateCode);
+        end;
+        if TemplateCode = '' then begin
+            if not ReqAssignSetupTemplateLoaded then begin
+                if DailyOptimizerSetup.Get() then
+                    ReqAssignSetupTemplate := DailyOptimizerSetup."Work hour Template";
+                ReqAssignSetupTemplateLoaded := true;
+            end;
+            TemplateCode := ReqAssignSetupTemplate;
+        end;
+        if TemplateCode = '' then
+            exit(false);
+        if not WorkHourTemplate.Get(TemplateCode) then
+            exit(false);
+        if WorkHourTemplate."Default Start Time" = 0T then
+            exit(false);
+        case Date2DWY(DayPlanning."Plan Date", 1) of
+            1:
+                DayHours := WorkHourTemplate.Monday;
+            2:
+                DayHours := WorkHourTemplate.Tuesday;
+            3:
+                DayHours := WorkHourTemplate.Wednesday;
+            4:
+                DayHours := WorkHourTemplate.Thursday;
+            5:
+                DayHours := WorkHourTemplate.Friday;
+            6:
+                DayHours := WorkHourTemplate.Saturday;
+            7:
+                DayHours := WorkHourTemplate.Sunday;
+        end;
+        if DayHours <= 0 then
+            exit(false);
+        StartHour := ReqAssign_TimeToDecimalHours(WorkHourTemplate."Default Start Time");
+        DurationHours := DayHours + WorkHourTemplate."Non Working Minutes" / 60;
+        exit(true);
+    end;
+
+    /// <summary>
     /// Builds ONE "dayTaskLines" entry's JsonObject for a single already-loaded Day Planning row -
     /// the shared core behind ReqAssign_BuildDayTaskLinesJson (full/unpaged), ReqAssign_
     /// BuildDayTaskLinesJson_Paged (first page) and ReqAssign_BuildDayTaskLinesJson_ForKeys
@@ -7230,6 +7317,7 @@ codeunit 50604 "DHX Data Handler"
         LineObj.Add('assignedStart', AssignedStart);
         LineObj.Add('assignedDuration', AssignedDuration);
         LineObj.Add('assignedResource', DayPlanning."Assigned Resource No.");
+        LineObj.Add('assigned', DayPlanning.Assigned);
         LineObj.Add('requestedResource', DayPlanning."Requested Resource No.");
         LineObj.Add('requestedResourceName', ReqResName);
         LineObj.Add('planStatus', Format(DayPlanning."Plan Status"));
@@ -7737,8 +7825,12 @@ codeunit 50604 "DHX Data Handler"
     /// whole-sequence drops purely client-side/provisional until Accept fires. Every line in the
     /// payload shares the one target resourceId.
     /// </summary>
-    procedure ReqAssign_AcceptSequence(PayloadJsonTxt: Text)
+    procedure ReqAssign_AcceptSequence(PayloadJsonTxt: Text; var AppliedJsonTxt: Text)
     var
+        AppliedArr: JsonArray;
+        AppliedObj: JsonObject;
+        IdTxt: Text;
+        NoTemplateErr: Label 'Cannot assign Day Planning %1 %2 %3: no Work-Hour Template with a Default Start Time and working hours on %4 was found on the Job Task or in the Daily Optimizer Setup.', Comment = '%1 = Job No., %2 = Job Task No., %3 = Day Line No., %4 = Plan Date';
         PayloadObj: JsonObject;
         LinesArr: JsonArray;
         LineTok: JsonToken;
@@ -7751,8 +7843,11 @@ codeunit 50604 "DHX Data Handler"
         ResourceId: Text;
         StartHour: Decimal;
         DurationHours: Decimal;
+        TemplStart: Decimal;
+        TemplDuration: Decimal;
         i: Integer;
     begin
+        AppliedJsonTxt := '';
         PayloadObj.ReadFrom(PayloadJsonTxt);
         PayloadObj.Get('resourceId', JToken);
         ResourceId := JToken.AsValue().AsText();
@@ -7762,14 +7857,30 @@ codeunit 50604 "DHX Data Handler"
             LinesArr.Get(i, LineTok);
             LineObj := LineTok.AsObject();
             LineObj.Get('id', JToken);
-            ReqAssign_ParseId(JToken.AsValue().AsText(), JobNo, JobTaskNo, DayLineNo);
+            IdTxt := JToken.AsValue().AsText();
+            ReqAssign_ParseId(IdTxt, JobNo, JobTaskNo, DayLineNo);
             LineObj.Get('startHour', JToken);
             StartHour := JToken.AsValue().AsDecimal();
             LineObj.Get('durationHours', JToken);
             DurationHours := JToken.AsValue().AsDecimal();
-            if DayPlanning.Get(JobNo, JobTaskNo, DayLineNo) then
+            if DayPlanning.Get(JobNo, JobTaskNo, DayLineNo) then begin
+                if DurationHours <= 0 then begin
+                    if not ReqAssign_TemplateDefaultTimes(DayPlanning, TemplStart, TemplDuration) then
+                        Error(NoTemplateErr, DayPlanning."Job No.", DayPlanning."Job Task No.", DayPlanning."Day Line No.", DayPlanning."Plan Date");
+                    StartHour := TemplStart;
+                    DurationHours := TemplDuration;
+                end;
                 ReqAssign_ApplyAssignment(DayPlanning, ResourceId, true, StartHour, DurationHours);
+                Clear(AppliedObj);
+                AppliedObj.Add('id', IdTxt);
+                AppliedObj.Add('startHour', StartHour);
+                AppliedObj.Add('durationHours', DurationHours);
+                AppliedObj.Add('assignedHours', DayPlanning."Assigned Hours");
+                AppliedObj.Add('idleMinutes', DayPlanning."Idle Minutes Assigned");
+                AppliedArr.Add(AppliedObj);
+            end;
         end;
+        AppliedArr.WriteTo(AppliedJsonTxt);
     end;
 
     /// <summary>
