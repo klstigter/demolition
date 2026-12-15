@@ -6097,7 +6097,9 @@ codeunit 50604 "DHX Data Handler"
 
         DayPlanning.Reset();
         if IdFilter = '' then
-            DayPlanning.SetRange("Job No.", '<none>')
+            // Empty list: a new random id matches nothing. A dummy value on a field such as "Job No." would be
+            // taken over by the page as a real value and fail its table relation.
+            DayPlanning.SetRange(SystemId, CreateGuid())
         else
             DayPlanning.SetFilter(SystemId, IdFilter);
         Page.Run(Page::"Day Plannings", DayPlanning);
@@ -6115,7 +6117,7 @@ codeunit 50604 "DHX Data Handler"
 
     /// <summary>
     /// Single dispatcher for the standard resource-list right-click menu used by every resource list
-    /// (View, Skills, Day Plannings, Sequences, Capacity, Capacity Scheduler, Resource Calendar).
+    /// (View, Skills, Sequences, Assignment Board, Capacity, Set Capacity, Absence, Day Plannings, Resource Calendar).
     /// StartDate/EndDate = the calling page's displayed period (0D = unfiltered); Capacity Scheduler
     /// and Resource Calendar are anchored on StartDate's week.
     /// </summary>
@@ -6135,6 +6137,7 @@ codeunit 50604 "DHX Data Handler"
         AssignmentBoard: Page "DHX Request Assignment Board";
         SetCapacityPage: Page "Resource Capacity Settings Opt";
         SetCapacityResource: Record Resource;
+        ResourceAbsence: Record "Resource Absence";
         WeekStart: Date;
         WeekEnd: Date;
     begin
@@ -6160,6 +6163,12 @@ codeunit 50604 "DHX Data Handler"
                     SetCapacityPage.SetTableView(SetCapacityResource);
                     SetCapacityPage.SetPeriod(StartDate, EndDate);
                     SetCapacityPage.RunModal();
+                end;
+            'OpenAbsence':
+                begin
+                    // Same page + link as the Resource Card's "Absence" action.
+                    ResourceAbsence.SetRange("Resource No.", CopyStr(ResNo, 1, MaxStrLen(ResourceAbsence."Resource No.")));
+                    Page.RunModal(Page::"Resource Absence List", ResourceAbsence);
                 end;
             'ShowCapacity':
                 SkillResScheduler_ShowCapacityForResource(ResNo, StartDate, EndDate);

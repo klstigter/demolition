@@ -1609,7 +1609,7 @@ function setupContextMenu() {
         '<div class="dhx-ctx-item" data-for="section" data-action="OpenDayPlanningVisual">' +
             '<span class="dhx-ctx-icon">&#x1F4C5;</span>Task Scheduler</div>' +
         '<div class="dhx-ctx-item" data-for="section" data-action="OpenSequences">' +
-            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
         '<div class="dhx-ctx-separator" data-for="section"></div>' +
         '<div class="dhx-ctx-item" data-for="section" data-action="AddFilter">' +
             '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/filter_image.png')+'" style="width:20px;height:20px;vertical-align:middle;"></span>Add Filter</div>' +
@@ -1641,7 +1641,7 @@ function setupContextMenu() {
             '<span class="dhx-ctx-icon">&#128100;</span>Resource Card (Requested)</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenSequences">' +
-            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence_and_AssignmentBoard.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel">' +
             '<span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';

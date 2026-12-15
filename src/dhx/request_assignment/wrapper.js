@@ -2668,7 +2668,7 @@ function showSlotContextMenu(event, targetInfo) {
     addContextMenuDivider();
     addContextMenuItem({
       caption: "Sequences",
-      iconHtml: `<img src="${Microsoft.Dynamics.NAV.GetImageResource("images/Sequence_and_AssignmentBoard.png")}" style="width:14px;height:14px;vertical-align:middle;pointer-events:none;">`,
+      iconHtml: `<img src="${Microsoft.Dynamics.NAV.GetImageResource("images/Sequence.png")}" style="width:14px;height:14px;vertical-align:middle;pointer-events:none;">`,
       action: bar("OpenSequences")
     });
   }
@@ -2689,7 +2689,7 @@ function showSlotContextMenu(event, targetInfo) {
     addContextMenuItem({ caption: "View", iconHtml: img("View.png"), action: run("OpenResourceCard") });
     addContextMenuItem({ caption: "Skills", iconHtml: "&#127942;", action: run("OpenResourceSkills") });
     addContextMenuItem({ caption: "Day Plannings", iconHtml: "&#128198;", action: run("OpenDayPlannings") });
-    addContextMenuItem({ caption: "Sequences", iconHtml: img("Sequence_and_AssignmentBoard.png"), action: run("OpenSequences") });
+    addContextMenuItem({ caption: "Sequences", iconHtml: img("Sequence.png"), action: run("OpenSequences") });
     addContextMenuItem({ caption: "Capacity", iconHtml: "&#128202;", action: run("ShowCapacity") });
     addContextMenuItem({ caption: "Set Capacity", iconHtml: img("Set_Capacity.png"), action: run("OpenSetCapacity") });
     addContextMenuItem({ caption: "Capacity Scheduler", iconHtml: "&#128198;", action: run("OpenCapacityScheduler") });
