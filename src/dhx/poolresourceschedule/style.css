@@ -100,6 +100,10 @@ html, body{
 /* Resource row right-click context menu (same look as resourceschedule_with_capacity) */
 #dhx-ctx-menu { position: fixed; z-index: 99999; background: #fff; border: 1px solid #c8c8c8; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); padding: 4px 0; min-width: 190px; font-family: "Segoe UI", sans-serif; font-size: 13px; user-select: none; }
 #dhx-ctx-menu.hidden { display: none; }
+/* No tooltips while the context menu is open (library/drag/row/filter popups + the absence bar's native title) */
+body:has(#dhx-ctx-menu:not(.hidden)) .dhtmlXTooltip,
+body:has(#dhx-ctx-menu:not(.hidden)) #res-filter-tooltip-popup { display: none !important; }
+body:has(#dhx-ctx-menu:not(.hidden)) .abs-ov { pointer-events: none !important; }
 .dhx-ctx-item { display: flex; align-items: center; gap: 8px; padding: 7px 14px; cursor: pointer; color: #333; white-space: nowrap; }
 .dhx-ctx-item:hover { background: #f0f4ff; color: #1a56db; }
 .dhx-ctx-item.ctx-cancel { color: #c00; }

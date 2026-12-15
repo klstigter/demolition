@@ -326,3 +326,9 @@ html,
 .standard-tooltip-constraint-table th {
 	color: #647681;
 }
+
+/* No hover tooltips while the context menu is open */
+body:has(.gantt-ctx-menu:not([style*="display: none"])) .gantt_tooltip,
+body:has(.gantt-ctx-menu:not([style*="display: none"])) #bc_DayPlanning_tooltip,
+body:has(.gantt-ctx-menu:not([style*="display: none"])) #res-filter-tooltip-popup,
+body:has(.gantt-ctx-menu:not([style*="display: none"])) #gnt-filter-tooltip-popup { display: none !important; }

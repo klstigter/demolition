@@ -22,3 +22,8 @@ html, body {
 .rcs-holiday { background: var(--rcs-holiday-color, #fff3cd) !important; }
 .timeline-resource-row .dhx_matrix_cell.rcs-weekend { background-color: var(--rcs-weekend-color, #ffe0e0) !important; }
 .timeline-resource-row .dhx_matrix_cell.rcs-holiday { background-color: var(--rcs-holiday-color, #fff3cd) !important; }
+
+/* No hover tooltips while the context menu is open */
+body:has(#dhx-ctx-menu:not(.hidden)) .dhtmlXTooltip,
+body:has(#dhx-ctx-menu:not(.hidden)) #res-section-tooltip-popup,
+body:has(#dhx-ctx-menu:not(.hidden)) #res-filter-tooltip-popup { display: none !important; }

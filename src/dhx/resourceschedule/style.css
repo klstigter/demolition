@@ -361,3 +361,7 @@
 /* Weekend / holiday day-column shading - colours from "Daily Optimizer Setup" (see wrapper.js SetDayOffInfo), same as the Gantt */
 .res-weekend-day { background: var(--res-weekend-color, #ffe0e0) !important; }
 .res-holiday-day { background: var(--res-holiday-color, #fff3cd) !important; }
+
+/* No hover tooltips while the context menu is open */
+body:has(#dhx-ctx-menu:not(.hidden)) .dhtmlXTooltip,
+body:has(#dhx-ctx-menu:not(.hidden)) #res-filter-tooltip-popup { display: none !important; }

@@ -3185,3 +3185,8 @@ body.hierarchy-density-normal #requestScheduler .task-group-cell {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* No hover tooltips while the context menu is open */
+body:has(#slotContextMenu:not([hidden])) .request-detail-tooltip,
+body:has(#slotContextMenu:not([hidden])) .assignment-detail-tooltip,
+body:has(#slotContextMenu:not([hidden])) .resource-skill-warning-tooltip { display: none !important; }
