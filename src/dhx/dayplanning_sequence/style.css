@@ -339,6 +339,14 @@
     text-align: center !important;
 }
 
+/* Timeline bars are flex boxes, so the label needs its own element for the ellipsis. */
+.dps-bar-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 /* ── Tooltip ───────────────────────────────────────────────── */
 /* Background/font colour sourced from codeunit 50609 "Visual Default Settings"'s
    GetTooltipBackgroundColor/GetTooltipFontColor via wrapper.js's SetTooltipColors

@@ -1017,7 +1017,7 @@ function requestTooltipHtml(line) {
         </tr>
         <tr>
           <th>Resource</th>
-          <td>—</td>
+          <td>${escapeHtml(line.requestedResourceName || line.requestedResource || "—")}</td>
           <td>${assignedResource}</td>
         </tr>
       </tbody>
@@ -3017,6 +3017,7 @@ function snapshotAssignmentState(line) {
     assignedResource: line.assignedResource,
     sequenceAccepted: line.sequenceAccepted,
     assignedStart: line.assignedStart,
+    assigned: line.assigned,
     assignedDuration: line.assignedDuration
   };
 }
@@ -3026,6 +3027,7 @@ function restoreAssignmentSnapshot(snapshot) {
   if (!line) return;
 
   line.assignedResource = snapshot.assignedResource;
+  line.assigned = snapshot.assigned;
   line.sequenceAccepted = snapshot.sequenceAccepted;
   line.assignedStart = snapshot.assignedStart;
   line.assignedDuration = snapshot.assignedDuration;
@@ -3065,6 +3067,7 @@ function unassignDayTaskLine(lineId) {
   }
 
   if (wasPersisted) {
+    line.assigned = false;
     Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnUnassignDayTaskLine", [
       JSON.stringify({ id: line.id })
     ]);
@@ -3151,6 +3154,7 @@ function unassignSequence(sequenceKey) {
 
   if (!wasPending) {
     assignedLines.forEach(line => {
+      line.assigned = false;
       Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnUnassignDayTaskLine", [
         JSON.stringify({ id: line.id })
       ]);
@@ -3594,7 +3598,7 @@ function assignmentTooltipHtml(line) {
         </tr>
         <tr>
           <th>Resource</th>
-          <td>—</td>
+          <td>${escapeHtml(line.requestedResourceName || line.requestedResource || "—")}</td>
           <td>${resourceLabel}</td>
         </tr>
       </tbody>
