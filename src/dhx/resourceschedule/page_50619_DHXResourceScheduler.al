@@ -100,19 +100,8 @@ page 50619 "Resource Calendar"
                 end;
 
                 trigger OnEventDoubleClick(EventId: Text; ResourceId: Text)
-                var
-                    DayPlanningRec: record "Day Planning";
-                    RecRef: RecordRef;
-                    RecId: RecordId;
                 begin
-                    if Evaluate(RecId, EventId) then begin
-                        RecRef.Get(RecId);
-                        RecRef.SetTable(DayPlanningRec);
-                        Page.Run(Page::"Day Plannings", DayPlanningRec);
-                    end else begin
-                        DayPlanningRec.SetFilter("Assigned Resource No.", ResourceId);
-                        Page.Run(Page::"Day Plannings", DayPlanningRec);
-                    end;
+                    OpenDayPlanningCardAndRefresh(EventId);
                 end;
 
                 trigger OnResourceDoubleClick(ResourceId: Text)
@@ -177,7 +166,10 @@ page 50619 "Resource Calendar"
                             end;
                         else
                             if EventType <> 'capacity' then
-                                DHXDataHandler.DayPlanningBar_RunByRecordId(EventId, action);
+                                if action = 'OpenDayPlanningCard' then
+                                    OpenDayPlanningCardAndRefresh(EventId)
+                                else
+                                    DHXDataHandler.DayPlanningBar_RunByRecordId(EventId, action);
                     end;
                 end;
 
@@ -289,6 +281,27 @@ page 50619 "Resource Calendar"
         ShowCapacity: Boolean;
         CurrentStartDate: Date;
         CurrentEndDate: Date;
+
+    // EventId is the Day Planning's RecordId text. Modal, so the calendar reloads once the card closes.
+    local procedure OpenDayPlanningCardAndRefresh(EventId: Text)
+    var
+        DayPlanning: Record "Day Planning";
+        RecRef: RecordRef;
+        RecId: RecordId;
+    begin
+        if not Evaluate(RecId, EventId) then
+            exit;
+        if not RecRef.Get(RecId) then
+            exit;
+        RecRef.SetTable(DayPlanning);
+        DayPlanning.SetRecFilter();
+        Page.RunModal(Page::"Day Planning Card Opt", DayPlanning);
+
+        CurrPage.DhxScheduler.ReloadData(
+            BuildEventsJson(CurrentStartDate, CurrentEndDate),
+            BuildCapacityJson(CurrentStartDate, CurrentEndDate));
+        PushResourceFilterInfo();
+    end;
 
     // Weekend / holiday (Base Calendar non-working day) shading - same data + colours as the Gantt
     local procedure PushDayOffInfo(pStartDate: Date; pEndDate: Date)

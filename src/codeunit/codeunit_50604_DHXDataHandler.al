@@ -13,7 +13,7 @@ codeunit 50604 "DHX Data Handler"
         ReqAssignTaskTemplateCache: Dictionary of [Text, Code[20]];
         ReqAssignSetupTemplate: Code[20];
         ReqAssignSetupTemplateLoaded: Boolean;
-        // Resource No. -> Name cache for CPO_BuildDayPlanningLineObj's 'assignedResourceName'.
+        // Resource No. -> Name cache for CPO_BuildDayPlanningLineObj and ResScheduler_GetResourceName.
         CPO_ResourceNameCache: Dictionary of [Code[20], Text];
 
     //     '{' +
@@ -4230,6 +4230,8 @@ codeunit 50604 "DHX Data Handler"
             JObj.Add('req_start', ReqStartDate);
         if ReqEndDate <> '' then
             JObj.Add('req_end', ReqEndDate);
+        JObj.Add('requestedResource', ResScheduler_GetResourceName(DayPlanningRec."Requested Resource No."));
+        JObj.Add('assignedResource', ResScheduler_GetResourceName(DayPlanningRec."Assigned Resource No."));
 
         // Standard single-Day-Planning-line hover tooltip fields (2026-09-11) - see this
         // procedure's own doc comment above. Only populated when a real Day Planning row was
@@ -4281,6 +4283,23 @@ codeunit 50604 "DHX Data Handler"
         end;
 
         JArray.Add(JObj);
+    end;
+
+    // Resource name, or the No. when there is no name; empty when the No. is blank.
+    local procedure ResScheduler_GetResourceName(ResourceNo: Code[20]): Text
+    var
+        Resource: Record Resource;
+    begin
+        if ResourceNo = '' then
+            exit('');
+        if not CPO_ResourceNameCache.ContainsKey(ResourceNo) then
+            if Resource.Get(ResourceNo) then
+                CPO_ResourceNameCache.Add(ResourceNo, Resource.Name)
+            else
+                CPO_ResourceNameCache.Add(ResourceNo, '');
+        if CPO_ResourceNameCache.Get(ResourceNo) = '' then
+            exit(ResourceNo);
+        exit(CPO_ResourceNameCache.Get(ResourceNo));
     end;
 
     local procedure GetReqStartEndTxt(DayPlanning: Record "Day Planning"; var ReqStartDateTxt: Text; var ReqEndDateTxt: Text)
