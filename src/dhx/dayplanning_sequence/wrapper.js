@@ -277,8 +277,11 @@ function configureScheduler() {
     scheduler.templates.event_class = function (start, end, event) {
         return "dps-event dps-skill-" + safeCssToken(event.skill);
     };
+    // The assigned name is added at render time only, so event.text (sent back to AL) stays unchanged.
     scheduler.templates.event_bar_text = function (start, end, event) {
-        return event.text || "";
+        var name = event.assigned && (event.assignedResourceName || event.assignedResourceNo);
+        if (!name) return event.text || "";
+        return '<span class="dps-bar-label">' + escapeHtml(event.text || "") + " . " + escapeHtml(name) + '</span>';
     };
 
     scheduler.attachEvent("onEventChanged", function (id, ev) {
@@ -848,7 +851,7 @@ function standardTooltipHtml(ev) {
             '<tr><th>Time</th><td>' + escapeHtml(reqTime) + '</td><td class="' + (timeDiffers ? "standard-tooltip-different" : "") + '">' + escapeHtml(assignedTime) + '</td></tr>' +
             '<tr><th>Hours</th><td>' + escapeHtml(ttNum(ev.requestedHours, " h")) + '</td><td>' + escapeHtml(ttNum(ev.assignedHours, " h")) + '</td></tr>' +
             '<tr><th>Idle</th><td>' + escapeHtml(ttNum(ev.requestedIdleMinutes, " min")) + '</td><td>' + escapeHtml(ttNum(ev.assignedIdleMinutes, " min")) + '</td></tr>' +
-            '<tr><th>Resource</th><td>' + escapeHtml(ev.requestedResourceNo || "—") + '</td><td>' + escapeHtml(ev.assignedResourceNo || "—") + '</td></tr>' +
+            '<tr><th>Resource</th><td>' + escapeHtml(ev.requestedResourceName || ev.requestedResourceNo || "—") + '</td><td>' + escapeHtml((ev.assigned && (ev.assignedResourceName || ev.assignedResourceNo)) || "—") + '</td></tr>' +
         '</tbody></table>' +
         '</div>'
     );

@@ -881,9 +881,10 @@ codeunit 50695 "Day Planning Sequence Mgt."
                         EventObj.Add('assignedEndTime', Format(DayPlanning."End Time Assigned", 0, '<Hours24,2>:<Minutes,2>'))
                     else
                         EventObj.Add('assignedEndTime', '');
+                    EventObj.Add('assigned', DayPlanning.Assigned);
                     EventObj.Add('assignedResourceNo', DayPlanning."Assigned Resource No.");
                     EventObj.Add('requestedResourceNo', DayPlanning."Requested Resource No.");
-                    // Names for the row-label hover card's "Resources & hours" table.
+                    // Names for the row-label hover card's "Resources & hours" table and the bar tooltip.
                     EventObj.Add('assignedResourceName', GetCachedResourceName(ResNameCache, DayPlanning."Assigned Resource No."));
                     EventObj.Add('requestedResourceName', GetCachedResourceName(ResNameCache, DayPlanning."Requested Resource No."));
                     EventObj.Add('planStatus', Format(DayPlanning."Plan Status"));
@@ -1168,12 +1169,20 @@ codeunit 50695 "Day Planning Sequence Mgt."
         exit(Format(PlanDate, 0, '<Year4>-<Month,2>-<Day,2>') + ' ' + Format(PlanTime, 0, '<Hours24,2>:<Minutes,2>:<Seconds,2>'));
     end;
 
+    // Shows the assignment's times and hours once the line is assigned; the bar itself stays on the requested times.
     local procedure FormatEventBarText(DayPlanning: Record "Day Planning"): Text
     begin
+        if DayPlanning.Assigned then
+            exit(FormatBarTimesAndHours(DayPlanning."Start Time Assigned", DayPlanning."End Time Assigned", DayPlanning."Assigned Hours"));
+        exit(FormatBarTimesAndHours(DayPlanning."Start Time Requested", DayPlanning."End Time Requested", DayPlanning."Requested Hours"));
+    end;
+
+    local procedure FormatBarTimesAndHours(StartTime: Time; EndTime: Time; Hours: Decimal): Text
+    begin
         exit(StrSubstNo('%1-%2 . %3h',
-            Format(DayPlanning."Start Time Requested", 0, '<Hours24,2>:<Minutes,2>'),
-            Format(DayPlanning."End Time Requested", 0, '<Hours24,2>:<Minutes,2>'),
-            DayPlanning."Requested Hours"));
+            Format(StartTime, 0, '<Hours24,2>:<Minutes,2>'),
+            Format(EndTime, 0, '<Hours24,2>:<Minutes,2>'),
+            Hours));
     end;
 
     #endregion JSON assembly
