@@ -3228,6 +3228,13 @@ body:has(#slotContextMenu:not([hidden])) .resource-skill-warning-tooltip { displ
 .ras-dsel-mark { display: inline-block; width: 13px; height: 7px; border-radius: 2px; background: #183f9e; }
 .ras-dsel-month-btn { flex: none; align-self: flex-end; margin: 5px; white-space: nowrap; font-size: 11px; padding: 3px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; cursor: pointer; }
 .ras-dsel-month-btn:hover { background: #f0f4f9; }
+.ras-dsel-day { cursor: pointer; user-select: none; }
+.ras-dsel-day.selected { background: #edf4ff; box-shadow: inset 0 -2px 0 #2457d6; }
+.ras-dsel-day.selected.weekend { background: #fde4e4; outline: 1px dashed #8a6d1d; outline-offset: -2px; }
+.ras-dsel-day.selected.range-edge { outline: 2px solid #2457d6; outline-offset: -2px; }
+.ras-dsel-foot { display: flex; align-items: center; gap: 12px; padding: 2px 14px; border-top: 1px solid var(--border); font-size: 11px; color: #4b5a68; }
+.ras-dsel-foot .ras-dsel-month-btn { align-self: center; }
+.ras-dsel-foot .ras-dsel-month-btn:disabled { opacity: .5; cursor: default; }
 
 /* Day Task Line outside the visible work-day window: small hatched, faded blue block at the day's edge. */
 #requestScheduler .dhx_cal_event_line.request-out-of-range,
