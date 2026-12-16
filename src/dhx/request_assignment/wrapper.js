@@ -444,6 +444,7 @@ function updateSequenceScopeEditor(sequenceKey = activeScopeSequenceKey) {
 // Display only - it never changes data.
 // ---------------------------------------------------------------------------
 let daySelKey = null;
+let daySelHoverResourceId = null; // resource under the pointer while a sequence is being dragged
 let daySelRestoreKey = null; // sequence to re-select after a period reload (see changeBoardPeriod)
 
 function daySelIsoWeek(date) {
@@ -485,6 +486,13 @@ function restoreDaySelSelection() {
   renderAll();
 }
 
+function setDaySelHoverResource(resourceId) {
+  const next = resourceId || null;
+  if (next === daySelHoverResourceId) return;
+  daySelHoverResourceId = next;
+  renderDaySelector();
+}
+
 function daySelMonthButton(direction) {
   const b = document.createElement("button");
   b.type = "button";
@@ -508,9 +516,14 @@ function renderDaySelector() {
   if (wasHidden !== panel.hidden) fitPlannerToViewport();
   if (!key) { daySelKey = null; host.replaceChildren(); return; }
   daySelKey = key;
-  // Layer 2 only while the sequence is provisional (dropped, not yet accepted/rejected), and only
-  // for lines not yet saved as Assigned.
-  const showAssigned = pendingSequences.has(key);
+  // Layer 2: capacity per date of the resource under the pointer while dragging, and after the drop
+  // of the target resource until the provisional assignment is accepted or rejected.
+  const pending = pendingSequences.get(key);
+  const targetId = daySelHoverResourceId || pending?.resourceId;
+  const target = targetId ? findResource(targetId) : null;
+  // The requested lines that would become (or just became) assignments on that resource.
+  const isCandidate = l => !!target && l.assigned !== true &&
+    (daySelHoverResourceId ? !l.assignedResource : l.assignedResource === target.key);
 
   const lines = key ? sequenceAllLines(key) : [];
   host.replaceChildren();
@@ -520,10 +533,12 @@ function renderDaySelector() {
   }
 
   const row = sequenceRowsByKey.get(key);
-  const isAsg = l => showAssigned && l.assigned !== true && !!l.assignedResource;
-  const assignedCount = lines.filter(isAsg).length;
+  const hasCapacity = date => !!target && capacityForDate(target.key, date).length > 0;
+  const candidates = lines.filter(isCandidate);
+  const covered = candidates.filter(l => hasCapacity(l.date)).length;
   label.textContent =
-    `${row?.taskId ?? ""} · Seq ${row?.seq ?? ""} · ${lines.length} requested · ${assignedCount} assigned`;
+    `${row?.taskId ?? ""} · Seq ${row?.seq ?? ""} · ${lines.length} requested` +
+    (target ? ` · ${target.label}: capacity on ${covered} of ${candidates.length}` : "");
 
   const byDate = new Map();
   lines.forEach(line => {
@@ -585,22 +600,24 @@ function renderDaySelector() {
 
     const requested = document.createElement("div");
     requested.className = "ras-dsel-marks";
-    const assigned = document.createElement("div");
-    assigned.className = "ras-dsel-marks assigned";
+    const capacity = document.createElement("div");
+    capacity.className = "ras-dsel-marks";
     dayLines.forEach(line => {
       const m = document.createElement("span");
       m.className = "ras-dsel-mark";
       m.title = `Requested · ${dk}`;
       requested.appendChild(m);
-      if (isAsg(line)) {
-        const a = document.createElement("span");
-        a.className = "ras-dsel-mark";
-        a.title = `Assigned · ${findResource(line.assignedResource)?.label ?? line.assignedResource} · ${dk}`;
-        assigned.appendChild(a);
-      }
     });
+    const requestedHere = dayLines.some(isCandidate);
+    const free = hasCapacity(date);
+    if (free || requestedHere) {
+      const c = document.createElement("span");
+      c.className = "ras-dsel-mark " + (!requestedHere ? "capacity" : free ? "fits" : "nocap");
+      c.title = `${free ? "Capacity" : "No capacity"} · ${target.label} · ${dk}`;
+      capacity.appendChild(c);
+    }
     cell.appendChild(requested);
-    cell.appendChild(assigned);
+    cell.appendChild(capacity);
     cal.appendChild(cell);
     date.setDate(date.getDate() + 1);
   }
@@ -6274,7 +6291,7 @@ function appMarkup() { return `
       <div class="ras-dsel-head">
         <h2>Day Planning Selector</h2>
         <span id="daySelSequence" class="ras-dsel-seq">Select or drag a sequence</span>
-        <span class="ras-dsel-legend"><i class="ras-dsel-mark"></i>Requested (row 1) · Assigned (row 2)</span>
+        <span class="ras-dsel-legend"><i class="ras-dsel-mark"></i>Requested (row 1) · Row 2: <i class="ras-dsel-mark fits"></i>Has capacity <i class="ras-dsel-mark nocap"></i>No capacity <i class="ras-dsel-mark capacity"></i>Other capacity</span>
       </div>
       <div id="daySelTimeline" class="ras-dsel-timeline"></div>
     </section>
@@ -7022,6 +7039,7 @@ window.BOOT = function BOOT() {
     const resourceId = resourceFromPointer(event.clientY, event.clientX);
     moveLiveFlyers(event.clientX, event.clientY, resourceId);
     highlightResourceDropTarget(resourceId);
+    setDaySelHoverResource(resourceId);
   });
 
   document.addEventListener("pointerup", event => {
@@ -7034,6 +7052,7 @@ window.BOOT = function BOOT() {
     ghost.style.display = "none";
     document.body.classList.remove("sequence-dragging");
     clearResourceDropHighlight();
+    setDaySelHoverResource(null);
 
     const resourceId = resourceFromPointer(event.clientY, event.clientX);
     if (!resourceId) {

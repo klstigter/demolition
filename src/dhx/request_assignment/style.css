@@ -3246,3 +3246,6 @@ body:has(#slotContextMenu:not([hidden])) .resource-skill-warning-tooltip { displ
   background: transparent !important;
   border: 0 !important;
 }
+.ras-dsel-mark.capacity { box-sizing: border-box; background: #dce9ef; border: 1px solid #5f8fa6; }
+.ras-dsel-mark.fits { background: #2f9e5b; }
+.ras-dsel-mark.nocap { background: #e5484d; }
