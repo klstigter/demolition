@@ -141,7 +141,7 @@ let resourceScheduler = null;
 
 // DOM references — assigned in BOOT() once the markup exists.
 let dragStatus, resultStatus, resetBtn, undoBtn, acceptAllBtn, rejectAllBtn;
-let sequenceEndDateInput, scopeSequenceLabel, scopeSummary, scope30Btn;
+let scopeSequenceLabel, scopeSummary;
 let requestFilterBtn, clearRequestFilterBtn, requestFilterActiveDot, requestFilterSummary;
 let requestFilterPopover, jobFilterSelect, taskFilterSelect, applyRequestFilterBtn;
 let planningSetupBtn, planningSetupPopover, showWeekendsInput, workdayStartInput, workdayEndInput;
@@ -235,7 +235,6 @@ let pendingRequestTaskFilter = "";
 let manualSkillFilter = null;
 let pendingManualSkillFilter = null;
 
-let globalSelectionEndDate = null;
 let activeScopeSequenceKey = null;
 
 function safeSkillClass(skill) {
@@ -347,43 +346,10 @@ function allPlanningLines() {
   return [...dayTaskLines].sort((a, b) => a.date - b.date);
 }
 
-function defaultGlobalSelectionEndDate() {
-  const lines = allPlanningLines();
-  if (!lines.length) return null;
-
-  const uniqueWorkdays = [];
-  const seen = new Set();
-
-  lines.forEach(line => {
-    const key = dateOnlyKey(line.date);
-    if (!seen.has(key)) {
-      seen.add(key);
-      uniqueWorkdays.push(new Date(line.date));
-    }
-  });
-
-  return uniqueWorkdays[Math.min(29, uniqueWorkdays.length - 1)] ?? null;
-}
-
+// Last date of the loaded board period. Date ranges are picked in the Day Planning Selector.
 function getGlobalSelectionEndDate() {
-  if (!globalSelectionEndDate) {
-    globalSelectionEndDate = defaultGlobalSelectionEndDate();
-  }
-  return globalSelectionEndDate ? new Date(globalSelectionEndDate) : null;
-}
-
-function setGlobalSelectionEndDate(date) {
   const lines = allPlanningLines();
-  if (!lines.length || !date) return;
-
-  const minDate = new Date(lines[0].date);
-  const maxDate = new Date(lines[lines.length - 1].date);
-  let value = new Date(date);
-
-  if (value < minDate) value = minDate;
-  if (value > maxDate) value = maxDate;
-
-  globalSelectionEndDate = value;
+  return lines.length ? new Date(lines[lines.length - 1].date) : null;
 }
 
 function sameOrBeforeDay(date, endDate) {
@@ -400,16 +366,11 @@ function sequenceAllLines(sequenceKey) {
 }
 
 function sequenceLinesInScope(sequenceKey) {
-  const endDate = getGlobalSelectionEndDate();
-  if (!endDate) return [];
-
-  return sequenceAllLines(sequenceKey)
-    .filter(line => sameOrBeforeDay(line.date, endDate));
+  return sequenceAllLines(sequenceKey);
 }
 
-function lineIsInSequenceScope(line) {
-  const endDate = getGlobalSelectionEndDate();
-  return !!endDate && sameOrBeforeDay(line.date, endDate);
+function lineIsInSequenceScope() {
+  return true;
 }
 
 function updateSequenceScopeEditor(sequenceKey = activeScopeSequenceKey) {
@@ -420,20 +381,12 @@ function updateSequenceScopeEditor(sequenceKey = activeScopeSequenceKey) {
 
   if (!lines.length || !endDate) return;
 
-  sequenceEndDateInput.disabled = false;
-  scope30Btn.disabled = false;
-
-  sequenceEndDateInput.min = dateOnlyKey(lines[0].date);
-  sequenceEndDateInput.max = dateOnlyKey(lines[lines.length - 1].date);
-  sequenceEndDateInput.value = dateOnlyKey(endDate);
-
   scopeSequenceLabel.textContent = "All sequences";
 
   const total = dayTaskLines.length;
-  const included = dayTaskLines.filter(line => sameOrBeforeDay(line.date, endDate)).length;
 
   scopeSummary.textContent =
-    `${included} of ${total} Day Task Lines in horizon · through ${endDate.toLocaleDateString("en-GB")}`;
+    `${total} Day Task Lines in horizon · through ${endDate.toLocaleDateString("en-GB")}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -446,6 +399,60 @@ function updateSequenceScopeEditor(sequenceKey = activeScopeSequenceKey) {
 let daySelKey = null;
 let daySelHoverResourceId = null; // resource under the pointer while a sequence is being dragged
 let daySelRestoreKey = null; // sequence to re-select after a period reload (see changeBoardPeriod)
+
+// Date range selection, same gestures as Modify Sequence: click = start, Shift+hover = preview,
+// Shift+click = end, Ctrl+click = toggle one date. While a sequence has a selection, Accept only
+// saves the Day Plannings on the selected dates; without one it saves everything that was dropped.
+const daySelSelections = new Map(); // sequenceKey -> { dates: Set<yyyy-mm-dd>, anchor }
+
+function daySelIncludes(sequenceKey, date) {
+  const selection = daySelSelections.get(sequenceKey);
+  return !selection || selection.dates.has(dateOnlyKey(date));
+}
+
+function daySelRange(from, to) {
+  const [a, b] = from <= to ? [from, to] : [to, from];
+  const dates = new Set();
+  for (const d = new Date(a + "T12:00:00"); dateOnlyKey(d) <= b; d.setDate(d.getDate() + 1)) {
+    dates.add(dateOnlyKey(d));
+  }
+  return dates;
+}
+
+function selectDaySelDate(date, { range, toggle }) {
+  if (!daySelKey) return;
+  const current = daySelSelections.get(daySelKey);
+  if (range && current?.anchor) {
+    daySelSelections.set(daySelKey, { dates: daySelRange(current.anchor, date), anchor: current.anchor });
+  } else if (toggle && current) {
+    if (!current.dates.delete(date)) current.dates.add(date);
+    current.anchor = date;
+    if (!current.dates.size) daySelSelections.delete(daySelKey);
+  } else {
+    daySelSelections.set(daySelKey, { dates: new Set([date]), anchor: date });
+  }
+  renderDaySelector();
+}
+
+// previewDate: date under the pointer while Shift is held (not committed yet).
+function paintDaySelection(previewDate) {
+  const selection = daySelSelections.get(daySelKey);
+  const dates = selection && previewDate ? daySelRange(selection.anchor, previewDate) : selection?.dates;
+  const sorted = dates ? Array.from(dates).sort() : [];
+  document.querySelectorAll("#daySelTimeline .ras-dsel-day").forEach(cell => {
+    const d = cell.dataset.date;
+    cell.classList.toggle("selected", !!dates && dates.has(d));
+    cell.classList.toggle("range-edge", d === sorted[0] || d === sorted[sorted.length - 1]);
+  });
+  const count = document.getElementById("daySelCount");
+  if (count) {
+    count.textContent = sorted.length
+      ? `${sorted.length} date${sorted.length === 1 ? "" : "s"} selected · Accept saves only these dates`
+      : "No date selection · Accept saves all dropped dates (click a start date, Shift + click the end date)";
+  }
+  const reset = document.getElementById("daySelReset");
+  if (reset) reset.disabled = !selection;
+}
 
 function daySelIsoWeek(date) {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -522,7 +529,7 @@ function renderDaySelector() {
   const targetId = daySelHoverResourceId || pending?.resourceId;
   const target = targetId ? findResource(targetId) : null;
   // The requested lines that would become (or just became) assignments on that resource.
-  const isCandidate = l => !!target && l.assigned !== true &&
+  const isCandidate = l => !!target && l.assigned !== true && daySelIncludes(key, l.date) &&
     (daySelHoverResourceId ? !l.assignedResource : l.assignedResource === target.key);
 
   const lines = key ? sequenceAllLines(key) : [];
@@ -591,6 +598,7 @@ function renderDaySelector() {
       (date.getDay() === 0 || date.getDay() === 6 ? " weekend" : "");
     cell.style.gridRow = "3";
     cell.style.gridColumn = col++;
+    cell.dataset.date = dk;
     cell.title = date.toLocaleDateString(undefined, { dateStyle: "full" }) + " · Week " + week;
 
     const num = document.createElement("span");
@@ -622,6 +630,7 @@ function renderDaySelector() {
     date.setDate(date.getDate() + 1);
   }
   host.appendChild(daySelMonthButton(1));
+  paintDaySelection();
 }
 
 function activateSequenceScope(sequenceKey, { render = true } = {}) {
@@ -630,29 +639,6 @@ function activateSequenceScope(sequenceKey, { render = true } = {}) {
   updateSequenceScopeEditor(sequenceKey);
   renderDaySelector();
   if (render) renderRequest();
-}
-
-function setScopeToNext30Workdays() {
-  const lines = allPlanningLines();
-  if (!lines.length) return;
-
-  const uniqueWorkdays = [];
-  const seen = new Set();
-
-  lines.forEach(line => {
-    const key = dateOnlyKey(line.date);
-    if (!seen.has(key)) {
-      seen.add(key);
-      uniqueWorkdays.push(new Date(line.date));
-    }
-  });
-
-  setGlobalSelectionEndDate(
-    uniqueWorkdays[Math.min(29, uniqueWorkdays.length - 1)]
-  );
-
-  updateSequenceScopeEditor(activeScopeSequenceKey);
-  renderRequest();
 }
 
 function resourceHasSkill(resource, skill) {
@@ -2082,12 +2068,6 @@ function setSingleSelection(line, { render = true } = {}) {
   activateSequenceScope(line.sequenceKey, { render: false });
 
   if (render) renderRequest();
-
-  requestAnimationFrame(() => {
-    if (!sequenceEndDateInput.disabled) {
-      sequenceEndDateInput.focus();
-    }
-  });
 }
 
 function toggleSelection(line, { render = true } = {}) {
@@ -2226,7 +2206,16 @@ function updateDecisionButtons() {
 
 function acceptSequenceKeys(sequenceKeys, undoLabel) {
   const keys = [...new Set(sequenceKeys)].filter(key => pendingSequences.has(key));
-  if (!keys.length || transferAnimating) return;
+  if (!keys.length || transferAnimating) return false;
+
+  // With a date selection, only the dropped Day Plannings on those dates are saved.
+  const droppedLines = key => sequenceLines(key).filter(line =>
+    line.assigned !== true && line.assignedResource === pendingSequences.get(key).resourceId);
+  if (keys.some(key => daySelSelections.has(key) &&
+      !droppedLines(key).some(line => daySelIncludes(key, line.date)))) {
+    showSimplePopup("The selected date range has no dropped Day Plannings. Change or reset the selection.");
+    return false;
+  }
 
   const acceptedState = keys.map(key => {
     const info = pendingSequences.get(key);
@@ -2236,6 +2225,7 @@ function acceptSequenceKeys(sequenceKeys, undoLabel) {
       resourceId: info.resourceId,
       previousAccepted: lines.map(line => ({
         id: line.id,
+        assignedResource: line.assignedResource,
         sequenceAccepted: line.sequenceAccepted
       }))
     };
@@ -2249,11 +2239,19 @@ function acceptSequenceKeys(sequenceKeys, undoLabel) {
 
   acceptedState.forEach(item => {
     const lines = sequenceLines(item.sequenceKey);
+    const dropped = droppedLines(item.sequenceKey);
+    const saved = dropped.filter(line => daySelIncludes(item.sequenceKey, line.date));
+    const left = dropped.filter(line => !saved.includes(line));
 
+    // Dropped lines outside the selection go back to Request and can be dragged again.
     lines.forEach(line => {
-      line.sequenceAccepted = true;
+      line.sequenceAccepted = !left.length || saved.includes(line);
+    });
+    left.forEach(line => {
+      line.assignedResource = null;
     });
     pendingSequences.delete(item.sequenceKey);
+    daySelSelections.delete(item.sequenceKey);
 
     // This is the ONLY point where a whole-sequence drag actually persists —
     // the drop itself only staged it client-side (pendingSequences).
@@ -2261,10 +2259,9 @@ function acceptSequenceKeys(sequenceKeys, undoLabel) {
       JSON.stringify({
         sequenceKey: item.sequenceKey,
         resourceId: item.resourceId,
-        // Only the lines this drop assigned. A line already saved as Assigned in Business Central
-        // is owned by its Data Owner (e.g. ProjectManager) and AL's OnModify refuses to change it.
-        lines: lines
-          .filter(line => line.assigned !== true && line.assignedResource === item.resourceId)
+        // Only the lines this drop assigned (and selected). A line already saved as Assigned in Business
+        // Central is owned by its Data Owner (e.g. ProjectManager) and AL's OnModify refuses to change it.
+        lines: saved
           .map(line => ({
             id: line.id,
             startHour: line.assignedStart,
@@ -2281,6 +2278,7 @@ function acceptSequenceKeys(sequenceKeys, undoLabel) {
   updateUndoButton();
   updateDecisionButtons();
   renderAll();
+  return true;
 }
 
 function acceptForResource(resourceId) {
@@ -2288,10 +2286,10 @@ function acceptForResource(resourceId) {
   if (!keys.length) return;
 
   const resource = findResource(resourceId);
-  acceptSequenceKeys(
+  if (!acceptSequenceKeys(
     keys,
     `Accept ${keys.length} sequence${keys.length === 1 ? "" : "s"} on ${resource?.label ?? resourceId}`
-  );
+  )) return;
 
   resultStatus.textContent =
     `${keys.length} provisional sequence${keys.length === 1 ? "" : "s"} accepted on ${resource?.label ?? resourceId}.`;
@@ -2302,10 +2300,10 @@ function acceptAllPending() {
   const keys = Array.from(pendingSequences.keys());
   if (!keys.length) return;
 
-  acceptSequenceKeys(
+  if (!acceptSequenceKeys(
     keys,
     `Accept all ${keys.length} provisional sequence${keys.length === 1 ? "" : "s"}`
-  );
+  )) return;
 
   resultStatus.textContent =
     `${keys.length} provisional sequence${keys.length === 1 ? "" : "s"} accepted.`;
@@ -2348,6 +2346,7 @@ function rejectSequenceKeys(sequenceKeys, undoLabel) {
       line.sequenceAccepted = false;
     });
     pendingSequences.delete(item.sequenceKey);
+    daySelSelections.delete(item.sequenceKey);
 
     // Nothing was ever persisted for a provisional sequence — Reject is
     // purely a client-side discard. AL is notified only so it can drop any
@@ -2431,7 +2430,10 @@ function undoLastAssignment() {
     action.acceptedState.forEach(item => {
       item.previousAccepted.forEach(previous => {
         const line = findLine(previous.id);
-        if (line) line.sequenceAccepted = previous.sequenceAccepted;
+        if (line) {
+          line.assignedResource = previous.assignedResource;
+          line.sequenceAccepted = previous.sequenceAccepted;
+        }
       });
       pendingSequences.set(item.sequenceKey, { resourceId: item.resourceId });
     });
@@ -3394,8 +3396,7 @@ function createRequestScheduler() {
                 ${section.requiredSkill} - Seq ${section.seq}
               </span>
               <span class="seq-subtitle">
-                selected through ${getGlobalSelectionEndDate()?.toLocaleDateString("en-GB") ?? "—"}
-                ${pending ? " · provisional" : accepted ? " · accepted" : allAssigned ? " · assigned" : ""}
+                ${pending ? "provisional" : accepted ? "accepted" : allAssigned ? "assigned" : ""}
               </span>
             </span>
           </div>`;
@@ -6108,11 +6109,6 @@ function appMarkup() { return `
             <div class="sequence-scope-editor sequence-scope-single-line" id="sequenceScopeEditor">
               <span class="sequence-scope-label">PLANNING HORIZON</span>
               <strong id="scopeSequenceLabel">All sequences</strong>
-              <label class="scope-date-label">
-                <span>Select until</span>
-                <input id="sequenceEndDateInput" type="date">
-              </label>
-              <button id="scope30Btn" type="button">Next 30 workdays</button>
               <span id="scopeSummary" class="scope-summary">Applies to all records</span>
 
               <div class="request-filter-toolbar">
@@ -6294,6 +6290,10 @@ function appMarkup() { return `
         <span class="ras-dsel-legend"><i class="ras-dsel-mark"></i>Requested (row 1) · Row 2: <i class="ras-dsel-mark fits"></i>Has capacity <i class="ras-dsel-mark nocap"></i>No capacity <i class="ras-dsel-mark capacity"></i>Other capacity</span>
       </div>
       <div id="daySelTimeline" class="ras-dsel-timeline"></div>
+      <div class="ras-dsel-foot">
+        <span id="daySelCount"></span>
+        <button type="button" id="daySelReset" class="ras-dsel-month-btn">Reset Selection</button>
+      </div>
     </section>
   </div>
 
@@ -6437,10 +6437,8 @@ window.BOOT = function BOOT() {
   undoBtn = document.getElementById("undoBtn");
   acceptAllBtn = document.getElementById("acceptAllBtn");
   rejectAllBtn = document.getElementById("rejectAllBtn");
-  sequenceEndDateInput = document.getElementById("sequenceEndDateInput");
   scopeSequenceLabel = document.getElementById("scopeSequenceLabel");
   scopeSummary = document.getElementById("scopeSummary");
-  scope30Btn = document.getElementById("scope30Btn");
   requestFilterBtn = document.getElementById("requestFilterBtn");
   clearRequestFilterBtn = document.getElementById("clearRequestFilterBtn");
   requestFilterActiveDot = document.getElementById("requestFilterActiveDot");
@@ -6467,8 +6465,20 @@ window.BOOT = function BOOT() {
   resourcePane = document.getElementById("resourcePane");
   document.getElementById("daySelTimeline").addEventListener("click", event => {
     const b = event.target.closest("button[data-dir]");
-    if (!b) return;
-    changeBoardPeriod(Number(b.dataset.dir));
+    if (b) {
+      changeBoardPeriod(Number(b.dataset.dir));
+      return;
+    }
+    const day = event.target.closest(".ras-dsel-day");
+    if (day) selectDaySelDate(day.dataset.date, { range: event.shiftKey, toggle: event.ctrlKey || event.metaKey });
+  });
+  document.getElementById("daySelTimeline").addEventListener("mousemove", event => {
+    paintDaySelection(event.shiftKey ? event.target.closest(".ras-dsel-day")?.dataset.date : null);
+  });
+  document.getElementById("daySelTimeline").addEventListener("mouseleave", () => paintDaySelection());
+  document.getElementById("daySelReset").addEventListener("click", () => {
+    daySelSelections.delete(daySelKey);
+    renderDaySelector();
   });
   paneSplitter = document.getElementById("paneSplitter");
   sequenceDragTooltip = document.getElementById("sequenceDragTooltip");
@@ -7361,29 +7371,6 @@ window.BOOT = function BOOT() {
     }
   });
 
-  sequenceEndDateInput.addEventListener("change", () => {
-    const value = parseDateOnly(sequenceEndDateInput.value);
-
-    if (!value) {
-      updateSequenceScopeEditor(activeScopeSequenceKey);
-      return;
-    }
-
-    setGlobalSelectionEndDate(value);
-    updateSequenceScopeEditor(activeScopeSequenceKey);
-    renderRequest();
-
-    resultStatus.textContent =
-      `Planning horizon changed for all records through ${getGlobalSelectionEndDate().toLocaleDateString("en-GB")}.`;
-  });
-
-  scope30Btn.addEventListener("click", () => {
-    setScopeToNext30Workdays();
-
-    resultStatus.textContent =
-      `Planning horizon for all records set to the next 30 workdays through ${getGlobalSelectionEndDate().toLocaleDateString("en-GB")}.`;
-  });
-
   acceptAllBtn.addEventListener("click", acceptAllPending);
   rejectAllBtn.addEventListener("click", rejectAllPending);
   undoBtn.addEventListener("click", undoLastAssignment);
@@ -7715,15 +7702,6 @@ function SetPlanningData(planningDataJsonTxt) {
   manualSkillFilter = null;
   pendingManualSkillFilter = null;
   activeScopeSequenceKey = null;
-  // Part B.1: use AL's explicit "30-workday scope cutoff" (codeunit 50604's
-  // ReqAssign_BuildPlanningDataJson(_Paged) now always sends it) instead of
-  // re-deriving it by scanning ALL of dayTaskLines — that scan is a real
-  // hazard once Part B pagination means the client may only ever see a
-  // SUBSET of dayTaskLines at once. defaultGlobalSelectionEndDate()'s scan
-  // remains as a defensive fallback, used only if data.scopeEndDate is ever
-  // missing (getGlobalSelectionEndDate() below still lazily re-derives
-  // whenever globalSelectionEndDate is null).
-  globalSelectionEndDate = data.scopeEndDate ? parseDateOnly(data.scopeEndDate) : null;
   clearResourceDropHighlight();
 
   installSkillColorStyles();
