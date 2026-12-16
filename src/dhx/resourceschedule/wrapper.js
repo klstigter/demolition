@@ -211,7 +211,7 @@ window.BOOT = function() {
                     '<tr><th>Time</th><td>' + escapeHtml(reqTime) + '</td><td class="' + (timeDiffers ? "standard-tooltip-different" : "") + '">' + escapeHtml(assignedTime) + '</td></tr>' +
                     '<tr><th>Hours</th><td>' + escapeHtml(ttNum(ev.requested_hours, " h")) + '</td><td>' + escapeHtml(ttNum(ev.assigned_hours, " h")) + '</td></tr>' +
                     '<tr><th>Idle</th><td>' + escapeHtml(ttNum(ev.non_working_minutes_requested, " min")) + '</td><td>' + escapeHtml(ttNum(ev.non_working_minutes_assigned, " min")) + '</td></tr>' +
-                    '<tr><th>Resource</th><td>—</td><td>' + escapeHtml(resName || "—") + '</td></tr>' +
+                    '<tr><th>Resource</th><td>' + escapeHtml(ev.requestedResource || "—") + '</td><td>' + escapeHtml(ev.assignedResource || "—") + '</td></tr>' +
                 '</tbody></table>'
             );
         };
