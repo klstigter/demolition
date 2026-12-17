@@ -3170,22 +3170,52 @@ body.hierarchy-density-normal #requestScheduler .task-group-cell {
   background: transparent !important;
 }
 
-/* Resource list: name on top, skill set ("A | B") underneath */
+/* Resource list: left aligned, name and skill set ("A | B") on one line, 34px rows like Sequences */
 #resourceScheduler .resource-cell {
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  justify-content: center;
-  gap: 2px;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  overflow: hidden;
+}
+
+#resourceScheduler .resource-name-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 6px;
+}
+
+#resourceScheduler .resource-name-line .resource-name {
+  flex: 0 1 auto;
+  text-align: left !important;
 }
 
 #resourceScheduler .resource-skillset {
-  max-width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 9px;
   font-weight: 400;
   color: #73838a;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+#resourceScheduler .dhx_matrix_scell,
+#resourceScheduler .dhx_matrix_line {
+  min-height: 34px !important;
+  height: 34px !important;
+}
+
+#resourceScheduler .assignment-event,
+#resourceScheduler .assignment-conflict,
+#resourceScheduler .assignment-accepted-editable,
+#resourceScheduler .assignment-provisional-locked {
+  margin-top: 8px !important;
 }
 
 /* No hover tooltips while the context menu is open */
@@ -3256,3 +3286,30 @@ body:has(#slotContextMenu:not([hidden])) .resource-skill-warning-tooltip { displ
 .ras-dsel-mark.capacity { box-sizing: border-box; background: #dce9ef; border: 1px solid #5f8fa6; }
 .ras-dsel-mark.fits { background: #2f9e5b; }
 .ras-dsel-mark.nocap { background: #e5484d; }
+
+/* Resource list: force left alignment (scell is a flex/centered container) */
+#resourceScheduler .dhx_matrix_scell {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  text-align: left !important;
+  padding-left: 8px !important;
+}
+
+#resourceScheduler .dhx_matrix_scell > *,
+#resourceScheduler .dhx_matrix_scell .dhx_scell_name {
+  width: 100% !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+}
+
+#resourceScheduler .resource-cell {
+  width: 100% !important;
+  padding: 0 !important;
+}
+
+#resourceScheduler .resource-name-line,
+#resourceScheduler .resource-name {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
