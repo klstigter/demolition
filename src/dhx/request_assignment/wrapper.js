@@ -365,8 +365,10 @@ function sequenceAllLines(sequenceKey) {
   return (dayTaskLinesBySequenceKey.get(sequenceKey) || []).slice();
 }
 
+// The lines a drag of this sequence moves: the dates picked in the Day Planning Selector, or the
+// whole sequence when no dates are picked.
 function sequenceLinesInScope(sequenceKey) {
-  return sequenceAllLines(sequenceKey);
+  return sequenceAllLines(sequenceKey).filter(line => daySelIncludes(sequenceKey, line.date));
 }
 
 function lineIsInSequenceScope() {
@@ -432,17 +434,34 @@ function selectDaySelDate(date, { range, toggle }) {
     daySelSelections.set(daySelKey, { dates: new Set([date]), anchor: date });
   }
   renderDaySelector();
+  const first = Array.from(daySelSelections.get(daySelKey)?.dates ?? []).sort()[0];
+  if (first) scrollBoardToDate(new Date(first + "T00:00:00"));
+}
+
+// Bring the Request and Assignment panels to a date so what the user is about to drag is visible.
+function scrollBoardToDate(date) {
+  if (!resourceScheduler || !requestScheduler) return;
+  scrollTimelineToDate(resourceScheduler, "resources", date);
+  syncRequestToAssignmentDate(date);
+  syncExternalAssignmentScrollbarGeometry();
 }
 
 // previewDate: date under the pointer while Shift is held (not committed yet).
 function paintDaySelection(previewDate) {
   const selection = daySelSelections.get(daySelKey);
-  const dates = selection && previewDate ? daySelRange(selection.anchor, previewDate) : selection?.dates;
-  const sorted = dates ? Array.from(dates).sort() : [];
+  const picked = selection && previewDate ? daySelRange(selection.anchor, previewDate) : selection?.dates;
+  // No selection but a drag is in progress or waiting for Accept: the whole sequence moves, so
+  // show every dragged date as selected too.
+  const dragging = !picked && daySelKey && (daySelHoverResourceId || pendingSequences.has(daySelKey));
+  const dates = picked || (dragging
+    ? new Set(sequenceAllLines(daySelKey).filter(l => l.assigned !== true).map(l => dateOnlyKey(l.date)))
+    : null);
+  const sorted = picked ? Array.from(picked).sort() : [];
+  const shown = dates ? Array.from(dates).sort() : [];
   document.querySelectorAll("#daySelTimeline .ras-dsel-day").forEach(cell => {
     const d = cell.dataset.date;
     cell.classList.toggle("selected", !!dates && dates.has(d));
-    cell.classList.toggle("range-edge", d === sorted[0] || d === sorted[sorted.length - 1]);
+    cell.classList.toggle("range-edge", !!picked && (d === shown[0] || d === shown[shown.length - 1]));
   });
   const count = document.getElementById("daySelCount");
   if (count) {
@@ -529,8 +548,12 @@ function renderDaySelector() {
   const targetId = daySelHoverResourceId || pending?.resourceId;
   const target = targetId ? findResource(targetId) : null;
   // The requested lines that would become (or just became) assignments on that resource.
-  const isCandidate = l => !!target && l.assigned !== true && daySelIncludes(key, l.date) &&
+  // Hover and drop show the resource's capacity over the whole board period. Requested dates inside
+  // the date selection (the drag scope) are green/red; requested dates outside it only show whether
+  // the resource has capacity ("Other capacity") or not ("No capacity").
+  const isCandidate = l => !!target && l.assigned !== true &&
     (daySelHoverResourceId ? !l.assignedResource : l.assignedResource === target.key);
+  const inScope = l => isCandidate(l) && daySelIncludes(key, l.date);
 
   const lines = key ? sequenceAllLines(key) : [];
   host.replaceChildren();
@@ -541,8 +564,30 @@ function renderDaySelector() {
 
   const row = sequenceRowsByKey.get(key);
   const hasCapacity = date => !!target && capacityForDate(target.key, date).length > 0;
-  const candidates = lines.filter(isCandidate);
-  const covered = candidates.filter(l => hasCapacity(l.date)).length;
+  // Day Plannings the target resource already has on other sequences/tasks. A dragged line whose
+  // time overlaps one of them would clash, so that date counts as red just like "no capacity".
+  // A line without a duration is treated as occupying the whole day.
+  const existingByDate = new Map();
+  if (target) {
+    dayTaskLines.forEach(l => {
+      if (l.assignedResource !== target.key || l.sequenceKey === key) return;
+      const k = dateOnlyKey(l.date);
+      const dur = Number(l.assignedDuration) || 0;
+      const start = dur > 0 ? Number(l.assignedStart) || 0 : -Infinity;
+      if (!existingByDate.has(k)) existingByDate.set(k, []);
+      existingByDate.get(k).push({ start, end: dur > 0 ? start + dur : Infinity });
+    });
+  }
+  const clashes = l => {
+    const taken = existingByDate.get(dateOnlyKey(l.date));
+    if (!taken) return false;
+    const dur = Number(l.assignedDuration) || 0;
+    const start = dur > 0 ? Number(l.assignedStart) || 0 : -Infinity;
+    const end = dur > 0 ? start + dur : Infinity;
+    return taken.some(t => start < t.end && end > t.start);
+  };
+  const candidates = lines.filter(inScope);
+  const covered = candidates.filter(l => hasCapacity(l.date) && !clashes(l)).length;
   label.textContent =
     `${row?.taskId ?? ""} · Seq ${row?.seq ?? ""} · ${lines.length} requested` +
     (target ? ` · ${target.label}: capacity on ${covered} of ${candidates.length}` : "");
@@ -617,11 +662,13 @@ function renderDaySelector() {
       requested.appendChild(m);
     });
     const requestedHere = dayLines.some(isCandidate);
+    const scoped = dayLines.some(inScope);
+    const busy = dayLines.some(l => inScope(l) && clashes(l));
     const free = hasCapacity(date);
     if (free || requestedHere) {
       const c = document.createElement("span");
-      c.className = "ras-dsel-mark " + (!requestedHere ? "capacity" : free ? "fits" : "nocap");
-      c.title = `${free ? "Capacity" : "No capacity"} · ${target.label} · ${dk}`;
+      c.className = "ras-dsel-mark " + (!requestedHere ? "capacity" : !free ? "nocap" : scoped ? (busy ? "nocap" : "fits") : "capacity");
+      c.title = `${busy && scoped ? "Overlaps an existing Day Planning" : free ? "Capacity" : "No capacity"} · ${target.label} · ${dk}`;
       capacity.appendChild(c);
     }
     cell.appendChild(requested);
@@ -2174,6 +2221,30 @@ function sequenceIsPending(sequenceKey) {
   return pendingSequences.has(sequenceKey);
 }
 
+// Lines of a sequence that were dropped on a resource and wait for Accept/Reject (never saved yet).
+function provisionalLines(sequenceKey) {
+  const info = pendingSequences.get(sequenceKey);
+  if (!info) return [];
+  return sequenceLines(sequenceKey).filter(line =>
+    line.assigned !== true && line.assignedResource === info.resourceId);
+}
+
+// A sequence can wait for Accept/Reject on one resource at a time.
+function pendingResourceConflict(sequenceKey, resourceId) {
+  const info = pendingSequences.get(sequenceKey);
+  return !!info && info.resourceId !== resourceId;
+}
+
+// Stage already-chosen lines on a resource without touching Business Central: the whole-sequence
+// drop, a single bar and a multi-slot selection all end in Accept (save) or Reject (discard).
+function stageProvisional(sequenceKey, resourceId, lines) {
+  pendingSequences.set(sequenceKey, { resourceId });
+  lines.forEach(line => {
+    line.sequenceAccepted = false;
+  });
+  updateDecisionButtons();
+}
+
 function sequenceIsAccepted(sequenceKey) {
   const lines = sequenceLines(sequenceKey);
   return lines.length > 0 && lines.every(line => line.sequenceAccepted);
@@ -2244,11 +2315,13 @@ function acceptSequenceKeys(sequenceKeys, undoLabel) {
     const left = dropped.filter(line => !saved.includes(line));
 
     // Dropped lines outside the selection go back to Request and can be dragged again.
-    lines.forEach(line => {
-      line.sequenceAccepted = !left.length || saved.includes(line);
-    });
     left.forEach(line => {
       line.assignedResource = null;
+    });
+    // Only lines that really have a resource are accepted; lines that were never dropped stay open,
+    // so the sequence keeps its drag handle until every line is assigned.
+    lines.forEach(line => {
+      line.sequenceAccepted = !!line.assignedResource;
     });
     pendingSequences.delete(item.sequenceKey);
     daySelSelections.delete(item.sequenceKey);
@@ -2320,7 +2393,7 @@ function rejectSequenceKeys(sequenceKeys, undoLabel) {
 
   const rejectedState = keys.map(key => {
     const info = pendingSequences.get(key);
-    const lines = sequenceLines(key);
+    const lines = provisionalLines(key);
 
     return {
       sequenceKey: key,
@@ -2341,7 +2414,10 @@ function rejectSequenceKeys(sequenceKeys, undoLabel) {
   });
 
   rejectedState.forEach(item => {
-    sequenceLines(item.sequenceKey).forEach(line => {
+    // Only what this drop staged goes back; lines already saved in Business Central stay as they are.
+    item.previousState.forEach(previous => {
+      const line = findLine(previous.id);
+      if (!line) return;
       line.assignedResource = null;
       line.sequenceAccepted = false;
     });
@@ -2466,6 +2542,10 @@ function undoLastAssignment() {
     }
   } else if (action.type === "unassign-line") {
     restoreAssignmentSnapshot(action.previous);
+    if (action.pendingState) {
+      pendingSequences.set(action.sequenceKey, action.pendingState);
+      updateDecisionButtons();
+    }
   } else if (action.type === "unassign-sequence") {
     action.previous.forEach(restoreAssignmentSnapshot);
 
@@ -2482,7 +2562,8 @@ function undoLastAssignment() {
       if (line) line.assignedResource = previous.assignedResource;
     });
 
-    if (action.sequenceKey && pendingSequences.has(action.sequenceKey)) {
+    if (action.sequenceKey && pendingSequences.has(action.sequenceKey) &&
+        !provisionalLines(action.sequenceKey).length) {
       pendingSequences.delete(action.sequenceKey);
       updateDecisionButtons();
     }
@@ -3049,19 +3130,22 @@ function unassignDayTaskLine(lineId) {
     return;
   }
 
+  // A provisional line (dropped, not yet accepted) was never saved, so unassigning it has nothing
+  // to tell BC about; the sequence stays pending while other staged lines remain.
+  const provisional = pendingSequences.has(line.sequenceKey) && line.assigned !== true;
+  const wasPersisted = !provisional;
+
   undoStack.push({
     label: `Unassign ${line.taskId} / Sequence ${line.seq}`,
     type: "unassign-line",
+    sequenceKey: line.sequenceKey,
+    pendingState: provisional ? { ...pendingSequences.get(line.sequenceKey) } : null,
     previous: snapshotAssignmentState(line)
   });
 
-  // A pending (not-yet-accepted) sequence was never persisted, so unassigning
-  // one of its lines has nothing to tell BC about.
-  const wasPersisted = !pendingSequences.has(line.sequenceKey);
-
   clearAssignmentState(line);
 
-  if (pendingSequences.has(line.sequenceKey)) {
+  if (provisional && !provisionalLines(line.sequenceKey).length) {
     pendingSequences.delete(line.sequenceKey);
     updateDecisionButtons();
   }
@@ -3152,14 +3236,13 @@ function unassignSequence(sequenceKey) {
   assignedLines.forEach(clearAssignmentState);
   pendingSequences.delete(sequenceKey);
 
-  if (!wasPending) {
-    assignedLines.forEach(line => {
-      line.assigned = false;
-      Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnUnassignDayTaskLine", [
-        JSON.stringify({ id: line.id })
-      ]);
-    });
-  }
+  assignedLines.forEach(line => {
+    if (wasPending && line.assigned !== true) return; // staged only, never saved
+    line.assigned = false;
+    Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnUnassignDayTaskLine", [
+      JSON.stringify({ id: line.id })
+    ]);
+  });
 
   selectedLineIds.clear();
   lines.forEach(line => selectedLineIds.add(line.id));
@@ -5666,6 +5749,13 @@ function assignSequence(sequenceKey, resourceId) {
     return;
   }
 
+  if (pendingResourceConflict(sequenceKey, resourceId)) {
+    resultStatus.textContent =
+      "This sequence is waiting for Accept/Reject on another resource. Decide that first.";
+    returnLiveFlyers();
+    return;
+  }
+
   const row = sequenceRows.find(r => r.key === sequenceKey);
 
   pushUndo(
@@ -5691,12 +5781,7 @@ function assignSequence(sequenceKey, resourceId) {
       matching.forEach(x => x.assignedResource = resourceId);
     },
     () => {
-      pendingSequences.set(sequenceKey, { resourceId });
-      matching.forEach(line => {
-        line.sequenceAccepted = false;
-      });
-
-      updateDecisionButtons();
+      stageProvisional(sequenceKey, resourceId, matching);
       requestAnimationFrame(renderAll);
 
       resultStatus.textContent =
@@ -5711,31 +5796,32 @@ function assignSequence(sequenceKey, resourceId) {
 
 function assignSelected(lines, resourceId) {
   const resource = findResource(resourceId);
-  const validLines = (lines || []).filter(Boolean);
+  // Lines already saved as Assigned belong to their Data Owner and are changed from their own bars.
+  const validLines = (lines || []).filter(line => line && line.assigned !== true);
 
   if (!resource || validLines.length === 0 || transferAnimating) return;
-
-  const firstLine = validLines[0];
-  if (sequenceIsPending(firstLine.sequenceKey)) {
-    resultStatus.textContent =
-      "This sequence is still provisional. Accept it before changing individual Day Task Lines.";
-    returnLiveFlyers();
-    return;
-  }
 
   // Safety rule: selected records must all belong to the same Sequence row.
   const sequenceKeys = new Set(validLines.map(line => line.sequenceKey));
   if (sequenceKeys.size !== 1) {
     dragStatus.textContent = "Selection rejected: selected time slots must belong to one Sequence row.";
+    returnLiveFlyers();
     return;
   }
 
   const first = validLines[0];
+  if (pendingResourceConflict(first.sequenceKey, resourceId)) {
+    resultStatus.textContent =
+      "This sequence is waiting for Accept/Reject on another resource. Decide that first.";
+    returnLiveFlyers();
+    return;
+  }
 
   pushUndo(
     `${validLines.length} selected slot${validLines.length === 1 ? "" : "s"} · ` +
       `${first.taskId} / Sequence ${first.seq} → ${resource.label}`,
-    validLines
+    validLines,
+    { sequenceKey: first.sequenceKey }
   );
 
   const conflicts = validLines.filter(
@@ -5745,8 +5831,7 @@ function assignSelected(lines, resourceId) {
   dragStatus.textContent =
     `Assigning ${validLines.length} selected Day Task Line${validLines.length === 1 ? "" : "s"} to ${resource.label}...`;
 
-  // Individual/multi-slot assignment (not a whole-sequence drag) commits to
-  // Business Central immediately — matches its immediate visual commit here.
+  // Provisional (JS-only) until Accept/Reject - same as a whole-sequence drop.
   completeAssignmentAfterLiveDrag(
     validLines,
     resourceId,
@@ -5756,66 +5841,26 @@ function assignSelected(lines, resourceId) {
       });
     },
     () => {
-      validLines.forEach(line => {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnAssignDayTaskLine", [
-          JSON.stringify({
-            id: line.id,
-            resourceId,
-            startHour: line.assignedStart,
-            durationHours: line.assignedDuration
-          })
-        ]);
-      });
+      stageProvisional(first.sequenceKey, resourceId, validLines);
+      requestAnimationFrame(renderAll);
 
       resultStatus.textContent =
-        `${validLines.length} selected Day Task Line${validLines.length === 1 ? "" : "s"} assigned to ${resource.label}` +
-        (conflicts ? ` · ${conflicts} capacity conflict(s)` : " · all fit in capacity");
+        `${validLines.length} selected Day Task Line${validLines.length === 1 ? "" : "s"} provisionally assigned to ${resource.label}` +
+        (conflicts ? ` · ${conflicts} capacity conflict(s)` : " · all fit in capacity") +
+        ` · Accept beside ${resource.label} or use Accept All`;
 
       selectedLineIds.clear();
       selectedSequenceKey = null;
       selectionAnchorId = null;
-      dragStatus.textContent = "Ready";
+      dragStatus.textContent = "Provisional assignment.";
     }
   );
 }
 
 function assignSingle(dayTaskLineId, resourceId) {
   const line = findLine(dayTaskLineId);
-  const resource = findResource(resourceId);
-  if (!line || !resource || transferAnimating) return;
-
-  pushUndo(
-    `${line.taskId} / Sequence ${line.seq} / ${line.date.toLocaleDateString()} → ${resource.label}`,
-    [line]
-  );
-
-  const conflict = !lineFitsCapacity(line, resourceId);
-
-  dragStatus.textContent =
-    `Assigning ${line.taskId} / Seq ${line.seq} to ${resource.label}...`;
-
-  completeAssignmentAfterLiveDrag(
-    [line],
-    resourceId,
-    () => {
-      line.assignedResource = resourceId;
-    },
-    () => {
-      Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnAssignDayTaskLine", [
-        JSON.stringify({
-          id: line.id,
-          resourceId,
-          startHour: line.assignedStart,
-          durationHours: line.assignedDuration
-        })
-      ]);
-
-      resultStatus.textContent =
-        `1 Day Task Line assigned: ${line.taskId} / Seq ${line.seq} → ${resource.label}` +
-        (conflict ? " · capacity conflict" : "");
-      dragStatus.textContent = "Ready";
-    }
-  );
+  if (!line) return;
+  assignSelected([line], resourceId);
 }
 
 /*
@@ -5825,6 +5870,24 @@ function assignSingle(dayTaskLineId, resourceId) {
   a sequence is an application-level aggregate, not a Scheduler event.
 */
 let sequenceDrag = null;
+
+function cancelActiveDrags() {
+  const hadDrag = !!sequenceDrag || !!selectedDrag || !!slotPointer?.dragging;
+  sequenceDrag = null;
+  selectedDrag = null;
+  if (slotPointer?.dragging) slotPointer = null;
+  if (!hadDrag) return;
+
+  hideSequenceDragTooltip();
+  if (ghost) ghost.style.display = "none";
+  document.body.classList.remove("sequence-dragging");
+  clearResourceDropHighlight();
+  setDaySelHoverResource(null);
+  returnLiveFlyers();
+  dragStatus.textContent = "Drag cancelled - nothing was changed.";
+  setTimeout(() => { suppressRequestClick = false; }, 0);
+}
+
 // Created inside BOOT() (not here at top level) — this script executes
 // before BC's control-add-in iframe has a <body> yet; only StartupScript
 // (which calls BOOT()) is guaranteed a ready DOM.
@@ -5839,34 +5902,31 @@ let ghost;
 let _resourceRowElementsCache = null;
 
 function invalidateResourceRowElementsCache() {
-  _resourceRowElementsCache = null;
+  _resourceRowElementsCache = null; // rows are no longer cached (see getResourceRowElements)
 }
 
+// One element per visible resource, at that resource's index (undefined when its row is not
+// rendered). The timeline uses smart_rendering, so only the rows in view exist in the DOM once the
+// panel is scrolled; rows are therefore matched to resources by data-section-id, never by position.
 function getResourceRowElements() {
-  if (_resourceRowElementsCache) return _resourceRowElementsCache;
-
   const root = document.getElementById("resourceScheduler");
+  const list = visibleResources();
+  const rows = new Array(list.length);
 
-  // DHTMLX Timeline left-side section cells. These are the most reliable
-  // visual representation of the actual resource rows.
-  let rows = Array.from(root.querySelectorAll(".dhx_matrix_scell"))
-    .filter(el => {
-      const rect = el.getBoundingClientRect();
-      return rect.height > 15 && rect.width > 20;
+  const scells = Array.from(root.querySelectorAll(".dhx_matrix_scell"))
+    .map(el => ({ el, rect: el.getBoundingClientRect() }))
+    .filter(item => item.rect.height > 15 && item.rect.width > 20);
+
+  root.querySelectorAll(".dhx_timeline_data_row[data-section-id], .dhx_matrix_line[data-section-id]")
+    .forEach(dataRow => {
+      const index = list.findIndex(r => String(r.key) === dataRow.getAttribute("data-section-id"));
+      if (index < 0 || rows[index]) return;
+      const top = dataRow.getBoundingClientRect().top;
+      const scell = scells.find(item => Math.abs(item.rect.top - top) <= 3);
+      rows[index] = scell ? scell.el : dataRow;
     });
 
-  // Some Scheduler builds expose matrix rows instead of scale cells.
-  if (rows.length < visibleResources().length) {
-    rows = Array.from(root.querySelectorAll(".dhx_matrix_line"))
-      .filter(el => {
-        const rect = el.getBoundingClientRect();
-        return rect.height > 15;
-      });
-  }
-
-  // Keep only one visible row per configured resource.
-  _resourceRowElementsCache = rows.slice(0, visibleResources().length);
-  return _resourceRowElementsCache;
+  return rows;
 }
 
 function resourceFromPointer(clientY, clientX = null) {
@@ -5885,29 +5945,20 @@ function resourceFromPointer(clientY, clientX = null) {
     return null;
   }
 
-  // First use actual DHTMLX row rectangles, sorted and de-duplicated by Y.
-  const candidates = getResourceRowElements()
-    .map(el => ({ el, rect: el.getBoundingClientRect() }))
-    .filter(item => item.rect.height > 20)
-    .sort((a, b) => a.rect.top - b.rect.top);
-
-  const uniqueRows = [];
-  for (const item of candidates) {
-    const previous = uniqueRows[uniqueRows.length - 1];
-    if (!previous || Math.abs(previous.rect.top - item.rect.top) > 3) {
-      uniqueRows.push(item);
-    }
-  }
-
   const currentResources = visibleResources();
+  const rows = getResourceRowElements();
 
-  for (let i = 0; i < Math.min(uniqueRows.length, currentResources.length); i++) {
-    const rect = uniqueRows[i].rect;
-    if (clientY >= rect.top && clientY < rect.bottom) {
-      return resourceIsSkillCandidate(currentResources[i].key)
-        ? currentResources[i].key
-        : null;
+  if (rows.some(Boolean)) {
+    for (let i = 0; i < rows.length; i++) {
+      if (!rows[i]) continue;
+      const rect = rows[i].getBoundingClientRect();
+      if (clientY >= rect.top && clientY < rect.bottom) {
+        return resourceIsSkillCandidate(currentResources[i].key)
+          ? currentResources[i].key
+          : null;
+      }
     }
+    return null;
   }
 
   // Reliable fallback: resource Timeline's dy (and the CSS-forced
@@ -6291,7 +6342,7 @@ function appMarkup() { return `
       <div class="ras-dsel-head">
         <h2>Day Planning Selector</h2>
         <span id="daySelSequence" class="ras-dsel-seq">Select or drag a sequence</span>
-        <span class="ras-dsel-legend"><i class="ras-dsel-mark"></i>Requested (row 1) · Row 2: <i class="ras-dsel-mark fits"></i>Has capacity <i class="ras-dsel-mark nocap"></i>No capacity <i class="ras-dsel-mark capacity"></i>Other capacity</span>
+        <span class="ras-dsel-legend"><i class="ras-dsel-mark"></i>Requested (row 1) · Row 2: <i class="ras-dsel-mark fits"></i>Has capacity <i class="ras-dsel-mark nocap"></i>No capacity / overlaps a Day Planning <i class="ras-dsel-mark capacity"></i>Other capacity</span>
       </div>
       <div id="daySelTimeline" class="ras-dsel-timeline"></div>
       <div class="ras-dsel-foot">
@@ -7044,6 +7095,7 @@ window.BOOT = function BOOT() {
 
   document.addEventListener("pointermove", event => {
     if (!sequenceDrag || event.pointerId !== sequenceDrag.pointerId) return;
+    if (event.buttons === 0) { cancelActiveDrags(); return; } // released outside the add-in
 
     moveSequenceDragTooltip(
       event.clientX,
@@ -7140,11 +7192,21 @@ window.BOOT = function BOOT() {
     }
 
     if (!slotPointer.dragging || !selectedDrag) return;
+    if (event.buttons === 0) { cancelActiveDrags(); return; } // released outside the add-in
 
     const resourceId = resourceFromPointer(event.clientY, event.clientX);
     moveLiveFlyers(event.clientX, event.clientY, resourceId);
     highlightResourceDropTarget(resourceId);
   }, true);
+
+  // A drag that loses its pointer (button released outside the add-in iframe, focus lost, Esc) must
+  // end as a cancel. Otherwise it stays armed and the next pointerup, wherever it happens, drops it -
+  // and a single/multi-slot drop is saved to Business Central immediately.
+  document.addEventListener("pointercancel", () => cancelActiveDrags());
+  window.addEventListener("blur", () => cancelActiveDrags());
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") cancelActiveDrags();
+  });
 
   document.addEventListener("pointerup", event => {
     if (!slotPointer || event.pointerId !== slotPointer.pointerId || sequenceDrag) return;
