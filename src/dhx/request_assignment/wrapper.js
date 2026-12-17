@@ -3775,7 +3775,7 @@ function createResourceScheduler() {
     // bars too - bleed 14px into the NEXT resource row. Confirmed live
     // (2026-09-10) via getBoundingClientRect(): consecutive .resource-cell
     // rects overlapped by exactly 14px (48 - 34) before this fix.
-    dy: 48,
+    dy: 34,
     event_dy: 18,
     section_autoheight: false,
     fit_events: false,
@@ -3805,6 +3805,11 @@ function createResourceScheduler() {
                 }
               </div>
               ${
+                section.skills.length
+                  ? `<div class="resource-skillset" title="Skill set: ${section.skills.join(" | ")}">${section.skills.join(" | ")}</div>`
+                  : ""
+              }
+              ${
                 pendingCount
                   ? `<span class="resource-decision-buttons">
                        <button
@@ -3825,11 +3830,6 @@ function createResourceScheduler() {
                   : ""
               }
             </div>
-            ${
-              section.skills.length
-                ? `<div class="resource-skillset" title="Skill set: ${section.skills.join(" | ")}">${section.skills.join(" | ")}</div>`
-                : ""
-            }
           </div>`;
         }
       }
@@ -5963,8 +5963,8 @@ function resourceFromPointer(clientY, clientX = null) {
 
   // Reliable fallback: resource Timeline's dy (and the CSS-forced
   // .resource-cell height it must match - see the dy config comment where
-  // the resource Timeline view is created) is 48.
-  const rowHeight = 48;
+  // the resource Timeline view is created) is 34.
+  const rowHeight = 34;
   const y = clientY - dataRect.top + (data.scrollTop || 0);
   const index = Math.floor(y / rowHeight);
 
