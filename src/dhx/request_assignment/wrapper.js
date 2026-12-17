@@ -3066,13 +3066,19 @@ function showSlotContextMenu(event, targetInfo) {
       `<img src="${Microsoft.Dynamics.NAV.GetImageResource("images/" + name)}" style="width:14px;height:14px;vertical-align:middle;pointer-events:none;">`;
     const run = action => () => openResourceAction(targetInfo.resourceId, action);
     addContextMenuItem({ caption: "View", iconHtml: img("View.png"), action: run("OpenResourceCard") });
-    addContextMenuItem({ caption: "Skills", iconHtml: "&#127942;", action: run("OpenResourceSkills") });
-    addContextMenuItem({ caption: "Day Plannings", iconHtml: "&#128198;", action: run("OpenDayPlannings") });
+    addContextMenuItem({ caption: "Skills", iconHtml: img("Skill.png"), action: run("OpenResourceSkills") });
+    addContextMenuDivider();
     addContextMenuItem({ caption: "Sequences", iconHtml: img("Sequence.png"), action: run("OpenSequences") });
-    addContextMenuItem({ caption: "Capacity", iconHtml: "&#128202;", action: run("ShowCapacity") });
+    addContextMenuItem({ caption: "Assignment Board", iconHtml: img("AssignmentBoard.png"), action: run("OpenAssignmentBoard") });
+    addContextMenuDivider();
+    addContextMenuItem({ caption: "Capacity", iconHtml: img("Capacity.png"), action: run("ShowCapacity") });
     addContextMenuItem({ caption: "Set Capacity", iconHtml: img("Set_Capacity.png"), action: run("OpenSetCapacity") });
-    addContextMenuItem({ caption: "Capacity Scheduler", iconHtml: "&#128198;", action: run("OpenCapacityScheduler") });
-    addContextMenuItem({ caption: "Resource Calendar", iconHtml: "&#128198;", action: run("OpenResourceCalendar") });
+    addContextMenuItem({ caption: "Absence", iconHtml: img("Absence.png"), action: run("OpenAbsence") });
+    addContextMenuDivider();
+    addContextMenuItem({ caption: "Resource Scheduler", iconHtml: img("ResourceScheduler.png"), action: run("OpenResourceScheduler") });
+    addContextMenuItem({ caption: "Resource Calendar", iconHtml: img("Calendar.png"), action: run("OpenResourceCalendar") });
+    addContextMenuDivider();
+    addContextMenuItem({ caption: "Day Plannings", iconHtml: img("Day_Planning.png"), action: run("OpenDayPlannings") });
   }
 
   if (!slotContextMenu.children.length) return;

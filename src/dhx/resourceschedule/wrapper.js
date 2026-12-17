@@ -795,8 +795,10 @@ function setupContextMenu() {
         '<div class="dhx-ctx-item" data-for="resource" data-action="OpenSetCapacity"><span class="dhx-ctx-icon">' + ctxImg('Set_Capacity.png') + '</span>Set Capacity</div>' +
         '<div class="dhx-ctx-item" data-for="resource" data-action="OpenAbsence"><span class="dhx-ctx-icon">' + ctxImg('Absence.png') + '</span>Absence</div>' +
         '<div class="dhx-ctx-separator" data-for="resource"></div>' +
-        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenDayPlannings"><span class="dhx-ctx-icon">' + ctxImg('Day_Planning.png') + '</span>Day Plannings</div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenResourceScheduler"><span class="dhx-ctx-icon">' + ctxImg('ResourceScheduler.png') + '</span>Resource Scheduler</div>' +
         '<div class="dhx-ctx-item" data-for="resource" data-action="OpenResourceCalendar"><span class="dhx-ctx-icon">' + ctxImg('Calendar.png') + '</span>Resource Calendar</div>' +
+        '<div class="dhx-ctx-separator" data-for="resource"></div>' +
+        '<div class="dhx-ctx-item" data-for="resource" data-action="OpenDayPlannings"><span class="dhx-ctx-icon">' + ctxImg('Day_Planning.png') + '</span>Day Plannings</div>' +
         '<div class="dhx-ctx-separator"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel">' +
             '<span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';
