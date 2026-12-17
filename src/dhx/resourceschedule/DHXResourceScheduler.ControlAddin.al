@@ -10,7 +10,7 @@ controladdin DHXResourceScheduleAddin
     HorizontalStretch = true;
     HorizontalShrink = true;
 
-    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Sequence.png', 'images/AssignmentBoard.png', 'images/Skill.png', 'images/Capacity.png', 'images/Absence.png', 'images/Day_Planning.png', 'images/Calendar.png', 'images/Set_Capacity.png';
+    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Sequence.png', 'images/AssignmentBoard.png', 'images/Skill.png', 'images/Capacity.png', 'images/Absence.png', 'images/Day_Planning.png', 'images/Calendar.png', 'images/Set_Capacity.png', 'images/ResourceScheduler.png';
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
