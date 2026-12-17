@@ -925,6 +925,11 @@ function wireToolbarAndPanels() {
         refreshCommittedSelection();
     };
     var timeline = $id("dpsRangeTimeline");
+    var overviewSyncTimer = 0;
+    timeline.addEventListener("scroll", function () {
+        clearTimeout(overviewSyncTimer);
+        overviewSyncTimer = setTimeout(function () { syncOverviewToSelector(""); }, 150);
+    });
     timeline.onmousemove = function (event) {
         if (!event.shiftKey || !isAwaitingSequenceEnd()) { setSequenceHoverDate(""); return; }
         var day = event.target.closest("[data-date]");
@@ -958,6 +963,7 @@ function wireToolbarAndPanels() {
             setSequenceDateMode(false);
         }
         selectSequenceDate(day.dataset.date, event.shiftKey);
+        syncOverviewToSelector(day.dataset.date);
     };
     $id("dpsCloseLinesDialog").onclick = closeLinesDialog;
     $id("dpsCancelLines").onclick = closeLinesDialog;
@@ -1492,6 +1498,54 @@ function paintSequenceSelection() {
     });
 }
 
+// While Modify Sequence is open, the overview covers exactly the months the selector shows
+// (first day of its first month to last day of its last month). Closing the panel restores the
+// span that fits the loaded data.
+var dps_dataEarliest = "";
+var dps_dataLatest = "";
+var dps_overviewFitted = false;
+
+function fitOverviewToSelector() {
+    if (!dps_scheduler_ready || !dps_rangeStart || !dps_rangeEnd) return;
+    var start = new Date(dps_rangeStart + "T00:00:00");
+    var days = Math.round((new Date(dps_rangeEnd + "T00:00:00") - start) / 86400000) + 1;
+    var min = scheduler.getState().min_date;
+    dps_overviewFitted = true;
+    if (days === dps_currentTimelineSpanDays && min && isoDateOnly(min) === dps_rangeStart) return;
+    dps_currentTimelineSpanDays = days;
+    scheduler.createTimelineView(buildTimelineViewConfig(days));
+    applyDayScaleWeekTemplate();
+    scheduler.matrix.timeline.scroll_position = new Date(start.getTime() + 6 * 3600000);
+    scheduler.setCurrentView(start, "timeline");
+}
+
+function restoreOverviewSpan() {
+    if (!dps_overviewFitted) return;
+    dps_overviewFitted = false;
+    resizeTimelineSpan(dps_dataEarliest, dps_dataLatest);
+    scrollToDate(dps_dataEarliest);
+    scheduler.render();
+}
+
+// Bring the overview timeline to the period the Time Slot selector shows (its first visible day), so
+// both panels always display the same dates. Dates outside the overview's span are ignored.
+function syncOverviewToSelector(dateValue) {
+    if (!dps_scheduler_ready) return;
+    if (!dateValue) {
+        var timeline = $id("dpsRangeTimeline");
+        var edge = timeline.getBoundingClientRect().left;
+        var days = timeline.querySelectorAll("button[data-date]");
+        for (var i = 0; i < days.length; i++) {
+            if (days[i].getBoundingClientRect().left >= edge) { dateValue = days[i].dataset.date; break; }
+        }
+    }
+    if (!dateValue) return;
+    var date = new Date(dateValue + "T06:00:00");
+    var state = scheduler.getState();
+    if (isNaN(date.getTime()) || date < state.min_date || date >= state.max_date) return;
+    scheduler.matrix.timeline.scrollTo(date);
+}
+
 function ensureSequenceRangeVisible(value) {
     if (!value) return;
     if (value < dps_rangeStart || value > dps_rangeEnd)
@@ -1503,6 +1557,7 @@ function ensureSequenceRangeVisible(value) {
         if (left < timeline.scrollLeft || left + day.offsetWidth > timeline.scrollLeft + timeline.clientWidth)
             timeline.scrollLeft = left - timeline.clientWidth / 2;
     }
+    syncOverviewToSelector(value);
 }
 
 function renderSequenceRange(section) {
@@ -1524,6 +1579,7 @@ function renderSequenceRange(section) {
     var endOfLastMonth = new Date(lastMonth);
     endOfLastMonth.setMonth(endOfLastMonth.getMonth() + 1, 0);
     dps_rangeEnd = isoDateOnly(endOfLastMonth);
+    fitOverviewToSelector();
 
     refreshCommittedSelection();
     var slotsByDate = new Map();
@@ -1634,6 +1690,7 @@ function setSequencePane(paneId) {
     ["dpsSequencePanel", "dpsLinesDialog"].forEach(function (id) {
         $id(id).classList.toggle("dps-open", id === paneId);
     });
+    if (paneId !== "dpsSequencePanel") restoreOverviewSpan();
     renderSequenceOverview();
 }
 
@@ -1952,6 +2009,8 @@ function Init(sectionsJson,skillsJson, templatesJson, earliestDate, latestDate) 
         applySections(ParseJSonTxt(sectionsJson) || []);
         dps_skills = ParseJSonTxt(skillsJson) || [];
         dps_templates = ParseJSonTxt(templatesJson) || [];
+        dps_dataEarliest = earliestDate;
+        dps_dataLatest = latestDate;
         resizeTimelineSpan(earliestDate, latestDate);
         scrollToDate(earliestDate);
     } catch (e) {
@@ -1979,6 +2038,8 @@ function RefreshTimeline(sectionsJson, eventsJson, anchorDate, latestDate) {
         _showDpsLoading();
         dps_isRefreshing = true;
         applySections(ParseJSonTxt(sectionsJson) || []);
+        dps_dataEarliest = anchorDate;
+        dps_dataLatest = latestDate;
         resizeTimelineSpan(anchorDate, latestDate);
         scheduler.clearAll();
         var events = ParseJSonTxt(eventsJson) || [];
