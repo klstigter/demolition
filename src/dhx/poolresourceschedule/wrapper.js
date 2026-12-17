@@ -1006,8 +1006,10 @@ function setupResourceContextMenu() {
         '<div class="dhx-ctx-item" data-action="OpenSetCapacity"><span class="dhx-ctx-icon">' + img('Set_Capacity.png') + '</span>Set Capacity</div>' +
         '<div class="dhx-ctx-item" data-action="OpenAbsence"><span class="dhx-ctx-icon">' + img('Absence.png') + '</span>Absence</div>' +
         '<div class="dhx-ctx-separator"></div>' +
-        '<div class="dhx-ctx-item" data-action="OpenDayPlannings"><span class="dhx-ctx-icon">' + img('Day_Planning.png') + '</span>Day Plannings</div>' +
+        '<div class="dhx-ctx-item" data-action="OpenResourceScheduler"><span class="dhx-ctx-icon">' + img('ResourceScheduler.png') + '</span>Resource Scheduler</div>' +
         '<div class="dhx-ctx-item" data-action="OpenResourceCalendar"><span class="dhx-ctx-icon">' + img('Calendar.png') + '</span>Resource Calendar</div>' +
+        '<div class="dhx-ctx-separator"></div>' +
+        '<div class="dhx-ctx-item" data-action="OpenDayPlannings"><span class="dhx-ctx-icon">' + img('Day_Planning.png') + '</span>Day Plannings</div>' +
         '<div class="dhx-ctx-separator"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel"><span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';
 
