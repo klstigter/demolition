@@ -34,6 +34,7 @@ controladdin DHXDayPlanningSequenceAddin
     // Right-click row/bar menu on page 50712.
     event OnOpenProject(jobNo: Text);
     event OnOpenProjectTask(jobNo: Text; jobTaskNo: Text);
+    event OnOpenAssignmentBoard(jobNo: Text; jobTaskNo: Text);
     // Right-click bar menu (eventId = Day Planning event id).
     // Same actions as the Task Scheduler (Visual) bar menu (page 50621).
     event OnEventContextMenu(eventId: Text; action: Text);
