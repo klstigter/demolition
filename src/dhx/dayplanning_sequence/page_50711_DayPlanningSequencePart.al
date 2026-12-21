@@ -10,9 +10,6 @@
 page 50711 "Day Planning Sequence Part"
 {
     PageType = CardPart;
-    // SourceTable + host SubPageLink (Job No./Job Task No.) give BC's "Enter focus mode for this part"
-    // instance the Job/Task context; ControlReady then opens page 50712 for it.
-    SourceTable = "Job Task";
     ApplicationArea = All;
     Caption = 'Day Planning Sequence';
 
@@ -32,18 +29,8 @@ page 50711 "Day Planning Sequence Part"
                     TemplatesJsonTxt: Text;
                     EarliestDate: Date;
                     LatestDate: Date;
-                    SequencePage: Page "Day Planning Sequence";
                 begin
                     ControlIsReady := true;
-                    // "Enter focus mode for this part": that instance never gets SetContext from the host,
-                    // only the SubPageLink-filtered Rec - open page 50712 on that task (same as the Gantt's
-                    // "Sequence" menu).
-                    if (JobNo = '') and (Rec."Job No." <> '') then begin
-                        SequencePage.SetContext(Rec."Job No.", Rec."Job Task No.", '');
-                        SequencePage.SetScopeFilters(Rec."Job No.", Rec."Job Task No.", '');
-                        SequencePage.RunModal();
-                        exit;
-                    end;
                     if (JobNo = '') or (JobTaskNo = '') then
                         exit;
 

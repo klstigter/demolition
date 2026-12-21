@@ -553,7 +553,6 @@ page 50618 "Opti Job Task Card"
             {
                 ApplicationArea = All;
                 Caption = 'Day Planning Sequence';
-                SubPageLink = "Job No." = field("Job No."), "Job Task No." = field("Job Task No.");
             }
 
             part(ResourceWeekView; "Resource Week View Part")
