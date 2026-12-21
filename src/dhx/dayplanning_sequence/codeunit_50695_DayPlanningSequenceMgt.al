@@ -799,6 +799,9 @@ codeunit 50695 "Day Planning Sequence Mgt."
         ProjectName: Text;
         TaskName: Text;
         ResNameCache: Dictionary of [Code[20], Text];
+        BarStartTime: Time;
+        BarEndTime: Time;
+        IsGhost: Boolean;
     begin
         EarliestDate := 0D;
         LatestDate := 0D;
@@ -862,9 +865,14 @@ codeunit 50695 "Day Planning Sequence Mgt."
                     Clear(EventObj);
                     EventObj.Add('id', BuildEventId(DayPlanning."Job No.", DayPlanning."Job Task No.", DayPlanning."Day Line No."));
                     EventObj.Add('section_id', SectionKey);
-                    EventObj.Add('start_date', FormatEventDateTime(DayPlanning."Plan Date", DayPlanning."Start Time Requested"));
-                    EventObj.Add('end_date', FormatEventDateTime(DayPlanning."Plan Date", DayPlanning."End Time Requested"));
-                    EventObj.Add('text', FormatEventBarText(DayPlanning));
+                    GetEventSpan(DayPlanning, BarStartTime, BarEndTime, IsGhost);
+                    EventObj.Add('start_date', FormatEventDateTime(DayPlanning."Plan Date", BarStartTime));
+                    EventObj.Add('end_date', FormatEventDateTime(DayPlanning."Plan Date", BarEndTime));
+                    EventObj.Add('ghost', IsGhost);
+                    if IsGhost then
+                        EventObj.Add('text', FormatBarTimesAndHours(BarStartTime, BarEndTime, 0))
+                    else
+                        EventObj.Add('text', FormatEventBarText(DayPlanning));
                     EventObj.Add('skill', DayPlanning.Skill);
                     // Standard single-Day-Planning-line hover tooltip fields (2026-09-11) - see this
                     // procedure's own ProjectName/TaskName doc comment above.
@@ -936,6 +944,47 @@ codeunit 50695 "Day Planning Sequence Mgt."
 
         SectionsArray.WriteTo(SectionsJson);
         EventsArray.WriteTo(EventsJson);
+    end;
+
+    /// <summary>
+    /// Bar span so every Day Planning line is visible: Assigned times whenever Assigned Hours exist
+    /// (always dominant, even if Requested Hours also exist), else Requested times when Requested Hours exist,
+    /// else a "ghost" (dashed, blurred) bar on the Work-Hour Template span of the Job Task
+    /// (fallback: Daily Optimizer Setup).
+    /// </summary>
+    local procedure GetEventSpan(DayPlanning: Record "Day Planning"; var StartTime: Time; var EndTime: Time; var IsGhost: Boolean)
+    var
+        JobTask: Record "Job Task";
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        WorkHourTemplate: Record "Work-Hour Template";
+        TemplateCode: Code[20];
+    begin
+        IsGhost := false;
+        if (DayPlanning."Assigned Hours" <> 0) and (DayPlanning."End Time Assigned" > DayPlanning."Start Time Assigned") then begin
+            StartTime := DayPlanning."Start Time Assigned";
+            EndTime := DayPlanning."End Time Assigned";
+            exit;
+        end;
+        if (DayPlanning."Requested Hours" <> 0) and (DayPlanning."End Time Requested" > DayPlanning."Start Time Requested") then begin
+            StartTime := DayPlanning."Start Time Requested";
+            EndTime := DayPlanning."End Time Requested";
+            exit;
+        end;
+
+        IsGhost := true;
+        StartTime := 070000T;
+        EndTime := 160000T;
+        if JobTask.Get(DayPlanning."Job No.", DayPlanning."Job Task No.") then
+            TemplateCode := JobTask."Work Hour Template";
+        if TemplateCode = '' then
+            if DailyOptimizerSetup.Get() then
+                TemplateCode := DailyOptimizerSetup."Work hour Template";
+        if TemplateCode <> '' then
+            if WorkHourTemplate.Get(TemplateCode) then
+                if (WorkHourTemplate."Default Start Time" <> 0T) and (WorkHourTemplate."Default End Time" > WorkHourTemplate."Default Start Time") then begin
+                    StartTime := WorkHourTemplate."Default Start Time";
+                    EndTime := WorkHourTemplate."Default End Time";
+                end;
     end;
 
     local procedure GetCachedResourceName(var ResNameCache: Dictionary of [Code[20], Text]; ResourceNo: Code[20]): Text

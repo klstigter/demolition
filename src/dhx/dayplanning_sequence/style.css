@@ -1249,3 +1249,11 @@
 
 /* No hover tooltips while the context menu is open */
 body:has(#dpsContextMenu) #dpsTooltip { display: none !important; }
+
+/* Day Planning with no Requested/Assigned hours: dashed, hatched, blurred bar on the Work-Hour Template span. */
+.dps-event.dps-ghost {
+    background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .65) 0 4px, transparent 4px 8px) !important;
+    border: 1px dashed currentColor !important;
+    opacity: .45;
+    filter: blur(.4px);
+}

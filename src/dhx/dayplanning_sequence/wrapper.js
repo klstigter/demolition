@@ -275,7 +275,7 @@ function configureScheduler() {
     };
 
     scheduler.templates.event_class = function (start, end, event) {
-        return "dps-event dps-skill-" + safeCssToken(event.skill);
+        return "dps-event dps-skill-" + safeCssToken(event.skill) + (event.ghost ? " dps-ghost" : "");
     };
     // The assigned name is added at render time only, so event.text (sent back to AL) stays unchanged.
     scheduler.templates.event_bar_text = function (start, end, event) {
