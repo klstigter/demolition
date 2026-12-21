@@ -350,7 +350,15 @@ page 50712 "Day Planning Sequence"
     begin
         // "Open Sequences" (every caller) starts on the same period; "Add Day Planning" stays unfiltered.
         if not OpenNewSequenceOnStart then
-            DayPlanningSequenceMgt.GetOpenSequencesPeriod(PeriodFrom, PeriodTo);
+            if (PeriodFrom = 0D) and (PeriodTo = 0D) then
+                DayPlanningSequenceMgt.GetOpenSequencesPeriod(PeriodFrom, PeriodTo);
+    end;
+
+    /// <summary>Caller's period (e.g. the Gantt's displayed period). Call before RunModal; skipped when 0D.</summary>
+    procedure SetPeriod(NewPeriodFrom: Date; NewPeriodTo: Date)
+    begin
+        PeriodFrom := NewPeriodFrom;
+        PeriodTo := NewPeriodTo;
     end;
 
     var
