@@ -897,6 +897,7 @@ page 50618 "Opti Job Task Card"
                 begin
                     SequencePage.SetContext(Rec."Job No.", Rec."Job Task No.", '');
                     SequencePage.SetScopeFilters(Rec."Job No.", Rec."Job Task No.", '');
+                    SequencePage.SetNoPeriodFilter(); // same as the FastTab: all data, positioned on today
                     SequencePage.RunModal();
                 end;
             }

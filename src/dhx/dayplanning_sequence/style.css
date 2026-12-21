@@ -63,6 +63,26 @@
     font-size: 12px;
 }
 
+.dps-focus-btn {
+    border: none;
+    background: transparent;
+    color: #0b7a75;
+    padding: 4px 6px;
+    cursor: pointer;
+    line-height: 0;
+    border-radius: 4px;
+}
+
+.dps-focus-btn img {
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+
+.dps-focus-btn:hover {
+    background: #e3f2f1;
+}
+
 .dps-btn.dps-primary {
     background: #2457d6;
     border-color: #2457d6;

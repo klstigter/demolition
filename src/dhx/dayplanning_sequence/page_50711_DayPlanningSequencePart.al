@@ -181,6 +181,18 @@ page 50711 "Day Planning Sequence Part"
                     RefreshTimeline();
                 end;
 
+                trigger OnOpenFocus()
+                var
+                    SequencePage: Page "Day Planning Sequence";
+                begin
+                    if (JobNo = '') or (JobTaskNo = '') then
+                        exit;
+                    SequencePage.SetContext(JobNo, JobTaskNo, '');
+                    SequencePage.SetScopeFilters(JobNo, JobTaskNo, '');
+                    SequencePage.SetNoPeriodFilter(); // all data, positioned on today - same as the FastTab
+                    SequencePage.RunModal();
+                end;
+
                 trigger OnOpenAssignmentBoard(jobNo: Text; jobTaskNo: Text)
                 var
                     ReqAssignBoard: Page "DHX Request Assignment Board";
