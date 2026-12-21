@@ -7675,6 +7675,34 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
+    /// JSON of ONE Day Task Line (same shape as a "dayTaskLines" entry) re-read from the database,
+    /// for the board's in-place single-bar refresh after the Day Planning card was closed. Returns
+    /// '' when the Day Planning no longer exists. dayIndex is -1 here (no window map) - wrapper.js's
+    /// UpdateDayTaskLine keeps the line's own dayIndex / recomputes it from its workdays.
+    /// </summary>
+    procedure ReqAssign_BuildSingleLineJson(LineId: Text): Text
+    var
+        DayPlanning: Record "Day Planning";
+        JobDescCache: Dictionary of [Code[20], Text];
+        JobTaskDescCache: Dictionary of [Text, Text];
+        ResourceNameCache: Dictionary of [Code[20], Text];
+        WorkdayIndexMap: Dictionary of [Date, Integer];
+        LineObj: JsonObject;
+        JobNo: Code[20];
+        JobTaskNo: Code[20];
+        DayLineNo: Integer;
+        SequenceKeyTxt: Text;
+        ResultTxt: Text;
+    begin
+        ReqAssign_ParseId(LineId, JobNo, JobTaskNo, DayLineNo);
+        if not DayPlanning.Get(JobNo, JobTaskNo, DayLineNo) then
+            exit('');
+        LineObj := ReqAssign_BuildDayTaskLineObj(DayPlanning, JobDescCache, JobTaskDescCache, ResourceNameCache, WorkdayIndexMap, SequenceKeyTxt);
+        LineObj.WriteTo(ResultTxt);
+        exit(ResultTxt);
+    end;
+
+    /// <summary>
     /// Shared core behind ReqAssign_AssignDayTaskLine/ReqAssign_MoveAssignment/
     /// ReqAssign_ResizeAssignment/ReqAssign_AcceptSequence - always uses Validate() (never a
     /// direct field assignment) for "Assigned Resource No." and the assigned times, per this
