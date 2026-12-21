@@ -10,7 +10,7 @@ controladdin DHXDayPlanningSequenceAddin
     HorizontalStretch = true;
     HorizontalShrink = true;
 
-    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Job.png', 'images/Task.png';
+    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Job.png', 'images/Task.png', 'images/Focus.png';
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
@@ -35,6 +35,8 @@ controladdin DHXDayPlanningSequenceAddin
     event OnOpenProject(jobNo: Text);
     event OnOpenProjectTask(jobNo: Text; jobTaskNo: Text);
     event OnOpenAssignmentBoard(jobNo: Text; jobTaskNo: Text);
+    // Focus icon in the toolbar (card part only): open page 50712 on the part's Job/Task.
+    event OnOpenFocus();
     // Right-click bar menu (eventId = Day Planning event id).
     // Same actions as the Task Scheduler (Visual) bar menu (page 50621).
     event OnEventContextMenu(eventId: Text; action: Text);

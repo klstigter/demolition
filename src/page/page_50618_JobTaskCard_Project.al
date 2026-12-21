@@ -553,7 +553,6 @@ page 50618 "Opti Job Task Card"
             {
                 ApplicationArea = All;
                 Caption = 'Day Planning Sequence';
-                SubPageLink = "Job No." = field("Job No."), "Job Task No." = field("Job Task No.");
             }
 
             part(ResourceWeekView; "Resource Week View Part")
@@ -898,6 +897,7 @@ page 50618 "Opti Job Task Card"
                 begin
                     SequencePage.SetContext(Rec."Job No.", Rec."Job Task No.", '');
                     SequencePage.SetScopeFilters(Rec."Job No.", Rec."Job Task No.", '');
+                    SequencePage.SetNoPeriodFilter(); // same as the FastTab: all data, positioned on today
                     SequencePage.RunModal();
                 end;
             }

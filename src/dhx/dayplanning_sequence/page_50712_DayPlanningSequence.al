@@ -357,7 +357,7 @@ page 50712 "Day Planning Sequence"
     trigger OnOpenPage()
     begin
         // "Open Sequences" (every caller) starts on the same period; "Add Day Planning" stays unfiltered.
-        if not OpenNewSequenceOnStart then
+        if not OpenNewSequenceOnStart and not NoPeriodFilter then
             if (PeriodFrom = 0D) and (PeriodTo = 0D) then
                 DayPlanningSequenceMgt.GetOpenSequencesPeriod(PeriodFrom, PeriodTo);
     end;
@@ -387,6 +387,7 @@ page 50712 "Day Planning Sequence"
         DefaultTemplateCode: Text;
         HasNewSequenceDefaults: Boolean;
         OpenNewSequenceOnStart: Boolean;
+        NoPeriodFilter: Boolean;
         ResourceContextNo: Code[20];
         ResourceContextDate: Date;
         DataSpanFrom: Date;
@@ -511,6 +512,12 @@ page 50712 "Day Planning Sequence"
     /// <summary>
     /// Opens the "New sequence" dialog as soon as the page is ready (Job/Task from SetContext). Call before RunModal.
     /// </summary>
+    /// <summary>Show all data (no default period filter), like the Day Planning Sequence FastTab. Call before RunModal.</summary>
+    procedure SetNoPeriodFilter()
+    begin
+        NoPeriodFilter := true;
+    end;
+
     procedure SetOpenNewSequenceOnStart()
     begin
         OpenNewSequenceOnStart := true;

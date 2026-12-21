@@ -1,15 +1,3 @@
-            var section = dps_sectionsByKey[label.getAttribute("data-section-key")];
-            if (!section || !section.jobNo) return;
-            e.preventDefault();
-            hideTooltip();
-            var img = function (f) { return '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/" + f) + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">'; };
-            var rowItems = [];
-            if (dps_showContext) { // Project/Task: standalone page 50712 only (card is already on that task)
-                rowItems.push({ icon: img("Job.png"), text: "Project", fn: function () { dpsInvoke("OnOpenProject", [section.jobNo]); } });
-                rowItems.push({ icon: img("Task.png"), text: "Project Task", fn: function () { dpsInvoke("OnOpenProjectTask", [section.jobNo, section.jobTaskNo || ""]); } });
-            }
-            rowItems.push({ icon: "&#128101;", text: "Assignment Board", fn: function () { dpsInvoke("OnOpenAssignmentBoard", [section.jobNo, section.jobTaskNo || ""]); } });
-            showRowContextMenu(e.clientX, e.clientY, rowItems);
 // ============================================================================
 // Day Planning Sequence - control add-in wrapper.
 // Ports the visual/UX shape of KLAAS/SequenceGenerator (SequenceGenerator37) onto a DHTMLX
@@ -154,6 +142,7 @@ function buildDom(host) {
     root.innerHTML =
         '<div id="dps-toolbar">' +
             '<span id="dpsFilterSlot"></span>' +
+            '<button type="button" class="dps-focus-btn" id="dpsFocusBtn" title="Enter focus mode for this part"></button>' +
             '<button type="button" class="dps-btn" id="dpsModifyBtn">Modify sequence</button>' +
             '<button type="button" class="dps-btn dps-primary" id="dpsNewBtn">New sequence</button>' +
         '</div>' +
@@ -651,16 +640,18 @@ function attachScaleInteraction() {
     root.addEventListener("contextmenu", function (e) {
         var label = e.target.closest(".dps-row-label");
         if (label) {
-            if (!dps_showContext) return; // Project/Task menu: standalone page 50712 only (card is already on that task)
             var section = dps_sectionsByKey[label.getAttribute("data-section-key")];
             if (!section || !section.jobNo) return;
             e.preventDefault();
             hideTooltip();
             var img = function (f) { return '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/" + f) + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">'; };
-            showRowContextMenu(e.clientX, e.clientY, [
-                { icon: img("Job.png"), text: "Project", fn: function () { dpsInvoke("OnOpenProject", [section.jobNo]); } },
-                { icon: img("Task.png"), text: "Project Task", fn: function () { dpsInvoke("OnOpenProjectTask", [section.jobNo, section.jobTaskNo || ""]); } }
-            ]);
+            var rowItems = [];
+            if (dps_showContext) { // Project/Task: standalone page 50712 only (card is already on that task)
+                rowItems.push({ icon: img("Job.png"), text: "Project", fn: function () { dpsInvoke("OnOpenProject", [section.jobNo]); } });
+                rowItems.push({ icon: img("Task.png"), text: "Project Task", fn: function () { dpsInvoke("OnOpenProjectTask", [section.jobNo, section.jobTaskNo || ""]); } });
+            }
+            rowItems.push({ icon: "&#128101;", text: "Assignment Board", fn: function () { dpsInvoke("OnOpenAssignmentBoard", [section.jobNo, section.jobTaskNo || ""]); } });
+            showRowContextMenu(e.clientX, e.clientY, rowItems);
             return;
         }
         var bar = e.target.closest(".dhx_cal_event_line,.dhx_cal_event_clear");
@@ -890,6 +881,8 @@ function hideTooltip() {
 // Toolbar + panel/dialog wiring
 // -------------------------------------------------------
 function wireToolbarAndPanels() {
+    $id("dpsFocusBtn").innerHTML = '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/Focus.png") + '" alt="">';
+    $id("dpsFocusBtn").onclick = function () { dpsInvoke("OnOpenFocus", []); };
     $id("dpsModifyBtn").onclick = openModifySequence;
     $id("dpsNewBtn").onclick = openLinesDialog;
 
@@ -1965,6 +1958,7 @@ function isoDateOnly(d) {
 // Called from AL before Init by the standalone page 50712 only; rebuilds the view so the extra columns apply.
 function SetShowContext(show) {
     dps_showContext = !!show;
+    $id("dpsFocusBtn").style.display = dps_showContext ? "none" : ""; // focus button: card part only
     if (!dps_scheduler_ready) return;
     scheduler.createTimelineView(buildTimelineViewConfig(dps_currentTimelineSpanDays));
     applyDayScaleWeekTemplate();
@@ -2024,7 +2018,7 @@ function Init(sectionsJson,skillsJson, templatesJson, earliestDate, latestDate) 
         dps_dataEarliest = earliestDate;
         dps_dataLatest = latestDate;
         resizeTimelineSpan(earliestDate, latestDate);
-        scrollToDate(earliestDate);
+        scrollToDate(earliestDate, startDateFor(earliestDate, latestDate));
     } catch (e) {
         console.log("Day Planning Sequence Init error:", e);
     }
@@ -2056,7 +2050,7 @@ function RefreshTimeline(sectionsJson, eventsJson, anchorDate, latestDate) {
         scheduler.clearAll();
         var events = ParseJSonTxt(eventsJson) || [];
         scheduler.parse(events, "json");
-        scrollToDate(anchorDate);
+        scrollToDate(anchorDate, startDateFor(anchorDate, latestDate));
         scheduler.render();
         if (dps_pendingAdd) {
             var pending = dps_pendingAdd;
@@ -2244,12 +2238,27 @@ function updateFilterIndicator() {
     }
 }
 
-function scrollToDate(dateValue) {
+// Initial scroll position: today, kept inside the data range [earliest, latest]. The timeline itself
+// still starts at the earliest data date (scrollToDate's first argument), so earlier days stay scrollable.
+function startDateFor(earliest, latest) {
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var e = earliest ? new Date(earliest) : null;
+    var l = latest ? new Date(latest) : null;
+    if (e && !isNaN(e.getTime()) && today < e) return e;
+    if (l && !isNaN(l.getTime()) && today > l) return l;
+    return today;
+}
+
+// dateValue = first day of the timeline; scrollValue (optional) = day to scroll to (default: dateValue).
+function scrollToDate(dateValue, scrollValue) {
     if (!dateValue) return;
     var d = (dateValue instanceof Date) ? dateValue : new Date(dateValue);
     if (isNaN(d.getTime())) return;
 
-    var scrollTarget = new Date(d);
+    var s = scrollValue ? ((scrollValue instanceof Date) ? scrollValue : new Date(scrollValue)) : d;
+    if (isNaN(s.getTime())) s = d;
+    var scrollTarget = new Date(s);
     scrollTarget.setHours(6, 0, 0, 0);
     var view = scheduler.matrix && scheduler.matrix.timeline;
     if (view) view.scroll_position = scrollTarget;
