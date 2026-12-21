@@ -2955,6 +2955,7 @@ function applyPlanningSetup() {
 }
 
 let contextMenuTarget = null;
+let lastBarTap = null; // {lineId, time} of the previous plain click on a request bar (double-click detection)
 
 function showSimplePopup(message) {
   simplePopupText.textContent = message;
@@ -6878,6 +6879,16 @@ window.BOOT = function BOOT() {
     });
   }, true);
 
+  // Double-click an assigned bar = context menu "View" (opens the Day Planning card).
+  // (Request-board bars are handled in the pointerup handler below via lastBarTap.)
+  document.getElementById("resourceScheduler").addEventListener("dblclick", event => {
+    if (!event.target.closest(".dhx_cal_event, .dhx_cal_event_line")) return;
+    const line = assignmentLineFromPointerTarget(event.target);
+    if (!line?.id) return;
+    hideSlotContextMenu();
+    openDayPlanningCard(line.id);
+  }, true);
+
   document.getElementById("resourceScheduler").addEventListener("mouseover", event => {
     const warning =
       event.target.closest(".resource-skill-warning[data-resource-warning]");
@@ -7217,6 +7228,24 @@ window.BOOT = function BOOT() {
   document.addEventListener("pointerdown", event => {
     if (transferAnimating || sequenceDrag) return;
 
+    // Double-click on a request bar = context menu "View" (Day Planning card). Detected by hand,
+    // not via native dblclick: the first click's selection redraws/re-lays-out the board, so the
+    // browser delivers the second click to a different element (even a different bar). Judged by
+    // time + pointer position instead, and opens the line of the FIRST click.
+    if (lastBarTap) {
+      const tap = lastBarTap;
+      lastBarTap = null;
+      // event.timeStamp = when the browser received the input, so the selection redraw that
+      // blocks the main thread after the first click can't push the 2nd click past the limit.
+      if (event.timeStamp - tap.time < 700 &&
+          Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 8) {
+        slotPointer = null;
+        hideSlotContextMenu();
+        openDayPlanningCard(tap.lineId);
+        return;
+      }
+    }
+
     const bar = event.target.closest("#requestScheduler .request-event, #requestScheduler .request-assigned");
     if (!bar) return;
 
@@ -7302,6 +7331,11 @@ window.BOOT = function BOOT() {
     if (!wasDragging) {
       const line = findLine(pointerState.lineId);
       if (!line) return;
+
+      // Remember this plain click; the next pointerdown close by in time/space = double-click.
+      lastBarTap = (pointerState.shiftKey || pointerState.ctrlKey)
+        ? null
+        : { lineId: line.id, time: event.timeStamp, x: event.clientX, y: event.clientY };
 
       if (pointerState.shiftKey) {
         selectRange(line);
@@ -7754,6 +7788,41 @@ function UpdateAssignedTimes(appliedJsonTxt) {
   }
 }
 window.UpdateAssignedTimes = UpdateAssignedTimes;
+
+// AL-callable: re-reads ONE Day Task Line after its Day Planning card was closed (opened by
+// double-click or right-click > View) and refreshes just that bar - no full reload, selection/undo/
+// filter state untouched. Payload = one "dayTaskLines" entry (dayIndex is -1 from AL: kept as is
+// while the date is unchanged, else recomputed from the board's own workdays).
+function UpdateDayTaskLine(lineJsonTxt) {
+  try {
+    const item = parsePlanningDataJson(lineJsonTxt);
+    const line = item && findLine(item.id);
+    if (!line) return;
+
+    const newDate = parseDateOnly(item.date);
+    const dateChanged = dateOnlyKey(newDate) !== dateOnlyKey(line.date);
+    const structureChanged = dateChanged || item.sequenceKey !== line.sequenceKey;
+
+    const { dayIndex, sequenceAccepted, ...fields } = item;
+    Object.assign(line, fields, {
+      date: newDate,
+      seq: item.sequenceNo,
+      assignedResource: item.assignedResource || null
+    });
+
+    if (dateChanged) {
+      const idx = workdays.findIndex(day => dateOnlyKey(day) === dateOnlyKey(newDate));
+      line.dayIndex = idx;
+    }
+
+    // Date/sequence changes move the bar between tree rows/buckets; anything else only needs a redraw.
+    if (structureChanged) rebuildRequestTree();
+    renderAll();
+  } catch (e) {
+    console.error("UpdateDayTaskLine failed:", e);
+  }
+}
+window.UpdateDayTaskLine = UpdateDayTaskLine;
 
 // AL-callable: SetColors - applies "Daily Optimizer Setup"."Tooltip Background Color"/"Tooltip
 // Font Color" (via codeunit 50609's GetTooltipBackgroundColor/GetTooltipFontColor) to every
