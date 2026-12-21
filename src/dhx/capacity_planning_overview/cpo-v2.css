@@ -1,0 +1,80 @@
+/* CPO V2: quieter presentation; geometry and planning semantics remain intact. */
+#cpo-root{color:#263740;background:#fff;gap:0}
+.cpo-top-bar{min-height:50px;border-bottom:1px solid #e0e5e8;gap:8px}
+.cpo-top-title{font-size:15px;gap:10px;padding:8px 12px}
+.cpo-title-audit-box{background:none;border:0;color:#52636e;font-weight:500;padding:0 6px;font-size:12px}
+.cpo-confirm-btn{padding:7px 12px;font-size:13px;border-radius:4px}
+.cpo-confirm-btn:not(.cpo-confirm-btn-pending){background:#f6f7f8;color:#89959c;border-color:#e0e4e7}
+.cpo-days-to-show{font-size:12px;color:#52636e;padding:6px 12px}
+.cpo-days-to-show input{font-size:13px}
+#cpo-demand-toolbar{background:#fff;border:0;border-bottom:1px solid #e5e9ec;padding:9px 12px 7px;gap:8px 12px;color:#334851}
+.cpo-demand-tools strong{font-size:14px;font-weight:600;margin-right:8px}
+#cpo-demand-toolbar button{border-color:#e0e5e8;border-radius:4px;color:#52636c;padding:5px 9px}
+#cpo-demand-toolbar button[aria-pressed="true"]{background:#e8f0f3;border-color:#b9cbd3;color:#234b5f}
+#cpo-demand-toolbar button:hover{background:#f0f4f6}
+#cpo-demand-toolbar #cpo-demand-select-area[aria-pressed="true"]{background:#075cae;color:#fff;border-color:#075cae}
+#cpo-demand-message{color:#6c7d86;font-size:12px;min-height:14px;line-height:1.35}
+#cpo-demand-selection:not(.cpo-has-selection){color:#849099;font-size:12px}
+#cpo-wo-scheduler .cpo-demand-level-task{background:#f3f5f6;color:#293d48}
+#cpo-wo-scheduler .cpo-demand-level-skill{background:#fff;color:#344a55}
+#cpo-wo-scheduler .cpo-demand-level-sequence{background:#fff;color:#667580;font-weight:500}
+#cpo-wo-scheduler .cpo-demand-row{font-size:13px}
+#cpo-wo-scheduler .cpo-demand-row[data-selected="all"]{background:#dcecf9}
+#cpo-wo-scheduler .cpo-demand-row[data-selected="partial"]{background:#edf6fd}
+#cpo-wo-scheduler .cpo-wo-event-heat{border-radius:3px;font-size:12px;box-shadow:none}
+#cpo-wo-scheduler .cpo-demand-event-task .cpo-wo-event-heat{border-color:#d4dfe3;color:#263e49}
+#cpo-wo-scheduler .cpo-demand-event-task.cpo-demand-selected .cpo-wo-event-heat{outline:2px solid #175faf;box-shadow:inset 0 0 0 3px #bde4ff}
+#cpo-wo-scheduler .cpo-demand-event-task.cpo-demand-partial .cpo-wo-event-heat{outline:2px dashed #175faf}
+#cpo-wo-scheduler .cpo-wo-capacity-shortage .cpo-wo-event-heat{border-left:2px solid #b73535}
+#cpo-wo-scheduler .cpo-wo-event-shortage-caption{font-size:11px;color:#a52e2e}
+.cpo-v2-date{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;height:100%;font-size:12px;line-height:1.1;color:#40515a;font-weight:500}
+.cpo-v2-baseline-shortage{color:#aa3535;font-size:10px;font-weight:600}
+.cpo-v2-date-axis-label{display:flex;align-items:center;justify-content:flex-end;height:100%;padding-right:10px;font-size:11px;color:#71808a;font-weight:400}
+.cpo-v2-panel{flex:0 0 auto;min-width:0;border-top:1px solid #dfe5e8;margin-top:8px}
+.cpo-v2-panel-heading{display:flex;align-items:center;gap:12px;min-height:41px;padding:0 12px;background:#fff;box-sizing:border-box}
+.cpo-v2-panel-toggle{display:flex;align-items:center;gap:9px;font:600 14px Arial,sans-serif;color:#314854;cursor:pointer;background:none;border:0;padding:10px 0}
+.cpo-v2-chevron{width:7px;height:7px;display:inline-block;border-bottom:1.5px solid #647983;border-right:1.5px solid #647983;transform:rotate(-45deg);margin-right:2px;box-sizing:border-box}
+.cpo-v2-panel-toggle[aria-expanded="true"] .cpo-v2-chevron{transform:rotate(45deg);margin-top:-3px}
+.cpo-v2-panel-toggle:focus-visible{outline:2px solid #2372bd;outline-offset:3px}
+.cpo-v2-panel-meta{font-size:12px;color:#7c8991;margin-left:auto}
+.cpo-v2-panel-content{overflow:visible}
+.cpo-v2-panel-content.cpo-v2-panel-closed{height:0;overflow:hidden;visibility:hidden;pointer-events:none}
+.cpo-v2-tree-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.cpo-v2-tree-actions[hidden]{display:none}
+.cpo-v2-tree-actions .cpo-mini-action-btn{font-size:12px;border-color:#e0e5e8;background:#fff;padding:5px 8px}
+.cpo-v2-tree-actions:not([hidden])+.cpo-v2-current-hint{margin-left:0}
+.cpo-daily-chart-fixed{padding:8px 12px;justify-content:center;border-color:#e8ecef;background:#fff}
+.cpo-v2-chart-legend{font-size:14px;gap:10px;color:#586b75;line-height:1.25}
+.cpo-v2-chart-legend>div{display:flex;align-items:center;gap:7px}
+.cpo-v2-chart-legend b{font-size:14px;color:#3a525e;min-width:16px}
+.cpo-v2-chart-legend .cpo-v2-key{gap:6px;margin-left:22px;font-size:13px;color:#657680}
+.cpo-v2-key i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-left:6px}
+.cpo-v2-key i:first-child{margin-left:0}
+.cpo-v2-chart-note{font-size:12px;color:#839099;margin-left:22px}
+.cpo-capacity-bars{border-color:#e6eaed}
+.cpo-daily-chart-date{font-size:12px;padding:4px 0 3px}
+.cpo-daily-chart-date b{font-size:14px}
+.cpo-daily-chart-bars{box-sizing:border-box;flex:0 0 204px;height:204px;min-height:204px;padding:6px 4px 3px;gap:7px}
+.cpo-daily-chart-bar-area{min-height:180px}
+.cpo-daily-chart-label{font-size:12px;font-weight:500;color:#71808a}
+.cpo-daily-chart-stack{width:24px}
+.cpo-daily-chart-segment{border-left:0;border-right:0}
+.cpo-daily-chart-value{font-size:13px;font-weight:600;padding:5px 0 7px}
+.cpo-daily-chart-shortage{height:2px;top:32px}
+.cpo-shared-scroll{margin-top:5px;background:#f8fafb;border-color:#e4e9ec}
+@media(max-width:850px){.cpo-top-title{flex-wrap:wrap;gap:3px}.cpo-title-audit-box{padding-left:0}.cpo-top-bar{gap:6px}.cpo-v2-panel-meta{font-size:11px}}
+
+.cpo-daily-chart-day.cpo-weekend{background:var(--cpo-weekend-color,#faf6e9)}
+.cpo-daily-chart-off{display:flex;align-items:center;justify-content:center;flex:1;font-size:12px;color:#a1a5a4;}
+
+/* The proposed request uses each skill's colour plus stripes, distinct from existing work. */
+.cpo-new-order-segment{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,rgba(45,64,78,.28) 3px 4px,transparent 4px 7px);box-shadow:inset 0 0 0 1px rgba(49,72,84,.42)}
+.cpo-daily-chart-segment{min-height:0}
+.cpo-daily-chart-day{cursor:pointer;user-select:none}
+.cpo-daily-chart-col{cursor:pointer}
+.cpo-daily-chart-value{display:flex;justify-content:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cpo-daily-chart-overload,.cpo-daily-chart-value.cpo-daily-chart-overload span:last-child{color:#aa3535}
+.cpo-daily-chart-value.cpo-daily-chart-overload span:first-child{color:#344054}
+.cpo-new-order-hours{text-align:center;font-size:12px;font-weight:600;color:#52636e;min-height:17px;padding-bottom:4px;font-variant-numeric:tabular-nums}
+.cpo-daily-chart-off + .cpo-daily-chart-value{min-height:39px}
+.cpo-chart-tooltip-note{font-size:11px;color:#71808a;margin-top:8px}

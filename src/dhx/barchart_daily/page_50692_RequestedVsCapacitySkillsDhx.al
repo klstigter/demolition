@@ -201,8 +201,17 @@ page 50681 "Requested vs Capacity Daily"
         // WeeklyFlag := true fixed here 2026-09-07; SetToWeekly/SetToDaily actions still let the
         // user switch modes freely after open.
         WeeklyFlag := false;
-        SetPeriodToToday();
+        if InitialAnchorDate <> 0D then
+            PeriodStartDate := InitialAnchorDate
+        else
+            SetPeriodToToday();
         RefreshPeriod();
+    end;
+
+    // Set before Run/RunModal to open directly on the selected CPO date.
+    procedure SetAnchorDate(PlanDate: Date)
+    begin
+        InitialAnchorDate := PlanDate;
     end;
 
     local procedure SetPeriodToToday()
@@ -439,6 +448,7 @@ page 50681 "Requested vs Capacity Daily"
         WeeklyFlag: Boolean;
         ResourceNoFilter: Code[20];
         PeriodStartDate: Date;
+        InitialAnchorDate: Date;
         CapacityPeriodEndDate: Date;
         ChartReady: Boolean;
         PeriodLabelText: Text[80];

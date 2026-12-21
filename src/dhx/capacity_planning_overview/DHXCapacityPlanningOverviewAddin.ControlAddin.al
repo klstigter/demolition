@@ -32,6 +32,8 @@ controladdin DHXCapacityPlanningOverviewAddin
         'src/dhx/suite.js',
         'src/dhx/GlobalFunction.js',
         'src/dhx/capacity_planning_overview/capacityPlanningOverview.js',
+        'src/dhx/capacity_planning_overview/demand-hierarchy.js',
+        'src/dhx/capacity_planning_overview/sequence-details.js',
         'src/dhx/capacity_planning_overview/wrapper.js';
 
     StartupScript = 'src/dhx/capacity_planning_overview/startupScript.js';
@@ -39,7 +41,8 @@ controladdin DHXCapacityPlanningOverviewAddin
     StyleSheets =
         'src/dhx/dhtmlxscheduler.css',
         'src/dhx/suite.css',
-        'src/dhx/capacity_planning_overview/style.css';
+        'src/dhx/capacity_planning_overview/cpo-v2-base.css',
+        'src/dhx/capacity_planning_overview/cpo-v2.css';
 
     procedure SetPlanningData(PlanningDataJsonTxt: Text);
     procedure SetColors(ColorsJsonTxt: Text);
@@ -85,7 +88,10 @@ controladdin DHXCapacityPlanningOverviewAddin
     // "task":"...","date":"yyyy-MM-dd"} - see codeunit 50604's CPO_ShowCapacityBarSegment for the
     // full field-by-field contract. Declared identically on DHXCapacityPlanningDashboardAddin (page
     // 50724) - both pages share this one JS class.
-    event OnShowCapacityBarSegment(PayloadJsonTxt: Text);
+    event OnShowCapacityBarSegment(PayloadJsonTxt: Text); // retained for compatibility; V2 does not raise it
+    event OnOpenResourceScheduler(PayloadJsonTxt: Text);
+    event OnOpenCapacityScheduler(PayloadJsonTxt: Text);
+    event OnOpenRequestedVsCapacityDaily(PlanDateTxt: Text);
     // JS-owned "Days to show" input (bindDaysToShowInput in capacityPlanningOverview.js) - lives
     // inside this one component per the single-JS-component architecture, not a native AL field.
     event OnDaysToShowChanged(NumberOfDays: Integer);

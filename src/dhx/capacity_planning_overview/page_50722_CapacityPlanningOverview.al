@@ -110,6 +110,36 @@ page 50722 "Capacity Planning Overview"
                     DHXDataHandler.CPO_ShowCapacityBarSegment(PayloadJsonTxt);
                 end;
 
+                // V2: open the existing native planners, not the standalone demo dialogs.
+                trigger OnOpenResourceScheduler(PayloadJsonTxt: Text)
+                var
+                    DHXDataHandler: Codeunit "DHX Data Handler";
+                begin
+                    DHXDataHandler.CPO_OpenResourceScheduler(PayloadJsonTxt);
+                end;
+
+                trigger OnOpenCapacityScheduler(PayloadJsonTxt: Text)
+                var
+                    DHXDataHandler: Codeunit "DHX Data Handler";
+                begin
+                    DHXDataHandler.CPO_OpenCapacityScheduler(PayloadJsonTxt);
+                end;
+
+                // Double-click either C/R column: open the existing analysis on that date.
+                // Do not refresh this CPO when the user returns; preserve any unconfirmed moves.
+                trigger OnOpenRequestedVsCapacityDaily(PlanDateTxt: Text)
+                var
+                    DailyAnalysis: Page "Requested vs Capacity Daily";
+                    PlanDate: Date;
+                begin
+                    if not Evaluate(PlanDate, PlanDateTxt, 9) then
+                        exit;
+                    if PlanDate = 0D then
+                        exit;
+                    DailyAnalysis.SetAnchorDate(PlanDate);
+                    DailyAnalysis.RunModal();
+                end;
+
                 #region Background-loaded remaining other-Work-Order data (Section 4 pagination)
 
                 /// <summary>
@@ -360,7 +390,10 @@ page 50722 "Capacity Planning Overview"
         FromMonth: Integer;
         FromDay: Integer;
         ShiftDays: Integer;
-        AnyShiftApplied: Boolean;
+        DayLineNo: Integer;
+        LineNos: List of [Integer];
+        TargetDates: Dictionary of [Integer, Date];
+        TargetSequences: Dictionary of [Integer, Integer];
     begin
         if (GJobNo = '') or (GJobTaskNo = '') or (PayloadJsonTxt = '') then
             exit;
@@ -370,6 +403,20 @@ page 50722 "Capacity Planning Overview"
             exit;
         ShiftsJArr := FieldJToken.AsArray();
 
+        // Resolve every original group before changing any date or sequence. Otherwise a
+        // line moved into the next source group could be selected and moved a second time.
+        DayPlanning.LockTable();
+        // The current CPO payload encodes working-day offsets only. A real weekend
+        // occurrence can otherwise be merged into Friday or omitted. Refuse to persist
+        // that ambiguous proposal rather than silently moving the wrong day planning.
+        DayPlanning.SetRange("Job No.", GJobNo);
+        DayPlanning.SetRange("Job Task No.", GJobTaskNo);
+        DayPlanning.SetRange("Plan Date", Today(), Today() + DaysToShow - 1);
+        if DayPlanning.FindSet(true) then
+            repeat
+                if Date2DWY(DayPlanning."Plan Date", 1) in [6, 7] then
+                    Error('This order contains weekend time slots. Use Day Planning to reschedule until calendar-date support is enabled in the CPO.');
+            until DayPlanning.Next() = 0;
         foreach ShiftJToken in ShiftsJArr do begin
             ShiftJObj := ShiftJToken.AsObject();
             JobNo := '';
@@ -417,27 +464,40 @@ page 50722 "Capacity Planning Overview"
                 HasToSequenceNo := ToSequenceNoInt <> SequenceNoInt;
             end;
 
-            if (JobNo <> '') and (JobTaskNo <> '') and (FromDate <> 0D) and ((ShiftDays <> 0) or HasToSequenceNo) then begin
+            if (JobNo <> GJobNo) or (JobTaskNo <> GJobTaskNo) or (FromDate = 0D) then
+                Error('The proposed placement contains an invalid source. Reload the Capacity Planning Overview.');
+            if (ShiftDays <> 0) or HasToSequenceNo then begin
                 DayPlanning.Reset();
                 DayPlanning.SetRange("Job No.", JobNo);
                 DayPlanning.SetRange("Job Task No.", JobTaskNo);
                 DayPlanning.SetRange(Skill, SkillCode);
                 DayPlanning.SetRange("Sequence No.", SequenceNoInt);
                 DayPlanning.SetRange("Plan Date", FromDate);
-                if DayPlanning.FindSet(true) then
-                    repeat
-                        if HasToSequenceNo then
-                            DayPlanning.Validate("Sequence No.", ToSequenceNoInt);
-                        if ShiftDays <> 0 then
-                            DayPlanning.Validate("Plan Date", DayPlanning."Plan Date" + ShiftDays);
-                        DayPlanning.Modify(true);
-                        AnyShiftApplied := true;
-                    until DayPlanning.Next() = 0;
+                if not DayPlanning.FindSet(true) then
+                    Error('The original time slot is no longer available. Reload the Capacity Planning Overview.');
+                repeat
+                    DayLineNo := DayPlanning."Day Line No.";
+                    if TargetDates.ContainsKey(DayLineNo) then
+                        Error('The same day planning line occurs more than once in the proposal.');
+                    LineNos.Add(DayLineNo);
+                    TargetDates.Add(DayLineNo, FromDate + ShiftDays);
+                    if HasToSequenceNo then
+                        TargetSequences.Add(DayLineNo, ToSequenceNoInt);
+                until DayPlanning.Next() = 0;
             end;
         end;
 
-        if AnyShiftApplied then
-            RefreshData();
+        // Primary key is stable: Job No., Job Task No., Day Line No.
+        // Keep existing table validations and triggers; do not COMMIT mid-batch.
+        foreach DayLineNo in LineNos do begin
+            DayPlanning.Get(GJobNo, GJobTaskNo, DayLineNo);
+            if TargetSequences.ContainsKey(DayLineNo) then
+                DayPlanning.Validate("Sequence No.", TargetSequences.Get(DayLineNo));
+            if DayPlanning."Plan Date" <> TargetDates.Get(DayLineNo) then
+                DayPlanning.Validate("Plan Date", TargetDates.Get(DayLineNo));
+            DayPlanning.Modify(true);
+        end;
+        RefreshData();
     end;
 
     /// <summary>

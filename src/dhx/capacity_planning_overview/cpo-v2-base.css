@@ -1,0 +1,1144 @@
+/* Capacity Planning Overview - control add-in styles.
+   Class names/geometry mirror capacityPlanningOverview.js's own CapacityPlanningOverview.*
+   layout constants (ROW_LABEL_WIDTH=200, COLUMN_WIDTH=60, SCALE_HEIGHT=36, CALC_ROW_HEIGHT=34,
+   ROW_HEIGHT=32) - keep these two files in sync if either changes. */
+
+#cpo-root {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    /* NOT overflow-y:auto - matches the reference's own layout: only section 4's own box
+       (.cpo-central-tree-host, below) scrolls vertically when its tree has more rows than fit;
+       the rest of the layout is fixed-height, no whole-page scrollbar. A page-level scroll here
+       was an earlier workaround for section 3 getting clipped, but that's no longer needed - each
+       section's own height is already bounded (section 2/.cpo-wo-scheduler-host and section 4/
+       .cpo-central-tree-host both clamp to a MIN/MAX and scroll internally on their own), and the
+       controladdin's RequestedHeight/MinimumHeight already give enough room for the bounded sum. */
+}
+
+.cpo-top-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px;
+    background: #fff;
+}
+
+.cpo-top-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 8px 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* The title's own text run, split out from #cpo-title (2026-09-15, audit-totals box addition) -
+   #cpo-title is now a flex row (title text + the audit box below), so the ellipsis-on-overflow
+   behavior that used to live on #cpo-title itself moves to this inner span instead - a flex
+   container with two children can't itself ellipsize, only a single text-bearing element can. */
+.cpo-title-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Manual audit cross-check total (2026-09-15, explicit user request) - see
+   capacityPlanningOverview.js's applyPlanningData doc comment on the audit box for the full
+   reasoning. Border/text color reuses the SAME accent blue #2f6fdb already used by
+   .cpo-confirm-btn-pending elsewhere in this file, for visual consistency rather than a new
+   palette entry. Page 50722 (single inspected Work Order) only - never rendered on page 50724
+   (Dashboard), which has no inspected Work Order to total. */
+.cpo-title-audit-box {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid #2f6fdb;
+    color: #2f6fdb;
+    background: #eef4ff;
+    white-space: nowrap;
+}
+
+/* The one deliberate BC round-trip point for a reschedule (2026-09-04 redesign - see
+   capacityPlanningOverview.js's bindConfirmButton/confirmChanges doc comments) - every local
+   drag/click-to-relocate is pure client-side simulation now and only enables this button
+   (markUnconfirmedChange) instead of touching AL. Disabled/muted until there's actually
+   something to send; .cpo-confirm-btn-pending is the enabled, "you have unsaved moves" look. */
+.cpo-confirm-btn {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid #d0d5dd;
+    background: #f2f4f7;
+    color: #98a2b3;
+    cursor: not-allowed;
+}
+
+.cpo-confirm-btn.cpo-confirm-btn-pending {
+    border-color: #2f6fdb;
+    background: #2f6fdb;
+    color: #fff;
+    cursor: pointer;
+}
+
+.cpo-confirm-btn.cpo-confirm-btn-pending:hover {
+    background: #2559b8;
+}
+
+/* JS-owned "Days to show" control (see capacityPlanningOverview.js's bindDaysToShowInput) -
+   lives inside this one component, not as a native BC page field, per the single-JS-component
+   architecture. */
+.cpo-days-to-show {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #667085;
+    padding: 8px 12px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.cpo-days-to-show input {
+    width: 56px;
+    font-size: 12px;
+    padding: 2px 6px;
+    border: 1px solid #d0d5dd;
+    border-radius: 4px;
+}
+
+.cpo-loading {
+    padding: 24px;
+    color: #666;
+    font-size: 13px;
+}
+
+/* ---------- Sections 1 & 2 - real DHTMLX Scheduler timeline host divs ---------- */
+
+/* width:100% (no artificial max-width cap - an earlier pass added one to force DHTMLX to respect
+   its literal column_width, which left a large wasted blank area whenever the real modal was
+   wider than the cap). With the reference's OWN correct dx:360/column_width:92 values now in use
+   (see the ROW_LABEL_WIDTH/COLUMN_WIDTH constants), content is wide enough (360+92*dayCount) to
+   genuinely overflow most realistic panel widths on its own once Days-to-show is reasonably
+   large; `scrollable:true` lets DHTMLX's real internal scroll engage for that case. For a small
+   Days-to-show where content DOESN'T overflow, DHTMLX auto-stretches columns to fill the
+   available width - but since sections 1/2/4 all share the same host width and day count, they
+   auto-stretch IDENTICALLY to each other regardless; section 3 (plain HTML) matches whichever
+   result actually happened via measureColumnWidth() rather than assuming the literal constant. */
+.cpo-scheduler-host {
+    width: 100%;
+    position: relative;
+    flex: 0 0 auto;
+}
+
+/* Section 1 - two fixed rows ("Calculated conclusion" / "Current position shortage"), so its
+   height is a constant derived from the same SCALE_HEIGHT/CALC_ROW_HEIGHT constants the JS feeds
+   into createTimelineView (36 + 2*34 = 104px), not proportional to any row count. */
+.cpo-wo-summary-host {
+    height: 104px;
+    border-bottom: 2px solid #d7d7d7;
+}
+
+/* Section 2 - height is set inline by applySchedulerContainerHeight(), proportional to this
+   Work Order's actual section/row count (a previous fixed height left a large dead gap whenever
+   a WO had only 1-2 rows - confirmed live on DWO0008). This min-height is only a pre-first-render
+   fallback; overflow-y is a safety net in case DHTMLX's own row list ever exceeds the inline
+   height's MAX_SCHEDULER_HEIGHT clamp. */
+.cpo-wo-scheduler-host {
+    min-height: 90px;
+    overflow-y: auto;
+    /* #cpo-root is a fixed-height flex column - without this, the flex column's default
+       flex-shrink:1 would proportionally squash this section (and every other one) whenever the
+       sum of all sections' heights exceeds #cpo-root's own bounded height, instead of letting
+       THIS section's own overflow-y:auto take over. Confirmed live: #cpo-shared-scroll (a much
+       smaller flex sibling, see below) was being crushed from its declared 16px down to ~1px by
+       exactly this mechanism. */
+    flex: 0 0 auto;
+}
+
+/* Section 2 used to set scale_height:0 and CSS-force-hide its own ".dhx_cal_header"/".dhx_scale_bar"
+   to avoid duplicating section 1's date-header row, relying on section 1's header sitting directly
+   above it to look like one continuous table. That made sections 1 and 2 - two SEPARATE DHTMLX
+   Scheduler instances, each with their own independent native horizontal scroll - dependent on
+   staying pixel-continuous with each other on every scroll, which a user-reported visual seam
+   during a fast scrollbar drag traced back to (2026-09-04): a burst of scroll-sync events could
+   update one instance's scrollLeft a frame ahead of the other's, and because their content HAD to
+   line up as one seamless row, that lag was visible. Sections 3 (hand-rolled, no sibling to align
+   with) and 4 (a single self-contained DHTMLX instance with its OWN header - see below) never had
+   this problem for the same reason: nothing about them depends on staying continuous with a
+   sibling. Section 2 now matches section 4's pattern instead - its own real, nonzero scale_height
+   (renderWoScheduler) draws its own header, so it no longer needs to be pixel-perfect with section
+   1 at all; a few pixels of drift during a fast drag now just looks like two headers close
+   together; matches the applySchedulerContainerHeight height fix. */
+
+/* Section 1's two calc rows */
+.cpo-wo-cell-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+    padding: 2px 0;
+}
+
+.cpo-wo-cell-text b {
+    font-size: 13px;
+}
+
+.cpo-wo-cell-text small {
+    font-size: 10px;
+    color: #555;
+}
+
+.cpo-wo-summary-divider {
+    border-top: 1px solid #ececec;
+}
+
+.cpo-weekend-scale {
+    background: var(--cpo-weekend-color, #fafafa);
+}
+
+.cpo-holiday-cell {
+    background: var(--cpo-holiday-color, #fff3cd);
+}
+
+.cpo-wo-fit-off .cpo-wo-cell-text,
+.cpo-wo-short-off .cpo-wo-cell-text {
+    color: #aaa;
+}
+
+.cpo-wo-fit-good .cpo-wo-cell-text b,
+.cpo-wo-short-good .cpo-wo-cell-text b {
+    color: #2e7d32;
+}
+
+.cpo-wo-fit-tight .cpo-wo-cell-text b,
+.cpo-wo-short-small .cpo-wo-cell-text b {
+    color: #e08a00;
+}
+
+.cpo-wo-fit-bad .cpo-wo-cell-text b,
+.cpo-wo-short-bad .cpo-wo-cell-text b,
+.cpo-wo-short-bad .cpo-wo-cell-text small {
+    color: #c62828;
+}
+
+/* Section 2 - Day Planning event bars */
+.cpo-weekend-cell {
+    background: var(--cpo-weekend-color, #fafafa);
+}
+
+.cpo-wo-event-heat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 3px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    overflow: hidden;
+}
+
+.cpo-wo-event-main {
+    padding: 0 4px;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .25);
+    white-space: nowrap;
+}
+
+/* ---------- Event tooltip (section 2 hover) ---------- */
+/* Background/primary text colour source from codeunit 50609 "Visual Default Settings"'s
+   GetTooltipBackgroundColor/GetTooltipFontColor (via page 50722 ControlReady -> SetColors ->
+   applyColors, capacityPlanningOverview.js), applied here as the --cpo-tooltip-bg/
+   --cpo-tooltip-font CSS custom properties. The literal fallbacks below (#fff/#101828) only
+   apply before JS has run once and match the setup's own built-in defaults (#FFFFFF/#000000)
+   closely enough to be visually identical on first paint. */
+
+.cpo-event-tip,
+.cpo-daily-summary-tip {
+    display: none;
+    position: fixed;
+    z-index: 20000;
+    background: var(--cpo-tooltip-bg, #fff);
+    color: var(--cpo-tooltip-font, #101828);
+    border: 1px solid #d7d7d7;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .15);
+    padding: 8px 10px;
+    font-size: 11px;
+    max-width: 280px;
+    pointer-events: none;
+}
+
+/* .cpo-event-tip alone (NOT .cpo-daily-summary-tip, the aggregate day-summary tooltip, which is
+   deliberately excluded from this widening - its own content stays short) needs to fit the
+   standard-tooltip-* Job/Task+Request/Assigned table below, same min/max-width the reference shell
+   (.request-detail-tooltip/.assignment-detail-tooltip) uses. */
+.cpo-event-tip {
+    min-width: 285px;
+    max-width: 390px;
+}
+
+/* ---------- Section 4 right-click "Open Day Planning(s)" context menu ----------
+   Ported structurally from src/dhx/request_assignment/style.css's own .slot-context-menu/
+   .context-menu-icon rules (this repo's own established context-menu convention) - cpo- prefixed
+   per this add-in's own naming convention. See capacityPlanningOverview.js's attachTreeContextMenu. */
+.cpo-context-menu {
+    position: fixed;
+    z-index: 20000;
+    min-width: 160px;
+    padding: 4px;
+    border: 1px solid rgba(3, 91, 126, .22);
+    border-radius: 6px;
+    background: var(--cpo-tooltip-bg, #fff);
+    color: var(--cpo-tooltip-font, #101828);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+}
+
+.cpo-context-menu[hidden] {
+    display: none !important;
+}
+
+.cpo-context-menu button {
+    display: block;
+    width: 100%;
+    min-height: 30px;
+    padding: 5px 10px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 400;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.cpo-context-menu button:hover {
+    background: rgba(3, 91, 126, .08);
+}
+
+/* ---------- Standard single-Day-Planning-line tooltip (2026-09-11, standard-tooltip unification -
+   see this add-in's project memory) - ported verbatim from src/dhx/request_assignment/style.css's
+   own "v11/v12/v13 - shared Request / Assignment tooltip standard" rules, the reference every DHX
+   add-in's single-line hover tooltip is being unified against. Replaces this file's own former
+   cpo-tip-section-title/cpo-tip-main/cpo-tip-muted/cpo-tip-rule/cpo-tip-grid rules (now dead - no
+   longer referenced by eventTooltipHtml). Shell sizing lives on .cpo-event-tip above; only the
+   INNER content classes are ported here, per this feature's own scope (each add-in keeps its own
+   shell/positioning class). */
+.standard-tooltip-head {
+    display: block;
+    margin-bottom: 7px;
+    padding: 0 2px 6px;
+    border-bottom: 1px solid #e4ecef;
+}
+
+.standard-tooltip-title {
+    color: #035b7e;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.standard-tooltip-detail {
+    margin-top: 2px;
+    padding-left: 12px;
+    color: #647681;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.standard-tooltip-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.standard-tooltip-table th,
+.standard-tooltip-table td {
+    padding: 5px 6px;
+    border-bottom: 1px solid #e4ecef;
+    text-align: left;
+    vertical-align: top;
+}
+
+.standard-tooltip-table thead th {
+    color: #035b7e;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.standard-tooltip-table tbody th {
+    color: #647681;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.standard-tooltip-table tr:last-child th,
+.standard-tooltip-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.standard-tooltip-different {
+    color: #b44232;
+    font-weight: 700;
+}
+
+.standard-tooltip-context {
+    margin-bottom: 7px;
+    padding: 0 2px 6px;
+    border-bottom: 1px solid #e4ecef;
+}
+
+.standard-tooltip-context-title {
+    color: #035b7e;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.standard-tooltip-context-table {
+    margin-top: 4px;
+}
+
+.cpo-missing {
+    color: #bbb;
+}
+
+/* Section 4 skill / job-task summary-cell group tooltip (groupTooltipHtml) - wider 4-column table. */
+.cpo-event-tip.cpo-group-tip {
+    min-width: 460px;
+    max-width: 560px;
+}
+
+.cpo-event-tip.cpo-stats-tip {
+    min-width: 0;
+    max-width: 260px;
+    width: max-content;
+}
+
+.cpo-group-tip-totals {
+    margin-bottom: 7px;
+    padding: 0 2px 6px;
+    border-bottom: 1px solid #e4ecef;
+    font-size: 11px;
+    color: #647681;
+}
+
+.cpo-group-tip-totals span {
+    margin-left: 14px;
+}
+
+.cpo-group-tip-block {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #e4ecef;
+}
+
+.cpo-group-tip-table thead th {
+    background: #f2f5f7;
+    text-align: center;
+}
+
+.cpo-group-tip-table thead tr:last-child th {
+    color: #647681;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.cpo-group-tip-table td:last-child,
+.cpo-group-tip-table thead tr:last-child th:last-child {
+    text-align: right;
+}
+
+.cpo-tip-capacity-shortage {
+    color: #c62828;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+/* Section 2 event bars whose shortageHours > 0 (max-flow engine's own per-sequence shortage
+   allocation, see renderWorkOrder's own doc comment) get a thin red left accent, on top of their
+   own skill heat-gradient fill. */
+.cpo-wo-capacity-shortage .cpo-wo-event-heat {
+    box-shadow: inset 3px 0 0 #c62828;
+}
+
+.cpo-wo-event-shortage-caption {
+    display: block;
+    font-size: 9px;
+    font-weight: 600;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .3);
+}
+
+/* Section 3's day column currently anchoring section 2's Work Order sequences (this.woAnchor). */
+.cpo-daily-chart-day.cpo-wo-anchor-day {
+    background: #eef4ff;
+}
+.cpo-daily-chart-day.cpo-wo-anchor-day .cpo-daily-chart-date b {
+    color: #3867d6;
+}
+
+/* ---------- Daily summary tooltip (section 3 hover) ---------- */
+
+.cpo-dst-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.cpo-dst-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 0;
+}
+
+.cpo-dst-row span:nth-child(2) {
+    flex: 1;
+}
+
+.cpo-dst-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    border: 1px solid rgba(0, 0, 0, .15);
+    flex: 0 0 auto;
+}
+
+.cpo-dst-value,
+.cpo-dst-total span:last-child {
+    font-weight: 400;
+}
+
+.cpo-dst-rule {
+    border-top: 1px solid #ececec;
+    margin: 4px 0;
+}
+
+.cpo-dst-total {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+}
+
+/* ---------- Section 3 - Capacity vs Requested daily stacked bars ---------- */
+
+.cpo-capacity-bars {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    border-top: 1px solid #d7d7d7;
+    background: #fff;
+}
+
+.cpo-daily-chart-fixed {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    border-right: 1px solid #ececec;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.cpo-daily-chart-overview-box {
+    display: flex;
+    flex-direction: column;
+    font-size: 10px;
+    color: #667085;
+    line-height: 1.4;
+}
+
+.cpo-daily-chart-overview-box b {
+    font-size: 12px;
+    color: #344054;
+}
+
+.cpo-daily-chart-total {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+}
+
+.cpo-daily-chart-total-label {
+    font-size: 10px;
+    color: #667085;
+    font-weight: 700;
+}
+
+.cpo-daily-chart-total-actions {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.cpo-mini-action-btn {
+    font-size: 10px;
+    padding: 2px 6px;
+    border: 1px solid #d0d5dd;
+    border-radius: 4px;
+    background: #f9fafb;
+    cursor: pointer;
+    color: #344054;
+}
+
+.cpo-mini-action-btn:hover {
+    background: #eef2ff;
+}
+
+.cpo-daily-chart-scroll {
+    flex: 1 1 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+/* Shared horizontal scrollbar - ports the reference's #sharedScroll/.shared-scroll exactly
+   (DHTMLXtempv112.html ~L61-65): ONE always-reachable proxy bar, pinned to the bottom of the
+   whole component, drives sections 1/2/3/4's own native horizontal scroll together (see
+   capacityPlanningOverview.js's refreshSharedScrollbar). Sticky (not the reference's
+   position:absolute) since THIS add-in's #cpo-root scrolls vertically as a whole page rather than
+   living inside a fixed-height dhx.Layout viewport - sticky keeps the bar reachable at the bottom
+   of the visible viewport during a vertical scroll, the same practical effect the reference's
+   absolute-within-a-non-scrolling-container achieves in its own layout model. */
+.cpo-shared-scroll {
+    position: sticky;
+    /* Starts where the actual data/day columns begin (the reference's central-block label width,
+       360px - same value section 3/4's own fixed left panels now use), not the page edge - a bar
+       spanning under the fixed label columns too would be visually wrong (nothing there scrolls). */
+    margin-left: 360px;
+    right: 0;
+    bottom: 0;
+    height: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: #fff;
+    border-top: 1px solid #dfe4eb;
+    z-index: 50;
+    /* #cpo-root is a fixed-height flex column (display:flex; flex-direction:column) - without
+       this, the flex column's default flex-shrink:1 crushes this bar from its declared 16px down
+       to ~1px (confirmed live via getBoundingClientRect()) whenever the other sections' combined
+       height exceeds #cpo-root's own bounded height, making the bar technically present but
+       visually/functionally invisible. flex-basis 16px + no shrink/grow keeps it at its real size
+       regardless of sibling pressure. */
+    flex: 0 0 16px;
+}
+
+.cpo-shared-scroll-inner {
+    height: 1px;
+    min-width: 1px;
+}
+
+/* Native scheduler/section-3 horizontal scrollbars stay functional but hidden - the shared bar
+   above is the only one the user sees/drags, matching the reference's own behavior exactly. */
+.dhx_timeline_data_wrapper.dhx_timeline_scrollable_data,
+.cpo-daily-chart-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.dhx_timeline_data_wrapper.dhx_timeline_scrollable_data::-webkit-scrollbar,
+.cpo-daily-chart-scroll::-webkit-scrollbar {
+    height: 0;
+    width: 0;
+}
+
+.cpo-daily-chart-grid {
+    display: flex;
+    flex-direction: row;
+    height: 100%;
+}
+
+.cpo-daily-chart-day {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid #ececec;
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.cpo-daily-chart-day.cpo-weekend {
+    background: #fafafa;
+}
+
+.cpo-daily-chart-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 0;
+    font-size: 9px;
+    color: #667085;
+    line-height: 1.1;
+}
+
+.cpo-daily-chart-date b {
+    font-size: 11px;
+    color: #344054;
+}
+
+.cpo-daily-chart-shortage {
+    position: absolute;
+    top: 22px;
+    left: 2px;
+    right: 2px;
+    height: 3px;
+    background: #c62828;
+    border-radius: 2px;
+}
+
+.cpo-daily-chart-bars {
+    flex: 1;
+    min-height: 92px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px 4px 3px;
+}
+
+.cpo-daily-chart-col {
+    width: 26px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    cursor: default;
+}
+
+.cpo-daily-chart-label {
+    font-size: 9px;
+    font-weight: 700;
+    color: #667085;
+    margin-bottom: 2px;
+}
+
+.cpo-daily-chart-bar-area {
+    width: 100%;
+    flex: 1;
+    min-height: 58px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.cpo-daily-chart-stack {
+    width: 26px;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    align-items: stretch;
+}
+
+.cpo-daily-chart-segment {
+    width: 100%;
+    min-height: 1px;
+    border-left: 1px solid rgba(0, 0, 0, .1);
+    border-right: 1px solid rgba(0, 0, 0, .1);
+}
+
+.cpo-daily-chart-value {
+    min-height: 16px;
+    padding-top: 2px;
+    padding-bottom: 3px;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: #344054;
+}
+
+/* ---------- Section 4 - tree+chip panel (real DHTMLX Scheduler render:'tree' timeline) ---------- */
+
+.cpo-central-tree-host {
+    min-height: 120px;
+    overflow-y: auto;
+    border-top: 1px solid #d7d7d7;
+    /* BUG FOUND 2026-09-08 (reported live): with flex:0 0 auto (this section takes EXACTLY its own
+       JS-computed height - applyCentralTreeHeight's own MIN/MAX_TREE_HEIGHT clamp, up to 420px -
+       and never more), whenever #cpo-root's own height (the controladdin's RequestedHeight) left
+       more room than sections 1-4's own summed heights needed, the leftover showed as blank space
+       below section 4 - most visible with "Expand all" on a company-wide dataset with many rows
+       (the tree's real content is far taller than 420px, so there was plenty of room left to grow
+       into instead of wasting it below the table). flex:1 1 auto makes this the ONE section in
+       #cpo-root's flex column that grows to absorb any leftover vertical space (its own
+       JS-computed height stays the flex-basis/floor, not a ceiling) - more of the tree's real,
+       already-there content becomes directly visible instead of sitting behind a scrollbar with
+       blank space below it. No other section in #cpo-root gained flex-grow, so this stays the
+       sole absorber. Safe alongside section 2/.cpo-wo-scheduler-host (unchanged, still
+       flex:0 0 auto) - that
+       section's own real content is normally much shorter than section 4's, so section 4 growing
+       to fill space is the natural absorber either way. */
+    flex: 1 1 auto;
+}
+
+/* DHTMLX's treetimeline plugin reserves left padding/an expand-arrow slot inside the tree's
+   own row-header cell (.dhx_matrix_scell) for folder rows (skill/detail, which have children) -
+   without overriding it, that padding eats into our fixed 176/92/92 3-column grid's available
+   width, clipping the rightmost column's text (confirmed live: a Job Task No. like "1080"
+   rendered as just "10"). Ports the reference's own fix for this exact class of problem
+   (DHTMLXtempv112.html ~L1225-1234: .dhx_matrix_scell{position:relative;padding-left:0} + the
+   label content made position:absolute/inset:0 to escape that reserved space entirely) - applied
+   to ALL of #cpo-central-tree's rows (not just sequence rows, unlike the reference, which only
+   needed it there) since our 3-column grid needs the full 360px on every row type. */
+#cpo-central-tree .dhx_matrix_scell {
+    position: relative !important;
+    padding-left: 0 !important;
+}
+
+/* PERF (2026-10-12): the tree renders EVERY row/cell (~50k DOM nodes, ~32k px tall) inside a
+   ~336px scroll host, so each hover (tooltip show/move) made the browser lay out + hit-test the
+   whole thing - 12 Oct -> 14 Oct took ~3s per cell (measured live via Playwright on NL_Test).
+   content-visibility:auto skips layout/paint for off-screen rows/cells; measured ~0.3s after. */
+#cpo-central-tree .dhx_matrix_line,
+#cpo-central-tree .dhx_matrix_scell,
+#cpo-central-tree .dhx_matrix_cell {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 32px;
+}
+
+#cpo-central-tree .cpo-central-left-grid,
+#cpo-central-tree .cpo-sequence-label-full {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Sequence (leaf) rows - one chip per real Day Planning line for that day, never merged.
+   Ports the reference prototype's .dpl-cell-pack/.dpl-mini-cell exactly (DHTMLXtempv112.html
+   ~L811-830): each chip is a proportional-fill gradient bar with its own hours TEXT shown
+   inside, packed left-to-right - not a tiny fixed-width dot. */
+.cpo-tree-chip-row {
+    position: absolute;
+    inset: 2px;
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: hidden;
+}
+
+/* 3-column "Skill | Job | Task" left header/rows - ports the reference's central-left-header/
+   central-left-grid/skill-left-grid/sequence-label-full exactly (DHTMLXtempv112.html ~L948-968). */
+.cpo-central-left-header,
+.cpo-central-left-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 176px 92px 92px;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.cpo-central-left-header span {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid #dfe4eb;
+    font-weight: 700;
+    font-size: 10px;
+    color: #667085;
+}
+
+.cpo-central-left-header span:last-child {
+    border-right: 0;
+}
+
+.cpo-central-left-grid > span {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid #dfe4eb;
+    box-sizing: border-box;
+    font-size: 11px;
+}
+
+.cpo-central-left-grid > span:last-child {
+    border-right: 0;
+}
+
+.cpo-skill-left-grid {
+    font-weight: 600;
+}
+
+.cpo-skill-left-grid > span:first-child {
+    font-weight: 800;
+    color: #3867d6;
+}
+
+.cpo-sequence-label-full {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+    background: #f8fafc;
+    color: #344054;
+    font-size: 11px;
+}
+
+.cpo-tree-chip {
+    flex: 1 1 0;
+    min-width: 16px;
+    max-width: 42px;
+    height: 20px;
+    border: 1px solid;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+    box-sizing: border-box;
+    font-size: 9px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .3);
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* Skill/Job-Task summary rows - one aggregated heat-map cell (mirrors section 2's event_bar_text gradient-fill technique). */
+.cpo-tree-summary-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border-radius: 3px;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .25);
+    overflow: hidden;
+}
+
+.cpo-tree-row-skill {
+    background: #f5f7fa;
+    font-weight: 700;
+}
+
+.cpo-tree-row-detail {
+    background: #fafbfc;
+}
+
+/* ================================================================================
+   Processing indicators - one shared ring-spinner look (conic-gradient dark arc on a light
+   track, matching this project's other DHX add-ins' loading-overlay convention - see
+   request_assignment/wrapper.js's _createLoadingOverlay - but a spinner icon instead of that
+   add-in's sliding progress bar) reused at two different sizes/contexts:
+   - .cpo-loading-overlay: full-host block during a load/reload that replaces ALL of this WO's
+     data (initial ControlReady, "Days to show" change) - #cpo-root has no data worth interacting
+     with yet, so blocking it is correct.
+   - .cpo-inline-loading: a small non-blocking badge in the top bar for the OTHER-Work-Order
+     background pagination task (codeunit "CPO BG Other WO Data") - sections 1-4 are already
+     showing this WO's own real data by the time that task is still running, so it must not block.
+   Both are hidden by default (display:none) and toggled to flex by JS - see
+   wrapper.js's _showLoading/_hideLoading and capacityPlanningOverview.js's
+   showBackgroundLoading/hideBackgroundLoading.
+   ================================================================================ */
+
+.cpo-spinner {
+    display: inline-block;
+    border-radius: 50%;
+    background: conic-gradient(#333 0deg 90deg, #dcdfe4 90deg 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    animation: cpo-spin 0.8s linear infinite;
+}
+
+@keyframes cpo-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.cpo-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 100000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .6);
+}
+
+.cpo-loading-overlay .cpo-spinner {
+    width: 44px;
+    height: 44px;
+}
+
+.cpo-inline-loading {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #667085;
+    padding: 8px 4px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.cpo-inline-loading .cpo-spinner {
+    width: 14px;
+    height: 14px;
+}
+
+/* No hover tooltips while the context menu is open */
+body:has(#cpo-tree-context-menu:not([hidden])) .cpo-event-tip,
+body:has(#cpo-tree-context-menu:not([hidden])) .cpo-daily-summary-tip,
+body:has(#cpo-tree-context-menu:not([hidden])) .dhtmlXTooltip { display: none !important; }
+
+/* Selectable hierarchy for the inspected task's demand (section 2 only). */
+#cpo-demand-toolbar {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 14px; padding:6px 9px; border:1px solid #cbd8de; background:#f4f8fa; font-size:13px; color:#314b59}
+.cpo-demand-tools,.cpo-demand-selection-tools {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cpo-demand-tools strong{margin-right:5px}
+#cpo-demand-toolbar button {border:1px solid #bccbd3;background:white;color:#24485a;border-radius:3px;cursor:pointer;padding:4px 9px;font:inherit}
+#cpo-demand-toolbar button:hover {background:#e0eef5}
+#cpo-demand-toolbar button:disabled {opacity:.5;cursor:default}
+#cpo-demand-message {flex-basis:100%; color:#314b59; font-size:12px}
+#cpo-wo-scheduler .cpo-demand-row {display:flex;align-items:center;gap:5px;height:100%;box-sizing:border-box;width:100%;padding:0 5px;background:#fff;color:#253c4a;font:13px Arial,sans-serif;text-align:left}
+#cpo-wo-scheduler .cpo-demand-level-task {background:#e9f1f5;font-weight:700}
+#cpo-wo-scheduler .cpo-demand-level-skill {padding-left:14px;background:#f5f8fa;font-weight:600}
+#cpo-wo-scheduler .cpo-demand-level-sequence {padding-left:34px}
+#cpo-wo-scheduler .cpo-demand-row[data-selected="all"] {background:#dcecf9}
+#cpo-wo-scheduler .cpo-demand-row[data-selected="partial"] {background:#edf6fd}
+.cpo-demand-fold,.cpo-demand-indent {flex:0 0 19px;width:19px;height:21px;display:inline-flex;align-items:center;justify-content:center}
+.cpo-demand-fold {color:#28495e;border:0;background:transparent;cursor:pointer;padding:0;font-size:18px}
+.cpo-demand-check {flex:0 0 16px;width:16px;height:16px;line-height:14px;box-sizing:border-box;border:1px solid #829eaf;border-radius:3px;background:#fff;color:white;padding:0;cursor:pointer;font:bold 12px Arial}
+.cpo-demand-check[aria-checked="true"],.cpo-demand-check[aria-checked="mixed"] {background:#216aaf;border-color:#216aaf}
+.cpo-demand-row-label {border:0;background:transparent;cursor:pointer;padding:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;font:inherit}
+#cpo-wo-scheduler .cpo-demand-selected .cpo-wo-event-heat {outline:2px solid #175faf;outline-offset:-2px;box-shadow:inset 0 0 0 3px #bde4ff}
+#cpo-wo-scheduler .cpo-demand-partial .cpo-wo-event-heat {outline:2px dashed #175faf;outline-offset:-2px}
+#cpo-wo-scheduler .cpo-demand-event-task .cpo-wo-event-heat {color:#173d50;font-weight:700}
+#cpo-wo-scheduler .cpo-demand-event-skill .cpo-wo-event-heat {color:#193649}
+#cpo-demand-toolbar button[aria-pressed="true"] {background:#d9eaf5;border-color:#688fa8;font-weight:600}
+#cpo-demand-message {min-height:15px}
+#cpo-wo-scheduler .dhx_cal_event_line.cpo-wo-request-event {background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:3px;}
+#cpo-wo-scheduler .cpo-wo-event-heat {box-sizing:border-box;color:#253748;gap:2px;border:1px solid #52657544;font-size:11px;line-height:1.1;}
+#cpo-wo-scheduler .cpo-wo-event-main {padding:0 2px;text-shadow:none;}
+#cpo-wo-scheduler .cpo-wo-event-shortage-caption {color:#a32929;font-size:10px;text-shadow:none;white-space:nowrap;}
+#cpo-wo-scheduler .cpo-wo-capacity-shortage .cpo-wo-event-heat {border-left:3px solid #b73535;}
+#cpo-wo-scheduler .cpo-demand-selected .cpo-wo-event-heat {outline:2px solid #175faf;outline-offset:-2px;box-shadow:inset 0 0 0 3px #bde4ff;}
+#cpo-wo-scheduler .cpo-demand-partial .cpo-wo-event-heat {outline:2px dashed #175faf;outline-offset:-2px;}
+
+/* A composited floating group tracks the raw pointer delta. The stationary
+   remainder and discrete working-day destination outlines are separate layers. */
+#cpo-demand-drag-preview {position:fixed;z-index:10010;pointer-events:none;overflow:hidden;}
+#cpo-wo-scheduler .cpo-demand-preview-hidden {opacity:0!important;}
+#cpo-wo-scheduler .cpo-wo-request-event {cursor:grab;touch-action:none;user-select:none;}
+#cpo-wo-scheduler.cpo-demand-preview-active,#cpo-wo-scheduler.cpo-demand-preview-active * {cursor:grabbing!important;user-select:none!important;}
+.cpo-demand-floating-layer,.cpo-demand-floating-leaf-layer,.cpo-demand-stationary-layer,.cpo-demand-guide-layer {position:absolute;top:0;left:0;pointer-events:none;}
+.cpo-demand-floating-layer,.cpo-demand-floating-leaf-layer {will-change:transform;}
+.cpo-demand-preview-chip {position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:3px;font:bold 11px Arial,sans-serif;}
+.cpo-demand-floating-chip {color:#173c62;background:var(--float-fill,#cce7ff);border:2px solid #175faf;box-shadow:0px 2px 5px #18365155, inset 0 0 0 1px #ffffffa0;}
+.cpo-demand-preview-stays {background:#e6ecf0;border:1px solid #a8b8c2;color:#354653;}
+.cpo-demand-preview-target {border:1px dashed #3976a7;background:#abd3f222;}
+.cpo-demand-invalid-drop .cpo-demand-floating-chip {background:#fce3e0;border-color:#ae3b30;color:#9c2a25;}
+#cpo-demand-message.cpo-demand-preview-invalid {color:#ad322a;font-weight:600;}
+
+/* Sequence-level summary (separate from the individual slot hover) and read-only detail page. */
+/* Shared sequence summary, following the existing OptiPlan tooltip design. */
+.cpo-event-tip.cpo-sequence-summary-tip{box-sizing:border-box;width:min(326px,calc(100vw - 16px));min-width:0;max-width:none;padding:10px 12px 11px;border:1px solid #d5d9dc;border-radius:13px;background:#fafbfc;color:#20262a;box-shadow:0 8px 22px #172b3826;font:11px/1.4 "Segoe UI",Arial,sans-serif}
+.cpo-sequence-tip-heading{background:#edf0f2;padding:7px 10px;border-radius:8px;color:#34495e;font-size:12px;font-weight:600;margin-bottom:8px}
+.cpo-sequence-overline{font-size:10px;text-transform:uppercase;color:#69747b;margin:0 0 3px}
+.cpo-sequence-context{font-size:11px;margin:3px 0;overflow-wrap:anywhere}
+.cpo-sequence-context strong{font-weight:500;margin-right:3px}
+.cpo-sequence-dates{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-top:1px solid #dfe2e4;border-bottom:1px solid #dfe2e4;padding:8px 0;margin:8px 0}
+.cpo-sequence-dates span{display:block;color:#69747b;font-size:10px;margin-bottom:2px}
+.cpo-sequence-page-context span,.cpo-sequence-page-summary span{display:block;color:#63737e;font-size:12px;margin-bottom:3px}
+.cpo-sequence-dates b{font-size:11px;font-weight:500;white-space:nowrap}
+.cpo-sequence-resource-table{border-collapse:collapse;width:100%;font-size:11px;font-variant-numeric:tabular-nums}
+.cpo-sequence-resource-table th,.cpo-sequence-resource-table td{padding:4px 0;border-bottom:1px solid #e2e5e7;text-align:right;white-space:nowrap}
+.cpo-sequence-resource-table th{font-weight:400}
+.cpo-sequence-resource-table td:first-child,.cpo-sequence-resource-table th:first-child{text-align:left;white-space:normal}
+.cpo-sequence-resource-table .cpo-sequence-totals td{font-weight:500;border-bottom:0;padding-top:6px}
+.cpo-sequence-outstanding{display:flex;align-items:center;justify-content:space-between;margin:7px 0 5px;font-size:11px}
+.cpo-sequence-outstanding strong{font-size:12px;font-weight:700}
+.cpo-sequence-progress{height:4px;border-radius:4px;background:#e2e7e6;overflow:hidden}
+.cpo-sequence-progress span{height:100%;display:block;background:#237a5c}
+.cpo-sequence-tip-foot{color:#69747b;font-size:10px;margin-top:5px}
+#cpo-sequence-details{box-sizing:border-box;border:1px solid #b7c7ce;border-radius:6px;background:#fff;color:#273b48;width:min(1160px,calc(100vw - 38px));max-width:none;max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px);padding:0;overflow:hidden;box-shadow:0 15px 55px #192d4860;font:14px/1.45 Arial,sans-serif}
+#cpo-sequence-details[open]{display:flex;flex-direction:column}
+#cpo-sequence-details[open]>:not(.cpo-sequence-page-table-wrap){flex:0 0 auto}
+#cpo-sequence-details::backdrop{background:#23384765}
+.cpo-sequence-page-header{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#f5f8f9;border-bottom:1px solid #d7e2e6;padding:19px 24px}
+.cpo-sequence-page-parent{color:#607480;font-size:12px;margin-bottom:4px}
+.cpo-sequence-page-header h2{font-size:22px;font-weight:600;line-height:1.25;margin:0;color:#244756}
+.cpo-sequence-page-subtitle{font-size:14px;color:#36596b;margin-top:5px}
+.cpo-sequence-page-header form{margin:0}
+.cpo-sequence-back{background:#fff;border:1px solid #a8bcc6;color:#27495c;padding:8px 14px;border-radius:3px;cursor:pointer;font:inherit;font-weight:600;white-space:nowrap}
+.cpo-sequence-back:hover{background:#e8f2f5}
+.cpo-sequence-page-context{display:grid;grid-template-columns:1fr 1.6fr;gap:15px 24px;padding:20px 24px 16px}
+.cpo-sequence-page-context strong{display:block;font-size:14px;font-weight:500}
+.cpo-sequence-page-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0 24px 18px;border:1px solid #dbe4e8;background:#f7f9fa;border-radius:3px}
+.cpo-sequence-page-summary>div{padding:11px 15px;border-right:1px solid #dbe4e8}
+.cpo-sequence-page-summary>div:last-child{border-right:0}
+.cpo-sequence-page-summary strong{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.cpo-sequence-outstanding-value{color:#9f3933}
+.cpo-sequence-assigned-value{color:#387c55}
+.cpo-sequence-page-list-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px 8px}
+.cpo-sequence-page-list-title h3{margin:0;font-size:16px;font-weight:600;color:#365464}
+.cpo-sequence-page-list-title span{font-size:12px;color:#8e692f}
+.cpo-sequence-page-table-wrap{margin:0 24px 24px;border:1px solid #dbe4e8;flex:0 1 auto;min-height:0;max-height:52vh;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+.cpo-sequence-page-table{width:100%;border-collapse:separate;border-spacing:0;min-width:930px;font-size:13px;font-variant-numeric:tabular-nums}
+.cpo-sequence-page-table th,.cpo-sequence-page-table td{border-bottom:1px solid #e1e7ea;padding:9px 11px;text-align:left;vertical-align:top}
+.cpo-sequence-page-table th{font-size:12px;font-weight:600;color:#3b5665;background:#eef3f5}
+.cpo-sequence-page-table thead tr:first-child th{height:18px;border-bottom:1px solid #dbe4e8;white-space:nowrap}
+.cpo-sequence-page-table thead{position:sticky;top:0;z-index:2}
+.cpo-sequence-page-table th.cpo-sequence-table-group{text-align:center}
+.cpo-sequence-page-table td.num,.cpo-sequence-page-table th.num{text-align:right;white-space:nowrap}
+.cpo-sequence-page-table tbody tr:nth-child(even){background:#fafcfd}
+.cpo-sequence-page-table tbody tr:hover{background:#edf5f8}
+.cpo-sequence-page-table .cpo-sequence-slot-date{white-space:nowrap;font-weight:500}
+.cpo-sequence-page-table .cpo-sequence-slot-weekday{white-space:nowrap}
+.cpo-sequence-page-table .cpo-sequence-slot-week{text-align:center;white-space:nowrap}
+.cpo-sequence-original-date{display:block;font-size:11px;font-weight:400;color:#8e692f}
+.cpo-sequence-unassigned{color:#72828c}
+.cpo-sequence-page-table tfoot td{background:#edf3f5;font-weight:600;border-top:1px solid #cbd9df;position:sticky;bottom:0;z-index:1}
+@media(max-width:680px){.cpo-sequence-page-context{grid-template-columns:1fr}.cpo-sequence-page-summary{grid-template-columns:repeat(2,1fr)}.cpo-sequence-page-header{padding:14px}.cpo-sequence-page-header h2{font-size:18px}.cpo-sequence-page-context{padding:16px}.cpo-sequence-page-table-wrap,.cpo-sequence-page-summary{margin-left:16px;margin-right:16px}.cpo-sequence-page-list-title{padding-left:16px;padding-right:16px}}
+
+@media(max-height:500px){#cpo-sequence-details[open]{display:block;overflow-y:auto}.cpo-sequence-page-table-wrap{max-height:60vh;min-height:100px}}
+
+/* Shift + drag: selection rectangle; it never intercepts underlying pointer targets. */
+#cpo-demand-marquee{position:fixed;box-sizing:border-box;border:1px solid #236faf;background:#3c8edd29;z-index:10030;pointer-events:none}
+#cpo-wo-scheduler.cpo-demand-marquee-active,#cpo-wo-scheduler.cpo-demand-marquee-active *{cursor:crosshair!important;user-select:none!important}
+
+/* The rectangle and selected slots need a clear, high-contrast indication. */
+#cpo-demand-marquee{border:2px dashed #075cae;background:rgba(32,120,207,.18);box-shadow:0 0 0 1px #ffffffbc;z-index:25000}
+#cpo-wo-scheduler.cpo-demand-area-mode .dhx_timeline_data_row,#cpo-wo-scheduler.cpo-demand-area-mode .dhx_timeline_data_row *{cursor:crosshair!important;user-select:none!important}
+#cpo-wo-scheduler .cpo-demand-selected .cpo-wo-event-heat{outline:3px solid #0056a8;outline-offset:-3px;box-shadow:inset 0 0 0 5px #e5f4ff;filter:saturate(1.18);font-weight:700}
+#cpo-wo-scheduler .cpo-demand-partial .cpo-wo-event-heat{outline:2px dashed #0056a8;outline-offset:-2px;background-color:#d5ebff!important;box-shadow:inset 0 0 0 3px #d5ebff}
+#cpo-demand-selection.cpo-has-selection{color:#074c92;font-weight:700;background:#e2f0ff;padding:4px 8px;border-radius:3px;border:1px solid #7eafd9}
+#cpo-demand-toolbar #cpo-demand-select-area[aria-pressed="true"]{background:#075cae;color:#fff;border-color:#075cae}
+
+/* Only explicitly selected row labels receive selection colors. Inherited
+   checkbox states are neutral; native browser text selection is disabled. */
+#cpo-wo-scheduler, #cpo-wo-scheduler * {-webkit-user-select:none;user-select:none;}
+#cpo-wo-scheduler .cpo-demand-row[data-selected="none"] .cpo-demand-check[aria-checked="true"],
+#cpo-wo-scheduler .cpo-demand-row[data-selected="none"] .cpo-demand-check[aria-checked="mixed"] {background:#fff;border-color:#a7b1b8;color:#84929b;}

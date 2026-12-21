@@ -261,14 +261,15 @@ class CapacityPlanningOverview {
             '<div class="cpo-inline-loading" id="cpo-bg-loading"><span class="cpo-spinner"></span><span>Loading more data...</span></div>' +
             '<label class="cpo-days-to-show"><span>Days to show</span><input type="number" id="cpo-days-to-show-input" min="1" max="365" step="1"></label>' +
             '</div>' +
-            '<div id="cpo-wo-summary" class="cpo-scheduler-host cpo-wo-summary-host"></div>' +
             // Same wrapper-vs-render-target split as section 4 below (see its own comment) -
             // applies equally to DHTMLX's row-squeezing behavior here, just less likely to be
             // visibly triggered when this WO only has a few sequences.
             '<div id="cpo-wo-scheduler-wrap" class="cpo-scheduler-host cpo-wo-scheduler-host">' +
             '<div id="cpo-wo-scheduler" class="cpo-scheduler-host"></div>' +
             '</div>' +
-            '<div id="cpo-capacity-bars" class="cpo-capacity-bars"></div>' +
+            '<section class="cpo-v2-panel" id="cpo-v2-capacity-panel">' +
+            '<div class="cpo-v2-panel-heading"><button type="button" class="cpo-v2-panel-toggle" aria-expanded="true" aria-controls="cpo-v2-capacity-content"><span class="cpo-v2-chevron" aria-hidden="true"></span>Capacity vs. request</button><span class="cpo-v2-panel-meta">All skills · existing + new order</span></div>' +
+            '<div class="cpo-v2-panel-content" id="cpo-v2-capacity-content"><div id="cpo-capacity-bars" class="cpo-capacity-bars"></div></div></section>' +
             // Two nested divs, not one: DHTMLX Scheduler reads ITS OWN init-target element's
             // clientHeight and fits rendered row content to exactly that height (shrinking rows
             // rather than overflowing) - confirmed live via getBoundingClientRect()/scrollHeight,
@@ -278,9 +279,15 @@ class CapacityPlanningOverview {
             // while THIS outer wrapper (#cpo-central-tree-wrap) carries the MIN/MAX-clamped height
             // + overflow-y:auto that actually clips/scrolls it - the wrapper is what
             // applyCentralTreeHeight below now sizes, not the DHTMLX target itself.
-            '<div id="cpo-central-tree-wrap" class="cpo-scheduler-host cpo-central-tree-host">' +
+            '<section class="cpo-v2-panel" id="cpo-v2-current-panel">' +
+            '<div class="cpo-v2-panel-heading"><button type="button" class="cpo-v2-panel-toggle" aria-expanded="false" aria-controls="cpo-v2-current-content"><span class="cpo-v2-chevron" aria-hidden="true"></span>Current planning</button><div class="cpo-v2-tree-actions" hidden>' +
+            '<button id="cpo-expand-all" class="cpo-mini-action-btn" type="button" title="Expand all">Expand all</button>' +
+            '<button id="cpo-expand-to-task" class="cpo-mini-action-btn" type="button" title="Expand to Task">Expand to task</button>' +
+            '<button id="cpo-collapse-all" class="cpo-mini-action-btn" type="button" title="Collapse all">Collapse all</button>' +
+            '</div><span class="cpo-v2-panel-meta cpo-v2-current-hint">Other orders</span></div>' +
+            '<div id="cpo-v2-current-content" class="cpo-v2-panel-content cpo-v2-panel-closed" inert><div id="cpo-central-tree-wrap" class="cpo-scheduler-host cpo-central-tree-host">' +
             '<div id="cpo-central-tree" class="cpo-scheduler-host"></div>' +
-            '</div>' +
+            '</div></div></section>' +
             '<div id="cpo-shared-scroll" class="cpo-shared-scroll"><div id="cpo-shared-scroll-inner" class="cpo-shared-scroll-inner"></div></div>' +
             '<div id="cpo-event-tip" class="cpo-event-tip"></div>' +
             '<div id="cpo-daily-summary-tip" class="cpo-daily-summary-tip"></div>' +
@@ -295,6 +302,29 @@ class CapacityPlanningOverview {
         this.bindDaysToShowInput();
         this.bindConfirmButton();
         this.bindResizeRealign();
+        this.bindV2Panels();
+    }
+
+    // Keep closed panels measurable: the existing schedulers still synchronize
+    // dates and horizontal scroll, but their contents are hidden and inert.
+    bindV2Panels() {
+        const self = this;
+        document.querySelectorAll('#' + this.containerId + ' .cpo-v2-panel-toggle').forEach(button => {
+            button.addEventListener('click', () => {
+                const content = document.getElementById(button.getAttribute('aria-controls'));
+                const open = button.getAttribute('aria-expanded') !== 'true';
+                const left = self.getScrollOwner('cpo-wo-scheduler')?.scrollLeft || 0;
+                button.setAttribute('aria-expanded', String(open));
+                content.classList.toggle('cpo-v2-panel-closed', !open);
+                content.inert = !open;
+                const actions = button.parentElement.querySelector('.cpo-v2-tree-actions');
+                if (actions) actions.hidden = !open;
+                self.hideSequenceSummary();
+                self.hideTreeContextMenu();
+                self.bindScrollSync();
+                self.demandRestoreScroll(left);
+            });
+        });
     }
 
     bindResizeRealign() {
@@ -362,7 +392,7 @@ class CapacityPlanningOverview {
     updateConfirmButtonState() {
         const btn = document.getElementById('cpo-confirm-btn');
         if (!btn) return;
-        btn.disabled = !this._hasUnconfirmedChanges;
+        btn.disabled = !this._hasUnconfirmedChanges || !!this._confirmInFlight;
         btn.classList.toggle('cpo-confirm-btn-pending', this._hasUnconfirmedChanges);
     }
 
@@ -399,7 +429,7 @@ class CapacityPlanningOverview {
     /// separate async completion callback to wait for.
     /// </summary>
     confirmChanges() {
-        this.showLoading();
+        if (this._confirmInFlight) return;
         if (typeof Microsoft !== 'undefined') {
             const self = this;
             const shifts = [];
@@ -427,11 +457,31 @@ class CapacityPlanningOverview {
                     shifts.push(entry);
                 });
             });
-            Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('OnRescheduleWorkOrder', [0, JSON.stringify({ shifts: shifts })]);
+            if (!shifts.length) {
+                this._hasUnconfirmedChanges = false;
+                this.updateConfirmButtonState();
+                return;
+            }
+            this._confirmInFlight = true;
+            this.updateConfirmButtonState();
+            this.showLoading();
+            // The refreshed BC payload is the acknowledgement. On error retain the proposal.
+            const failed = function () {
+                self._confirmInFlight = false;
+                self._hasUnconfirmedChanges = true;
+                self.demandMessage = 'Changes were not confirmed. Review the Business Central error and try again.';
+                self.hideLoading();
+                self.updateConfirmButtonState();
+                self.refreshDemandSelection();
+            };
+            try {
+                Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('OnRescheduleWorkOrder',
+                    [0, JSON.stringify({ shifts: shifts })], false, function () {}, failed);
+            } catch (e) {
+                failed();
+                console.error('CPO confirmation failed', e);
+            }
         }
-        this._hasUnconfirmedChanges = false;
-        this.updateConfirmButtonState();
-        this.hideLoading();
     }
 
     /// <summary>
@@ -511,7 +561,9 @@ class CapacityPlanningOverview {
     // ================================================================================
 
     applyPlanningData(json) {
+        const priorDemandScroll = this.getScrollOwner('cpo-wo-scheduler')?.scrollLeft || 0;
         this.db = json || {};
+        this.resetDemandSelection();
         this.skills = Array.isArray(this.db.skills) ? this.db.skills.map(function (x) { return x.code; }) : [];
         this.skillMetaByCode = {};
         (this.db.skills || []).forEach((s) => { this.skillMetaByCode[s.code] = s; });
@@ -533,6 +585,7 @@ class CapacityPlanningOverview {
         this.occurrenceAnchors = {};
         this.pendingSequenceMoves = {};
         this._bulkAnchorHint = null; // cosmetic only - see renderCapacityBars' own comment on cpo-wo-anchor-day
+        this._confirmInFlight = false; // authoritative BC refresh
         this._hasUnconfirmedChanges = false; // fresh server data - any earlier unconfirmed local moves are moot
 
         this._excludingWOFlowArr = null;
@@ -610,7 +663,7 @@ class CapacityPlanningOverview {
         const daysInput = document.getElementById('cpo-days-to-show-input');
         if (daysInput && this.db.daysToShow) daysInput.value = this.db.daysToShow;
 
-        this.renderWoSummaryScheduler(this.db);
+        // V2 shows the baseline shortage in the demand timeline date header.
         // renderWoScheduler ends by calling this.renderWorkOrder(), which itself renders section 3
         // once using whatever this.measuredColumnWidth currently is (undefined on first load, so
         // it falls back to the COLUMN_WIDTH constant) - measureColumnWidth() can only read a REAL
@@ -623,6 +676,7 @@ class CapacityPlanningOverview {
         this.renderCapacityBars(this.db);
         this.renderCentralTree(this.db);
         this.bindScrollSync();
+        this.demandRestoreScroll(priorDemandScroll);
         this.updateConfirmButtonState(); // fresh server data - clears the Confirm button's pending/enabled look too
         // True last step of every full load/reload cycle (initial ControlReady or a "Days to
         // show" change) - always hide, even on a re-entrant call, so the overlay never gets stuck;
@@ -674,7 +728,7 @@ class CapacityPlanningOverview {
         this._baselineWithoutWO = this.aggregateOutstandingRequestsWithoutWO();
         this._treeSummaryIndex = null;
 
-        this.renderWoSummaryScheduler(this.db);
+        // V2 shows the baseline shortage in the demand timeline date header.
         this.renderCapacityBars(this.db);
         this.renderCentralTree(this.db);
         this.bindScrollSync();
@@ -1191,16 +1245,7 @@ class CapacityPlanningOverview {
         }
 
         const self = this;
-        const sections = sequences.map(function (seqObj, i) {
-            const meta = self.skillMeta(seqObj.skill);
-            return {
-                key: 'seq:' + i,
-                section_id: 'seq:' + i,
-                label: '<span class="cpo-wo-sequence-label" style="color:' + (meta.border || meta.dark) + '">' + cpoEsc(seqObj.job) + ' - ' + cpoEsc(seqObj.task) + ' ' + cpoEsc(seqObj.skill) + ' SeqNo ' + cpoEsc(seqObj.sequenceNo || '') + '</span>',
-                skill: seqObj.skill, job: seqObj.job, task: seqObj.task, sequenceNo: seqObj.sequenceNo || '', lineNo: seqObj.lineNo
-            };
-        });
-        if (sections.length === 0) sections.push({ key: 'nodata', section_id: 'nodata', label: 'No Day Planning lines' });
+        const sections = this.demandSections();
         this.applySchedulerContainerHeight(sections.length);
 
         s.createTimelineView({
@@ -1231,80 +1276,42 @@ class CapacityPlanningOverview {
         });
 
         s.date.workorder_start = function () { return self.dates[0]; };
+        s.templates.workorder_scale_date = function (date) {
+            return self.v2DemandDateHeader(date);
+        };
+        s.templates.workorder_scale_header = function () {
+            return '<span class="cpo-v2-date-axis-label">Existing shortage shown in red</span>';
+        };
         s.templates.workorder_scalex_class = function (date) { return cpoDayOffClass(date, 'cpo-weekend-scale'); };
         s.templates.workorder_cell_class = function (evs, date) { return cpoDayOffClass(date, 'cpo-weekend-cell'); };
         s.templates.workorder_cell_value = function () { return ''; };
-        s.templates.event_class = function (a, b, e) { return 'cpo-planner-event cpo-wo-request-event cpo-skill-' + cpoSlug(e.skill) + ((Number(e.shortageHours) || 0) > 0 ? ' cpo-wo-capacity-shortage' : ''); };
+        s.templates.event_class = function (a, b, e) { return 'cpo-planner-event cpo-wo-request-event cpo-skill-' + cpoSlug(e.skill) + ((Number(e.shortageHours) || 0) > 0 ? ' cpo-wo-capacity-shortage' : '') + self.demandEventClass(e); };
         s.templates.event_bar_text = function (a, b, e) {
-            const meta = self.skillMeta(e.skill);
+            const meta = e.demandLevel === 'task' ? {dark:'#819ba8',light:'#edf1f3'} : self.skillMeta(e.skill);
             const pct = Math.max(0, Math.min(100, Number(e.assignedPct) || 0));
             const shortage = Number(e.shortageHours) || 0;
             const caption = shortage > 0
-                ? '<span class="cpo-wo-event-main">' + e.hours + 'h</span><span class="cpo-wo-event-shortage-caption">Shortage ' + shortage + 'h</span>'
+                ? '<span class="cpo-wo-event-main">' + e.hours + 'h</span><span class="cpo-wo-event-shortage-caption" aria-label="Shortage ' + shortage + ' hours">−' + shortage + 'h</span>'
                 : '<span class="cpo-wo-event-main">' + e.hours + 'h</span>';
             return '<span class="cpo-wo-event-heat" style="background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)">' + caption + '</span>';
         };
-        s.attachEvent('onClick', function (id) {
-            const ev = s.getEvent(id);
-            self.openCapacityLookup(ev.dayIndex, ev.skill);
-            return true;
-        });
-        // Moves ONLY the dragged bar's own single occurrence (2026-09-04 redesign, per explicit
-        // user correction: dragging one date of a multi-date sequence must not move the sequence's
-        // OTHER dates) - `ev` already carries the exact job/task/skill/sequenceNo/workday fields
-        // occurrenceKey() needs (see renderWorkOrder's own events.push), so no lookup into
-        // workOrderSequences[] is needed to identify which occurrence this drag belongs to.
-        // Deliberately asymmetric with Section 3's click-to-relocate (moveWorkOrderToDay), which is
-        // a bulk action by explicit user request - this is the "single day planning shift" path,
-        // that is the "whole group" path. No relative-shift math needed here at all: the drop
-        // position IS the new absolute day-index for this one occurrence.
-        s.attachEvent('onEventChanged', function (id, ev) {
-            const target = self.dayIndex(ev.start_date);
-            // Vertical drag onto a DIFFERENT sequence row (2026-09-04, explicit user request: "as
-            // long as same skill, and there is vacant sequence for a day then user must able to
-            // move single day planning from sequence 2 into sequence 1 in same day") - DHTMLX
-            // already writes the DROP TARGET's section_id straight onto `ev` for a units-based
-            // timeline view; `ev.seqIndex` (set once in renderWorkOrder's own events.push, never
-            // touched by DHTMLX) is still this bar's ORIGINAL row, so comparing the two tells us a
-            // row change was attempted. moveOccurrenceToSequence validates same Job/Task/Skill +
-            // target-day vacancy itself and is a no-op (returns false, mutates nothing) on any
-            // mismatch - the unconditional renderWorkOrder() below then naturally snaps an invalid
-            // drop back to its untouched origin, since it always rebuilds purely from
-            // workOrderSequences/occurrenceAnchors, never from the DOM's own post-drag state.
-            const droppedSeqIndex = parseInt(String(ev.section_id).split(':')[1], 10);
-            const rowChanged = !isNaN(droppedSeqIndex) && ev.seqIndex != null && droppedSeqIndex !== ev.seqIndex;
-            if (target >= 0 && target < self.dates.length && !cpoIsWeekend(self.dates[target])) {
-                if (rowChanged) {
-                    self.moveOccurrenceToSequence(ev.seqIndex, ev.workday, droppedSeqIndex, target);
-                } else {
-                    self.setOccurrenceDayIndex(ev, ev.workday, target);
-                }
-            }
-            // renderWorkOrder() deferred to setTimeout(0) (2026-09-04) - it does a destructive
-            // woScheduler.clearAll()+parse() (a full rebuild of every event's DOM), and running
-            // that SYNCHRONOUSLY inside onEventChanged (DHTMLX's own drag-completion callback) risks
-            // DHTMLX still being mid-way through its own post-drag DOM cleanup for the JUST-DRAGGED
-            // element when we rip out the whole event set out from under it - a known category of
-            // drag-and-drop bug (leaves a stale/duplicate "ghost" bar behind), reported live: after
-            // dragging one occurrence of a two-occurrence sequence row, a third pale/ghost chip
-            // appeared at the drop target while both original chips stayed in place. Deferring one
-            // tick lets DHTMLX fully finish handling the drop first. Pure client-side simulation
-            // either way (2026-09-04 redesign) - no AL round-trip per drag, no runBusy overlay
-            // (renderWorkOrder's own cost is a real but small ~100-150ms of synchronous JS, not
-            // worth a spinner flash for). markUnconfirmedChange enables the Confirm button instead -
-            // see its own/bindConfirmButton's doc comment for the full reasoning on why this moved
-            // off a per-action BC call.
-            setTimeout(function () {
-                self.resetAnchorDependentCaches();
-                self.renderWorkOrder();
-                self.markUnconfirmedChange();
-            }, 0);
-            return true;
-        });
+        this.bindDemandHierarchy(s);
 
         s.init('cpo-wo-scheduler', this.dates[0], 'workorder');
-        this.attachEventTooltip(s, 'cpo-wo-scheduler');
+        if (!this._demandTooltipBound) { this._demandTooltipBound = true; this.attachEventTooltip(s, 'cpo-wo-scheduler'); }
         this.renderWorkOrder();
+    }
+
+    v2DemandDateHeader(date) {
+        const idx = this.dayIndex(date);
+        const info = this.excludingWOFlow()[idx];
+        const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        const title = !info ? day + ' · non-working day' :
+            day + ' · existing planning: ' + (info.totalShortage ? cpoHoursText(info.totalShortage) + ' shortage' : 'no shortage') + ' · ' + info.coverage + '% coverage';
+        return '<span class="cpo-v2-date" title="' + cpoEsc(title) + '">' +
+            '<span>' + cpoEsc(day) + '</span>' +
+            (info?.totalShortage > 0 ? '<small class="cpo-v2-baseline-shortage">−' + cpoEsc(cpoHoursText(info.totalShortage)) + '</small>' : '') +
+            '</span>';
     }
 
     /// <summary>Per-day/per-sequence assigned%/resource/time summary for the sequence rows' event bars - reference's own "workOrderAssignmentState".</summary>
@@ -1438,11 +1445,12 @@ class CapacityPlanningOverview {
         });
 
         this.woScheduler.clearAll();
-        this.woScheduler.parse(events, 'json');
+        this.woScheduler.parse(this.demandEvents(events), 'json');
         this.woScheduler.setCurrentView(this.dates[0], 'workorder');
         if (this.woSummaryScheduler) this.woSummaryScheduler.setCurrentView(this.dates[0], 'workordersummary');
         this.renderCapacityBars(this.db);
         this.bindScrollSync();
+        this.refreshDemandSelection();
     }
 
     /// <summary>
@@ -1541,6 +1549,7 @@ class CapacityPlanningOverview {
     /// render the full Job/Task table for either source.
     /// </summary>
     eventTooltipHtml(ev) {
+        if (ev.demandLevel && ev.demandLevel !== 'sequence') return this.demandAggregateTooltip(ev);
         const weekday = ev.start_date.toLocaleDateString('en-GB', { weekday: 'long' });
         const shortDate = ev.start_date.toLocaleDateString('en-GB', { month: 'short', day: 'numeric', year: 'numeric' });
         const reqTime = String(ev.start_date.getHours()).padStart(2, '0') + ':' + String(ev.start_date.getMinutes()).padStart(2, '0') + '\u2013' + String(ev.end_date.getHours()).padStart(2, '0') + ':' + String(ev.end_date.getMinutes()).padStart(2, '0');
@@ -1585,13 +1594,17 @@ class CapacityPlanningOverview {
         if (!tip || !host) return;
         const self = this;
         host.addEventListener('mousemove', function (e) {
+            if (self.demandDrag?.started || self.demandMarquee || document.querySelector('dialog[open]')) { tip.style.display = 'none'; return; }
+            const label = e.target.closest('[data-demand-row^="seq:"]');
+            if (label) { self.showSequenceSummary(Number(label.dataset.demandRow.slice(4)), label, e); return; }
             const node = e.target.closest('.dhx_cal_event_line,.dhx_cal_event');
             if (!node) { tip.style.display = 'none'; return; }
             const eventId = node.getAttribute('event_id') || node.dataset.eventId;
             let ev = null;
             if (eventId != null) { try { ev = schedulerInstance.getEvent(eventId); } catch (_) { } }
             if (!ev) { tip.style.display = 'none'; return; }
-            tip.classList.remove('cpo-group-tip');
+            if (ev.demandLevel === 'sequence') { self.showSequenceSummary(ev.seqIndex, node, e); return; }
+            tip.classList.remove('cpo-group-tip','cpo-sequence-summary-tip');
             tip.innerHTML = self.eventTooltipHtml(ev);
             tip.style.display = 'block';
             let x = e.clientX + 12, y = e.clientY + 12;
@@ -1752,221 +1765,213 @@ class CapacityPlanningOverview {
         tip.style.left = x + 'px'; tip.style.top = y + 'px';
     }
 
+    // The existing chart baseline excludes the inspected work order. Add its current
+    // requested hours exactly once, following local placement rather than persisted dates.
+    dailyCapacityProjection(baseline, plan = null) {
+        const extra = this.workOrderExtraCurrent();
+        if (plan?.valid && plan.changed) {
+            for (const move of plan.moves) {
+                const { skill } = move.x.seq;
+                const hours = Number(move.x.hours) || 0;
+                if (move.next === move.x.index) continue;
+                if (extra[move.x.index]) extra[move.x.index][skill] = (extra[move.x.index][skill] || 0) - hours;
+                if (extra[move.next]) extra[move.next][skill] = (extra[move.next][skill] || 0) + hours;
+            }
+        }
+        return baseline.map((x, i) => {
+            const newRequestBySkill = extra[i] || {};
+            const newRequest = Object.values(newRequestBySkill).reduce((sum, h) => sum + Math.max(0, h), 0);
+            const capacity = x.assigned + x.freeInt + x.freeExt;
+            const combinedRequest = x.request + newRequest;
+            return { ...x, newRequestBySkill, newRequest, combinedRequest,
+                overallRemaining: capacity - combinedRequest,
+                shortage: Math.max(0, combinedRequest - capacity),
+                offDay: x.offDay && newRequest === 0 };
+        });
+    }
+
+    capacityChartCells(data, columnWidth) {
+        const self = this;
+        const maxVal = Math.max(8, ...data.map(x => Math.max(x.assigned + x.freeInt + x.freeExt, x.combinedRequest)));
+        const maxBarPx = 174;
+        const cc = this.capColors();
+        const hoursText = n => (Math.round(n * 100) / 100) + 'h';
+        const seg = function (value, colorHex, segKey, borderHex, proposed = false) {
+            if (!(value > 0)) return '';
+            const h = value / maxVal * maxBarPx;
+            return '<div class="cpo-daily-chart-segment' + (proposed ? ' cpo-new-order-segment' : '') +
+                '" data-seg="' + cpoEsc(segKey) + '" style="height:' + h + 'px;background-color:' + cpoEsc(colorHex || '#ccc') + ';' +
+                (borderHex ? 'box-shadow:inset 0 0 0 1.5px ' + cpoEsc(borderHex) + ';' : '') + '"></div>';
+        };
+        return data.map(x => {
+            const date = x.date;
+            const dayHead = '<div class="cpo-daily-chart-date"><b>' + date.getDate() + '</b><span>' +
+                cpoEsc(date.toLocaleDateString('en-GB', { weekday: 'short' })) + '</span></div>';
+            const anchor = self._bulkAnchorHint !== null && x.dayIndex === self._bulkAnchorHint ? ' cpo-wo-anchor-day' : '';
+            const dayOpen = '<div class="cpo-daily-chart-day' + (x.weekend ? ' cpo-weekend' : '') + anchor +
+                '" data-day-index="' + x.dayIndex + '" title="Double-click to open Requested vs Capacity Daily" style="width:' +
+                columnWidth + 'px;min-width:' + columnWidth + 'px;">' + dayHead;
+            if (x.offDay) return dayOpen +
+                '<div class="cpo-daily-chart-off" aria-label="Non-working day">\u2014</div><div class="cpo-daily-chart-value"></div></div>';
+
+            const cStack = seg(x.assigned, cc.assigned, 'assigned') + seg(x.freeInt, cc.capacity, 'freeInternal') +
+                seg(x.freeExt, cc.capacity, 'freeExternal', cc.externalBorder);
+            let rStack = seg(x.assignedRequest, cc.assigned, 'assigned');
+            // Include even unknown skill codes, if present in server data, without losing hours.
+            const skills = [...new Set([...self.skills, ...Object.keys(x.unassignedBySkill), ...Object.keys(x.newRequestBySkill)])];
+            for (const sk of skills) rStack += seg(x.unassignedBySkill[sk], self.skillMeta(sk).color, 'skill:' + sk);
+            // The inspected order is a separate, striped stack at the top, retaining its skill colours.
+            for (const sk of skills) rStack += seg(x.newRequestBySkill[sk], self.skillMeta(sk).color, 'skill:' + sk, null, true);
+            const shortageBar = x.shortage > 0 ? '<div class="cpo-daily-chart-shortage" aria-label="Overall shortage ' +
+                hoursText(x.shortage) + '"></div>' : '';
+            const column = (kind, label, stack) => '<div class="cpo-daily-chart-col" data-summary-kind="' + kind +
+                '" data-day-index="' + x.dayIndex + '"><div class="cpo-daily-chart-label">' + label +
+                '</div><div class="cpo-daily-chart-bar-area"><div class="cpo-daily-chart-stack">' + stack + '</div></div></div>';
+            return dayOpen + '<div class="cpo-daily-chart-bars">' + shortageBar +
+                column('capacity', 'C', cStack) + column('request', 'R', rStack) + '</div>' +
+                '<div class="cpo-daily-chart-value' + (x.shortage > 0 ? ' cpo-daily-chart-overload' : '') + '">' +
+                '<span>' + hoursText(x.assigned + x.freeInt + x.freeExt) + '</span> <span>' + hoursText(x.combinedRequest) + '</span></div>' +
+                '<div class="cpo-new-order-hours">' + (x.newRequest > 0 ? '+' + hoursText(x.newRequest) : '&nbsp;') + '</div></div>';
+        }).join('');
+    }
+
+    // Only the inner grid is repainted when a valid drag target changes. This retains
+    // the same horizontal scroll owner and avoids recomputing the original data per pointer frame.
+    updateCapacityChartProposal(plan = null) {
+        const grid = document.querySelector('#cpo-daily-chart-scroll .cpo-daily-chart-grid');
+        if (!grid || !this._capacityChartBaseline) return;
+        this._capacityChartPreviewPlan = plan?.valid && plan.changed ? plan : null;
+        this._capacityChartProjection = this.dailyCapacityProjection(this._capacityChartBaseline, this._capacityChartPreviewPlan);
+        grid.innerHTML = this.capacityChartCells(this._capacityChartProjection, this.measuredColumnWidth || CapacityPlanningOverview.COLUMN_WIDTH);
+        const tip = document.getElementById('cpo-daily-summary-tip');
+        if (tip) tip.style.display = 'none';
+    }
+
     renderCapacityBars(json) {
         const host = document.getElementById('cpo-capacity-bars');
         if (!host) return;
-
-        // MEASURED, not the literal COLUMN_WIDTH constant - sections 1/2/4 auto-stretch their
-        // columns to fill the host's available width whenever content is narrower than that
-        // width (confirmed live), so the ACTUAL rendered column width can differ from the
-        // configured constant depending on Days-to-show/viewport size. Since sections 1/2/4 all
-        // share the same host width and day count, they auto-stretch IDENTICALLY to each other
-        // regardless - section 3 just needs to match whatever that turns out to be.
-        const columnWidth = this.measuredColumnWidth || CapacityPlanningOverview.COLUMN_WIDTH;
-        if (this.dates.length === 0) { host.innerHTML = ''; return; }
-
-        const self = this;
-        const data = this.dailyCapacityRequestData();
-        const maxVal = Math.max(8, ...data.filter(function (x) { return !x.offDay; }).map(function (x) { return Math.max(x.assigned + x.freeInt + x.freeExt, x.request); }));
-        const maxBarPx = 82;
-        // `segKey` (2026-09-14, "Show Data" context menu) - identifies WHICH segment this div is
-        // ('assigned'/'freeInternal'/'freeExternal'/'skill:<code>'), as a `data-seg` attribute -
-        // needed because a zero-value segment renders NO div at all (unlike the SVG-based Daily/
-        // Weekly charts' <path>s, which always render even at 0 height), so a segment's DOM
-        // position among its stack's siblings cannot reliably be mapped back to which value it
-        // represents. See attachCapacityBarsContextMenu below for how this is read back.
+        if (!this.dates.length) { host.innerHTML = ''; this._capacityChartBaseline = null; return; }
+        const oldScrollLeft = this.getScrollOwner('cpo-wo-scheduler')?.scrollLeft ??
+            document.getElementById('cpo-daily-chart-scroll')?.scrollLeft ?? 0;
+        this._capacityChartBaseline = this.dailyCapacityRequestData();
+        this._capacityChartProjection = this.dailyCapacityProjection(this._capacityChartBaseline, this._capacityChartPreviewPlan);
         const cc = this.capColors();
-        const seg = function (value, colorHex, segKey, borderHex) {
-            if (!value || value <= 0) return '';
-            const h = Math.max(1, Math.round(value / maxVal * maxBarPx));
-            const bg = colorHex || '#ccc';
-            return '<div class="cpo-daily-chart-segment" data-seg="' + segKey + '" style="height:' + h + 'px;background:' + bg + ';' + (borderHex ? 'box-shadow:inset 0 0 0 1.5px ' + borderHex + ';' : '') + '"></div>';
-        };
-
-        const cellsHtml = data.map(function (x) {
-            const dayNo = x.date.getDate();
-            const dayName = x.date.toLocaleDateString('en-GB', { weekday: 'short' });
-            if (x.offDay) {
-                return '<div class="cpo-daily-chart-day cpo-weekend" data-day-index="' + x.dayIndex + '" style="width:' + columnWidth + 'px;min-width:' + columnWidth + 'px;">' +
-                    '<div class="cpo-daily-chart-date"><b>' + dayNo + '</b><span>' + dayName + '</span></div>' +
-                    '<div class="cpo-daily-chart-off">non-workday</div><div class="cpo-daily-chart-value">\u2014</div></div>';
-            }
-            const cStack = seg(x.assigned, cc.assigned, 'assigned') + seg(x.freeInt, cc.capacity, 'freeInternal') + seg(x.freeExt, cc.capacity, 'freeExternal', cc.externalBorder);
-            let rStack = seg(x.assignedRequest, cc.assigned, 'assigned');
-            self.skills.forEach(function (sk) { const meta = self.skillMeta(sk); rStack += seg(x.unassignedBySkill[sk], meta.color, 'skill:' + sk); });
-            // _bulkAnchorHint (2026-09-04) - cosmetic-only, set by moveWorkOrderToDay's bulk
-            // relocate (never by an individual section 2 drag) - once rows have been dragged
-            // independently there is no longer one single day every row sits on in general, so this
-            // simply stops highlighting anything (null) rather than picking one row's anchor
-            // arbitrarily.
-            const anchor = self._bulkAnchorHint !== null && x.dayIndex === self._bulkAnchorHint ? ' cpo-wo-anchor-day' : '';
-            const shortageBar = x.shortage > 0 ? '<div class="cpo-daily-chart-shortage"></div>' : '';
-            return '<div class="cpo-daily-chart-day' + anchor + '" data-day-index="' + x.dayIndex + '" style="width:' + columnWidth + 'px;min-width:' + columnWidth + 'px;">' +
-                '<div class="cpo-daily-chart-date"><b>' + dayNo + '</b><span>' + dayName + '</span></div>' +
-                '<div class="cpo-daily-chart-bars">' + shortageBar +
-                '<div class="cpo-daily-chart-col" data-summary-kind="capacity" data-day-index="' + x.dayIndex + '"><div class="cpo-daily-chart-label">C</div><div class="cpo-daily-chart-bar-area"><div class="cpo-daily-chart-stack">' + cStack + '</div></div></div>' +
-                '<div class="cpo-daily-chart-col" data-summary-kind="request" data-day-index="' + x.dayIndex + '"><div class="cpo-daily-chart-label">R</div><div class="cpo-daily-chart-bar-area"><div class="cpo-daily-chart-stack">' + rStack + '</div></div></div>' +
-                '</div>' +
-                '<div class="cpo-daily-chart-value">' + (x.assigned + x.freeInt + x.freeExt) + 'h&nbsp;&nbsp;' + x.request + 'h</div>' +
-                '</div>';
-        }).join('');
-
+        const width = this.measuredColumnWidth || CapacityPlanningOverview.COLUMN_WIDTH;
         host.innerHTML =
-            // TREE_LABEL_WIDTH (360px), NOT ROW_LABEL_WIDTH (200px) - sections 3+4 form the
-            // reference's own "central" block and share ITS wider label width (matching section
-            // 4's real 3-column Skill/Job/Task header immediately below), independent of sections
-            // 1+2's narrower "workorder" block width above. Confirmed against the user's own
-            // reference screenshot: the "Hours overview" box and the Skill/Job/Task header below
-            // it are the same width as each other, and BOTH differ from the narrower row-label
-            // column sections 1/2 use.
-            '<div class="cpo-daily-chart-fixed" style="width:' + CapacityPlanningOverview.TREE_LABEL_WIDTH + 'px;min-width:' + CapacityPlanningOverview.TREE_LABEL_WIDTH + 'px;">' +
-            '<div class="cpo-daily-chart-overview-box"><b>Hours overview</b><span>C (Capacity): Assigned \u2192 Internal \u2192 External</span><span>R (Requested): Assigned \u2192 Unassigned per skill</span></div>' +
-            '<div class="cpo-daily-chart-total">' +
-            '<span class="cpo-daily-chart-total-label">Totals</span>' +
-            '<div class="cpo-daily-chart-total-actions">' +
-            '<button id="cpo-expand-all" class="cpo-mini-action-btn" type="button" title="Expand all">Expand</button>' +
-            '<button id="cpo-expand-to-task" class="cpo-mini-action-btn" type="button" title="Expand to Task">Exp. to Task</button>' +
-            '<button id="cpo-collapse-all" class="cpo-mini-action-btn" type="button" title="Collapse all">Collapse</button>' +
-            '</div></div></div>' +
-            '<div id="cpo-daily-chart-scroll" class="cpo-daily-chart-scroll"><div class="cpo-daily-chart-grid">' + cellsHtml + '</div></div>';
-
+            '<div class="cpo-daily-chart-fixed" style="width:' + CapacityPlanningOverview.TREE_LABEL_WIDTH + 'px;min-width:' +
+            CapacityPlanningOverview.TREE_LABEL_WIDTH + 'px;">' +
+            '<div class="cpo-daily-chart-overview-box cpo-v2-chart-legend">' +
+            '<div><b>C</b><span>Capacity</span></div>' +
+            '<div class="cpo-v2-key"><i style="background:' + cc.assigned + '"></i>Assigned <i style="background:' + cc.capacity + '"></i>Free</div>' +
+            '<div><b>R</b><span>Existing + new request</span></div>' +
+            '<div class="cpo-v2-key"><i class="cpo-new-order-segment" style="background-color:#b9c9d2"></i>New order (striped by skill)</div>' +
+            '<div class="cpo-v2-chart-note">Double-click a day for saved details</div>' +
+            '</div></div><div id="cpo-daily-chart-scroll" class="cpo-daily-chart-scroll"><div class="cpo-daily-chart-grid">' +
+            this.capacityChartCells(this._capacityChartProjection, width) + '</div></div>';
+        document.getElementById('cpo-daily-chart-scroll').scrollLeft = oldScrollLeft;
         this.bindHierarchyButtons();
-
-        const tip = document.getElementById('cpo-daily-summary-tip');
-        host.querySelectorAll('.cpo-daily-chart-col[data-summary-kind]').forEach(function (col) {
-            col.addEventListener('mousemove', function (e) {
-                const x = data[Number(col.dataset.dayIndex)];
-                if (!x || !tip) return;
-                tip.innerHTML = (col.dataset.summaryKind === 'capacity')
-                    ? self.dailyCapacityTooltipHtml(x)
-                    : self.dailyRequestTooltipHtml(x);
-                self.positionDailySummaryTip(tip, e);
-            });
-            col.addEventListener('mouseleave', function () { if (tip) tip.style.display = 'none'; });
-        });
-
-        host.querySelectorAll('.cpo-daily-chart-day:not(.cpo-weekend)').forEach(function (cell) {
-            cell.addEventListener('click', function (e) {
-                if (e.detail > 1) return;
-                self.moveWorkOrderToDay(Number(cell.dataset.dayIndex));
-            });
-            cell.addEventListener('dblclick', function (e) {
-                e.preventDefault(); e.stopPropagation();
-                self.openCapacityLookup(Number(cell.dataset.dayIndex), null);
-            });
-        });
-
         this.bindScrollSync();
+        this.attachCapacityChartInteractions();
         this.attachCapacityBarsContextMenu();
     }
 
-    /// <summary>
-    /// Section 3's right-click "Show Data" context menu (2026-09-14) - ports the same feature
-    /// already shipped on the Daily/Weekly Insights charts (src/dhx/barchart_daily,
-    /// src/dhx/barchart_weekly's own ResolveBarSegmentFromEvent/ShowContextMenu) onto Section 3's
-    /// hand-rolled stacked <div> bars (not an SVG chart, so resolution reads the `data-seg`
-    /// attribute `seg()` stamps on each rendered segment - see that helper's own comment - plus the
-    /// segment's own `.cpo-daily-chart-col[data-summary-kind][data-day-index]` ancestor, rather than
-    /// walking SVG <path>/<g> structure).
-    ///
-    /// Reuses the SAME #cpo-tree-context-menu popup element and hideTreeContextMenu/
-    /// addTreeContextMenuItem helpers as attachTreeContextMenu (Section 4's own "Open Day
-    /// Planning(s)" feature, added earlier the same day) - the two are mutually exclusive (a
-    /// right-click lands on either Section 3's bars or Section 4's tree, never both at once), so
-    /// sharing one popup element/helper pair is safe and avoids standing up a second, near-identical
-    /// popup subsystem. Registers its OWN dismiss listeners (click/scroll) rather than relying on
-    /// attachTreeContextMenu's - the two attach functions are called from independent render paths
-    /// (renderCapacityBars vs renderCentralTree) with no guaranteed ordering, and hideTreeContextMenu
-    /// is idempotent, so a small duplication here is safer than a hidden ordering dependency between
-    /// two otherwise-independent features.
-    ///
-    /// A right-click that lands on empty bar-area background (no rendered segment under the cursor -
-    /// e.g. a day whose stack has no segment there at all) resolves to nothing and is left alone,
-    /// same as the Daily/Weekly charts' own behavior for an unresolved click - the browser's native
-    /// context menu still shows there.
-    /// </summary>
-    /// <summary>Caption of the Section 3 bar right-click item; kind = 'capacity' (C bar) or 'request' (R bar). Overridable - page 50724 renames it.</summary>
-    capacityBarMenuCaption(kind) {
-        return 'Show Data';
+    dailyRequestProjectionTooltipHtml(x) {
+        let html = this.dailyRequestTooltipHtml(x);
+        const hourText = n => (Math.round(n * 100) / 100) + 'h';
+        html += '<div class="cpo-dst-rule"></div><div class="cpo-dst-total"><span>Existing request</span><span>' + hourText(x.request) + '</span></div>';
+        for (const [skill, hours] of Object.entries(x.newRequestBySkill)) {
+            if (hours <= 0) continue;
+            const meta = this.skillMeta(skill);
+            html += '<div class="cpo-dst-row"><span class="cpo-dst-swatch cpo-new-order-segment" style="background-color:' +
+                cpoEsc(meta.color) + '"></span><span>New: ' + cpoEsc(skill) + '</span><span class="cpo-dst-value">' + hourText(hours) + '</span></div>';
+        }
+        html += '<div class="cpo-dst-total"><span>New order</span><span>' + hourText(x.newRequest) + '</span></div>' +
+            '<div class="cpo-dst-rule"></div><div class="cpo-dst-total"><span>Combined request</span><span>' + hourText(x.combinedRequest) + '</span></div>' +
+            '<div class="cpo-dst-total' + (x.shortage > 0 ? ' cpo-daily-chart-overload' : '') + '"><span>' +
+            (x.shortage > 0 ? 'Overall shortage' : 'Overall remaining') + '</span><span>' + hourText(Math.abs(x.overallRemaining)) + '</span></div>' +
+            '<div class="cpo-chart-tooltip-note">Overall balance is not skill-specific availability.</div>';
+        return html;
+    }
+
+    attachCapacityChartInteractions() {
+        const host = document.getElementById('cpo-capacity-bars');
+        if (!host || this._capacityChartInteractionsBound) return;
+        this._capacityChartInteractionsBound = true;
+        host.addEventListener('mousemove', e => {
+            const col = e.target.closest('.cpo-daily-chart-col[data-summary-kind]');
+            const tip = document.getElementById('cpo-daily-summary-tip');
+            const x = col && this._capacityChartProjection?.[Number(col.dataset.dayIndex)];
+            if (!x || !tip) { if (tip) tip.style.display = 'none'; return; }
+            tip.innerHTML = col.dataset.summaryKind === 'capacity' ? this.dailyCapacityTooltipHtml(x) :
+                this.dailyRequestProjectionTooltipHtml(x);
+            this.positionDailySummaryTip(tip, e);
+        });
+        host.addEventListener('mouseleave', () => {
+            const tip = document.getElementById('cpo-daily-summary-tip');
+            if (tip) tip.style.display = 'none';
+        });
+        // Both C and R (and the day header) navigate to the native daily analysis.
+        host.addEventListener('dblclick', e => {
+            const day = e.target.closest('.cpo-daily-chart-day[data-day-index]');
+            if (!day || this.demandDrag?.started || this._confirmInFlight) return;
+            const date = this.dates[Number(day.dataset.dayIndex)];
+            if (!date) return;
+            e.preventDefault();
+            e.stopPropagation();
+            this.hideTreeContextMenu();
+            const tip = document.getElementById('cpo-daily-summary-tip');
+            if (tip) tip.style.display = 'none';
+            // No SetPlanningData/RefreshData: closing the daily page must preserve a local proposal.
+            if (typeof Microsoft !== 'undefined') Microsoft.Dynamics.NAV.InvokeExtensibilityMethod(
+                'OnOpenRequestedVsCapacityDaily', [cpoFormatDateOnly(date)]);
+        });
+    }
+
+    /// Section 3: navigation only. Reuse the scheduler targets of page 50708
+    /// and the payload/event contract already used by the CPO Dashboard.
+    capacitySchedulerPayload(dayIndex, segment) {
+        const date = this.dates[dayIndex];
+        if (!date) return null;
+        const skillCode = String(segment || '').startsWith('skill:') ? segment.slice(6) : '';
+        return { date: cpoFormatDateOnly(date), skill: this.skills.includes(skillCode) ? skillCode : '' };
     }
 
     attachCapacityBarsContextMenu() {
         if (this._capacityBarsContextMenuBound) return;
-        this._capacityBarsContextMenuBound = true;
-        this.bindTipsHiddenWhileMenuOpen();
         const host = document.getElementById('cpo-capacity-bars');
         const menu = document.getElementById('cpo-tree-context-menu');
         if (!host || !menu) return;
+        this._capacityBarsContextMenuBound = true;
+        this.bindTipsHiddenWhileMenuOpen();
         const self = this;
 
         host.addEventListener('contextmenu', function (e) {
-            const segEl = e.target.closest('.cpo-daily-chart-segment');
-            if (!segEl || !segEl.dataset.seg) return;
-            const col = segEl.closest('.cpo-daily-chart-col[data-summary-kind]');
+            const col = e.target.closest('.cpo-daily-chart-col[data-summary-kind]');
             if (!col) return;
-            const dayIndex = parseInt(col.dataset.dayIndex, 10);
-            const date = self.dates[dayIndex];
-            if (!date) return;
-
+            const segEl = e.target.closest('.cpo-daily-chart-segment');
+            const payload = self.capacitySchedulerPayload(Number(col.dataset.dayIndex), segEl?.dataset.seg);
+            if (!payload) return;
             e.preventDefault();
             e.stopPropagation();
             self.hideTreeContextMenu();
             menu.innerHTML = '';
-
-            const segKey = segEl.dataset.seg;
-            const isSkill = segKey.indexOf('skill:') === 0;
-            // job/task scoping (2026-09-14 critical scoping fix; REQUEST column corrected again
-            // 2026-09-15): the CAPACITY column's own segments ("assigned"/"freeInternal"/
-            // "freeExternal") are company-wide by definition on BOTH pages (see capParts()'s own
-            // doc comment) and must NEVER carry a job/task filter.
-            // The REQUEST column's segments ("assigned"=assignedRequest, "skill:<sk>") now plot
-            // dailyCapacityRequestData's EXCLUDE-the-inspected-WO universe (company-wide minus the
-            // inspected WO's own lines - see that method's own doc comment) on page 50722, and the
-            // fully company-wide universe (no exclusion, no inspected WO) on page 50724. AL's
-            // "Job No."/"Job Task No." filters on CPO_OpenDayPlanningList only support SetRange
-            // (INCLUDE), not exclude - there is no way to ask AL for "every job/task EXCEPT this
-            // one" today. Sending the inspected WO's job/task as an INCLUDE filter here (the old
-            // 2026-09-14 behavior) would therefore open the exact WRONG (opposite) record set now
-            // that the segment itself excludes that job/task. Safe fix: never send a job/task
-            // filter for the REQUEST column, on either page - "Show Data" opens every matching
-            // skill+date Day Planning company-wide, a slight superset of what the segment actually
-            // represents (it also includes the inspected WO's own lines, which the segment
-            // excludes). Known, accepted minor over-inclusion, not a bug - revisit only if AL ever
-            // grows a real exclude-filter capability for this drill-down.
-            let scopeJob = '', scopeTask = '';
-
-            const payload = {
-                segment: isSkill ? 'skill' : segKey,
-                skill: isSkill ? segKey.slice(6) : '',
-                job: scopeJob,
-                task: scopeTask,
-                date: cpoFormatDateOnly(date)
-            };
-
-            self.addTreeContextMenuItem(menu, self.capacityBarMenuCaption(col.dataset.summaryKind), function () {
+            const raise = function (eventName) {
                 if (typeof Microsoft === 'undefined') return;
                 self.showLoading();
-                Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('OnShowCapacityBarSegment', [JSON.stringify(payload)]);
+                Microsoft.Dynamics.NAV.InvokeExtensibilityMethod(eventName, [JSON.stringify(payload)]);
                 self.hideLoading();
-            });
-            self.addExtraCapacityBarMenuItems(menu, payload, col.dataset.summaryKind);
-
+            };
+            self.addTreeContextMenuItem(menu, 'Resource Scheduler', function () { raise('OnOpenResourceScheduler'); });
+            self.addTreeContextMenuItem(menu, 'Capacity Scheduler', function () { raise('OnOpenCapacityScheduler'); });
             menu.hidden = false;
             const menuRect = menu.getBoundingClientRect();
-            const maxLeft = Math.max(4, window.innerWidth - menuRect.width - 4);
-            const maxTop = Math.max(4, window.innerHeight - menuRect.height - 4);
-            menu.style.left = Math.min(e.clientX, maxLeft) + 'px';
-            menu.style.top = Math.min(e.clientY, maxTop) + 'px';
+            menu.style.left = Math.max(4, Math.min(e.clientX, window.innerWidth - menuRect.width - 4)) + 'px';
+            menu.style.top = Math.max(4, Math.min(e.clientY, window.innerHeight - menuRect.height - 4)) + 'px';
         });
-
         document.addEventListener('click', function (e) {
             if (!menu.hidden && !menu.contains(e.target)) self.hideTreeContextMenu();
         });
         document.addEventListener('scroll', function () { self.hideTreeContextMenu(); }, true);
-    }
-
-    /// <summary>Hook for extra Section 3 bar menu items - no-op here; CapacityPlanningDashboard overrides it.</summary>
-    addExtraCapacityBarMenuItems(menu, payload, kind) {
     }
 
     // ================================================================================
@@ -2355,7 +2360,7 @@ class CapacityPlanningOverview {
             '<div class="standard-tooltip-detail">Date: ' + cpoEsc(dateText) + '</div></div>' +
             '<table class="standard-tooltip-table"><thead><tr><th>No.</th><th>Statistic</th><th style="text-align:right">Number</th></tr></thead><tbody>' +
             row('Number of Jobs', jobs.size) +
-            row('Number of Task', tasks.size) +            
+            row('Number of Task', tasks.size) +
             row('Assigned Hours', (Math.round(assigned * 10) / 10) + 'h') +
             row('Requested Hours', (Math.round(requested * 10) / 10) + 'h') +
             row('Number of Day Planning', lines.length) +
@@ -2465,6 +2470,7 @@ class CapacityPlanningOverview {
             }
             lastHasTip = !!html;
             if (!html) { tip.style.display = 'none'; return; }
+            tip.classList.remove('cpo-sequence-summary-tip');
             tip.classList.toggle('cpo-group-tip', !chip);
             tip.innerHTML = html;
             tip.style.display = 'block';
