@@ -1,3 +1,15 @@
+            var section = dps_sectionsByKey[label.getAttribute("data-section-key")];
+            if (!section || !section.jobNo) return;
+            e.preventDefault();
+            hideTooltip();
+            var img = function (f) { return '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/" + f) + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">'; };
+            var rowItems = [];
+            if (dps_showContext) { // Project/Task: standalone page 50712 only (card is already on that task)
+                rowItems.push({ icon: img("Job.png"), text: "Project", fn: function () { dpsInvoke("OnOpenProject", [section.jobNo]); } });
+                rowItems.push({ icon: img("Task.png"), text: "Project Task", fn: function () { dpsInvoke("OnOpenProjectTask", [section.jobNo, section.jobTaskNo || ""]); } });
+            }
+            rowItems.push({ icon: "&#128101;", text: "Assignment Board", fn: function () { dpsInvoke("OnOpenAssignmentBoard", [section.jobNo, section.jobTaskNo || ""]); } });
+            showRowContextMenu(e.clientX, e.clientY, rowItems);
 // ============================================================================
 // Day Planning Sequence - control add-in wrapper.
 // Ports the visual/UX shape of KLAAS/SequenceGenerator (SequenceGenerator37) onto a DHTMLX

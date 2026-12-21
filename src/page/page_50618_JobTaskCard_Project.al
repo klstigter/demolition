@@ -553,6 +553,7 @@ page 50618 "Opti Job Task Card"
             {
                 ApplicationArea = All;
                 Caption = 'Day Planning Sequence';
+                SubPageLink = "Job No." = field("Job No."), "Job Task No." = field("Job Task No.");
             }
 
             part(ResourceWeekView; "Resource Week View Part")
@@ -885,6 +886,21 @@ page 50618 "Opti Job Task Card"
                 end;
 
             }
+            action(Sequences)
+            {
+                ApplicationArea = All;
+                Image = GanttChart;
+                Caption = 'Sequences';
+                ToolTip = 'Open the day planning sequences of this project task.';
+                trigger OnAction()
+                var
+                    SequencePage: Page "Day Planning Sequence";
+                begin
+                    SequencePage.SetContext(Rec."Job No.", Rec."Job Task No.", '');
+                    SequencePage.SetScopeFilters(Rec."Job No.", Rec."Job Task No.", '');
+                    SequencePage.RunModal();
+                end;
+            }
             action(DayPlannings)
             {
                 ApplicationArea = All;
@@ -1198,6 +1214,9 @@ page 50618 "Opti Job Task Card"
                     {
                     }
                     actionref(GanttChartDHX_PerProject_Promoted; GanttChartDHX_PerProject)
+                    {
+                    }
+                    actionref(Sequences_Promoted; Sequences)
                     {
                     }
                 }

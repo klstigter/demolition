@@ -336,6 +336,14 @@ page 50712 "Day Planning Sequence"
                         Page.Run(Page::"Job Card", Job);
                 end;
 
+                trigger OnOpenAssignmentBoard(jobNo: Text; jobTaskNo: Text)
+                var
+                    ReqAssignBoard: Page "DHX Request Assignment Board";
+                begin
+                    ReqAssignBoard.SetJobTaskFilter(CopyStr(jobNo, 1, 20), CopyStr(jobTaskNo, 1, 20));
+                    ReqAssignBoard.RunModal();
+                end;
+
                 trigger OnOpenProjectTask(jobNo: Text; jobTaskNo: Text)
                 var
                     GanttBCPageHandler: Codeunit "Gantt BC Page Handler";
