@@ -828,6 +828,66 @@ function formatStandardTooltipDate(dateValue) {
 }
 
 function decorateDayScaleWeekNumbers(rootId) {
+  const root = document.getElementById(rootId);
+  if (!root) return;
+
+  const MONTHS = DHX_MONTH_SHORT_WK;
+  const start = new Date(getPlanningStart());
+  let prevWeek = null;
+
+  root.querySelectorAll(".dhx_second_scale_bar").forEach(bar => {
+    const wide = bar.getBoundingClientRect().width > 8;
+
+    // Zero-width (hidden weekend) headers draw garbled overflow text: hide it.
+    if (!wide) {
+      bar.style.setProperty("overflow", "hidden", "important");
+      bar.style.setProperty("font-size", "0", "important");
+      return;
+    }
+
+    const m = /(\d{1,2})\s+([A-Za-z]{3})/.exec(bar.textContent.replace(/W\d+/, ""));
+    if (!m) return;
+    const mon = MONTHS.indexOf(m[2]);
+    if (mon < 0) return;
+
+    let date = new Date(start.getFullYear(), mon, Number(m[1]));
+    if (date < new Date(start.getTime() - 30 * 86400000)) {
+      date = new Date(start.getFullYear() + 1, mon, Number(m[1]));
+    }
+
+    const week = isoWeekNumber(date);
+    // Only the first visible day of each ISO week gets the badge.
+    if (week === prevWeek) return;
+    prevWeek = week;
+    if (bar.querySelector(".planner-week-number")) return;
+
+    const badge = document.createElement("span");
+    badge.className = "planner-week-number";
+    badge.textContent = "W" + week;
+
+    // Inline !important so no add-in/DHX stylesheet rule can shrink or hide it.
+    const badgeStyle = {
+      position: "absolute", left: "3px", top: "50%",
+      transform: "translateY(-50%)", "z-index": "30",
+      display: "block", width: "auto", height: "auto",
+      padding: "2px 6px", "border-radius": "9px",
+      background: "#1f4e79", color: "#ffffff",
+      "font-family": "Segoe UI, Arial, sans-serif",
+      "font-size": "12px", "font-weight": "700",
+      "line-height": "14px", "white-space": "nowrap",
+      overflow: "visible", opacity: "1", "pointer-events": "none"
+    };
+    Object.entries(badgeStyle).forEach(([k, v]) =>
+      badge.style.setProperty(k, v, "important")
+    );
+
+    bar.appendChild(badge);
+  });
+}
+
+const DHX_MONTH_SHORT_WK = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function decorateDayScaleWeekNumbersLegacy(rootId) {
   const root =
     document.getElementById(rootId);
 
@@ -897,8 +957,26 @@ function decorateDayScaleWeekNumbers(rootId) {
       "planner-week-number";
 
     badge.textContent =
-      String(isoWeekNumber(date));
+      "W" + String(isoWeekNumber(date));
 
+    // Inline !important so no add-in/DHX stylesheet rule can shrink or hide it.
+    const badgeStyle = {
+      position: "absolute", left: "3px", top: "50%",
+      transform: "translateY(-50%)", "z-index": "30",
+      display: "block", width: "auto", height: "auto",
+      padding: "2px 6px", "border-radius": "9px",
+      background: "#1f4e79", color: "#ffffff",
+      "font-family": "Segoe UI, Arial, sans-serif",
+      "font-size": "13px", "font-weight": "700",
+      "line-height": "16px", "white-space": "nowrap",
+      overflow: "visible", opacity: "1", "pointer-events": "none"
+    };
+
+    Object.entries(badgeStyle).forEach(([k, v]) =>
+      badge.style.setProperty(k, v, "important")
+    );
+
+    cell.style.setProperty("overflow", "visible", "important");
     cell.style.position = "relative";
     cell.appendChild(badge);
 
