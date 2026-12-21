@@ -2880,7 +2880,10 @@ body.hierarchy-density-normal #requestScheduler .task-group-cell {
 }
 
 
-/* v11 — week number inside day header only */
+/* v11 — week number inside day header only (clear badge: larger, dark text, light pill with "W" prefix) */
+/* Hidden weekend day headers are 0px wide: never draw their overflowing text */
+#requestScheduler .dhx_second_scale_bar[style*="width: 0px"], #resourceScheduler .dhx_second_scale_bar[style*="width: 0px"] { overflow: hidden !important; font-size: 0 !important; color: transparent !important; }
+.planner-week-number { display: inline-flex !important; align-items: center; justify-content: center; min-width: 26px; height: 18px; line-height: 18px !important; z-index: 20 !important; padding: 0 5px !important; border-radius: 8px !important; background: #1f4e79 !important; color: #fff !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .2px; box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
 .planner-week-number {
   position: absolute;
   left: 4px;
