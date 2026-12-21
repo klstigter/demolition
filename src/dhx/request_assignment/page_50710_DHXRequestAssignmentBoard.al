@@ -105,9 +105,15 @@ page 50710 "DHX Request Assignment Board"
                 trigger OnOpenDayPlanningCard(LineId: Text)
                 var
                     DHXDataHandler: Codeunit "DHX Data Handler";
+                    LineJson: Text;
                 begin
                     DHXDataHandler.ReqAssign_OpenDayPlanningCard(LineId);
-                    RefreshPlanningData();
+                    // Refresh only the edited bar; full reload only if the record is gone.
+                    LineJson := DHXDataHandler.ReqAssign_BuildSingleLineJson(LineId);
+                    if LineJson = '' then
+                        RefreshPlanningData()
+                    else
+                        CurrPage.DhxScheduler.UpdateDayTaskLine(LineJson);
                 end;
 
                 trigger OnDayPlanningBarAction(LineId: Text; Action: Text)

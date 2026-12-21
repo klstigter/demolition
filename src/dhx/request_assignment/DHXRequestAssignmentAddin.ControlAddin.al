@@ -51,6 +51,9 @@ controladdin DHXRequestAssignmentAddin
     procedure AppendDayTaskLines(DayTaskLinesJsonTxt: Text);
     // Pushes the times BC actually saved on Accept back to the board.
     procedure UpdateAssignedTimes(AppliedJsonTxt: Text);
+    // Re-reads ONE Day Task Line (same JSON shape as a "dayTaskLines" entry) after its Day Planning
+    // card was closed, and re-renders just that bar - no full SetPlanningData reload.
+    procedure UpdateDayTaskLine(LineJsonTxt: Text);
     // Companion to OnPollDayTaskLinesResult below - called right after every day-task-lines
     // background task is enqueued (a normal synchronous AL call, not from the completion trigger)
     // so JS knows to (re)start its bounded poll loop. Same shape as ganttdemo2's
