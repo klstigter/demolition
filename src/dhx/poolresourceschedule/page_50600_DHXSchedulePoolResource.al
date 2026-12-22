@@ -309,6 +309,14 @@ page 50600 "DHX Scheduler (Pool Resource)"
             //     end;
             // }
 
+            action("Set Capacity")
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Set Capacity';
+                Image = Calendar;
+                RunObject = report "Set Capacity opt.";
+                ToolTip = 'Batch-set or update resource capacity for many resources at once, based on a Work-Hour Template and a date range.';
+            }
             action(TodayAct)
             {
                 Caption = 'Today';
@@ -447,6 +455,7 @@ page 50600 "DHX Scheduler (Pool Resource)"
             actionref("Today_filter"; Todayact) { }
             actionref("Next_filter"; Nextact) { }
             actionref("Refresh_filter"; Refresh) { }
+            actionref("Set_Capacity_ref"; "Set Capacity") { }
             actionref("Show_DayPlanning"; ShowDayPlanning) { Visible = false; }
             actionref("Hide_DayPlanning"; HideDayPlanning) { Visible = false; }
         }
