@@ -3098,18 +3098,17 @@ function showSlotContextMenu(event, targetInfo) {
   const viewImg =
     `<img src="${Microsoft.Dynamics.NAV.GetImageResource("images/View.png")}" style="width:14px;height:14px;vertical-align:middle;pointer-events:none;">`;
 
-  if (targetInfo.type === "request") {
-    addContextMenuItem({
-      caption: "Unassign",
-      icon: "unassign",
-      action: () => unassignDayTaskLine(targetInfo.lineId)
-    });
-  }
-
   // Day Planning bar menu - identical list/order in every add-in (Task Scheduler, Resource Scheduler, Resource Calendar).
   if (targetInfo.type === "request" || targetInfo.type === "assignment") {
     const bar = action => () => Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnDayPlanningBarAction", [targetInfo.lineId, action]);
     addContextMenuItem({ caption: "View", iconHtml: viewImg, action: () => openDayPlanningCard(targetInfo.lineId) });
+    if (targetInfo.type === "request") {
+      addContextMenuItem({
+        caption: "Unassign",
+        icon: "unassign",
+        action: () => unassignDayTaskLine(targetInfo.lineId)
+      });
+    }
     addContextMenuItem({ caption: "Day Plannings", iconHtml: "&#128197;", action: bar("OpenDayPlanning") });
     addContextMenuItem({ caption: "Capacity", iconHtml: "&#128202;", action: bar("OpenCapacity") });
     addContextMenuDivider();
