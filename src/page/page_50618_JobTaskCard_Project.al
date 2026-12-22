@@ -554,6 +554,12 @@ page 50618 "Opti Job Task Card"
                 ApplicationArea = All;
                 Caption = 'Day Planning Sequence';
             }
+            part(FloatingRequests; "Floating Requests")
+            {
+                ApplicationArea = All;
+                Caption = 'Floating Requests';
+                SubPageLink = "Job No." = field("Job No."), "Job Task No." = field("Job Task No.");
+            }
             group(Planning)
             {
                 Caption = 'Planning';
@@ -643,6 +649,23 @@ page 50618 "Opti Job Task Card"
                         {
                             ApplicationArea = All;
                             ToolTip = 'Specifies the maximum duration for the project task.';
+                        }
+                        field("Earliest Start Date"; Rec."Earliest Start Date")
+                        {
+                            ApplicationArea = All;
+                            ToolTip = 'Specifies the earliest date work on the whole task may start. It applies together with the planning constraint.';
+                        }
+                        field("Latest Finish Date"; Rec."Latest Finish Date")
+                        {
+                            ApplicationArea = All;
+                            ToolTip = 'Specifies the latest date work on the whole task may finish. It applies together with the planning constraint.';
+                        }
+                        field(FloatingPlanningStatus; FloatingPlanningStatus)
+                        {
+                            ApplicationArea = All;
+                            Caption = 'Floating Planning Status';
+                            Editable = false;
+                            ToolTip = 'Specifies whether the floating requests of the task are still floating, partially accepted or fully accepted into Day Planning. It is derived from the Floating Request records.';
                         }
                     }
                 }
@@ -740,6 +763,88 @@ page 50618 "Opti Job Task Card"
 
     actions
     {
+        area(Processing)
+        {
+            action(NewQuickFloatingRequest)
+            {
+                ApplicationArea = All;
+                Caption = 'New Quick Request';
+                Image = NewDocument;
+                ToolTip = 'Creates a floating request for a small order: skill, number of people, hours and an optional deadline. No date or resource is needed.';
+
+                trigger OnAction()
+                var
+                    QuickDialog: Page "Floating Quick Request";
+                    RequestBuf: Record "Pre DayPlanning Request Buf.";
+                    FloatingMgt: Codeunit "Floating Request Mgt.";
+                begin
+                    if QuickDialog.RunModal() <> Action::OK then
+                        exit;
+                    QuickDialog.GetRequestBuffer(RequestBuf);
+                    FloatingMgt.QuickCreate(Rec."Job No.", Rec."Job Task No.", RequestBuf.Skill, RequestBuf."No. of Resources", RequestBuf."Required Hours",
+                        RequestBuf."Floating Earliest Date", RequestBuf."Floating Latest Date", RequestBuf."Window Start", RequestBuf."Window End");
+                    CurrPage.Update(false);
+                end;
+            }
+            action(GenerateFloatingRequests)
+            {
+                ApplicationArea = All;
+                Caption = 'Generate Floating Requests';
+                Image = CreateLinesFromJob;
+                ToolTip = 'Generates floating requests for several workdays or for recurring weekdays.';
+
+                trigger OnAction()
+                var
+                    GenerateDialog: Page "Generate Pre DayPlannings";
+                    RequestBuf: Record "Pre DayPlanning Request Buf.";
+                    FloatingMgt: Codeunit "Floating Request Mgt.";
+                    CreatedMsg: Label '%1 floating request(s) created.', Comment = '%1=Count';
+                begin
+                    GenerateDialog.SetFloatingContext(Rec."Job No.", Rec."Job Task No.", CopyStr(Rec.Description, 1, 100));
+                    if GenerateDialog.RunModal() <> Action::OK then
+                        exit;
+                    GenerateDialog.GetRequestBuffer(RequestBuf);
+                    Message(CreatedMsg, FloatingMgt.GenerateFromBuffer(RequestBuf, Rec."Job No.", Rec."Job Task No."));
+                    CurrPage.Update(false);
+                end;
+            }
+            action(AcceptSelectedFloatingRequests)
+            {
+                ApplicationArea = All;
+                Caption = 'Accept Selected Floating Requests';
+                Image = Approve;
+                ToolTip = 'Checks the selected floating requests, shows the warnings and then creates the matching Requested time slots in Day Planning. No resource is assigned.';
+
+                trigger OnAction()
+                var
+                    TempWarning: Record "Floating Request Warning" temporary;
+                    Acceptance: Codeunit "Floating Request Acceptance";
+                    EntryNos: List of [Integer];
+                    NoVersions: List of [Integer];
+                    AcceptedCount: Integer;
+                    NothingErr: Label 'Select the outstanding floating requests to accept first.';
+                    ErrorsMsg: Label 'The selection cannot be accepted:%1', Comment = '%1=List of errors';
+                    ConfirmQst: Label 'There are warnings:%1\Accept anyway?', Comment = '%1=List of warnings';
+                    DoneMsg: Label '%1 floating request(s) accepted into Day Planning.', Comment = '%1=Count';
+                begin
+                    CurrPage.FloatingRequests.Page.GetSelectedEntryNos(EntryNos);
+                    if EntryNos.Count() = 0 then
+                        Error(NothingErr);
+                    if not Acceptance.Preview(Rec."Job No.", Rec."Job Task No.", EntryNos, NoVersions, TempWarning) then begin
+                        Message(ErrorsMsg, Acceptance.FormatWarnings(TempWarning, 15));
+                        exit;
+                    end;
+                    if not TempWarning.IsEmpty() then
+                        if not Confirm(ConfirmQst, false, Acceptance.FormatWarnings(TempWarning, 15)) then
+                            exit;
+                    TempWarning.Reset();
+                    TempWarning.DeleteAll();
+                    AcceptedCount := Acceptance.Accept(Rec."Job No.", Rec."Job Task No.", EntryNos, NoVersions, TempWarning);
+                    Message(DoneMsg, AcceptedCount);
+                    CurrPage.Update(false);
+                end;
+            }
+        }
         area(navigation)
         {
             group("Visuals")
@@ -1225,6 +1330,15 @@ page 50618 "Opti Job Task Card"
                 actionref(CapacityPlanningOverviewAct_Promoted; CapacityPlanningOverviewAct)
                 {
                 }
+                actionref(NewQuickFloatingRequest_Promoted; NewQuickFloatingRequest)
+                {
+                }
+                actionref(GenerateFloatingRequests_Promoted; GenerateFloatingRequests)
+                {
+                }
+                actionref(AcceptSelectedFloatingRequests_Promoted; AcceptSelectedFloatingRequests)
+                {
+                }
                 actionref(ShowJobLedgerEntries_Promoted; ShowJobLedgerEntries)
                 {
                 }
@@ -1268,6 +1382,7 @@ page 50618 "Opti Job Task Card"
         BillToOptions: Enum "Sales Bill-to Options";
         ShouldSearchForCustByName: Boolean;
         PerTaskBillingFieldsVisible: Boolean;
+        FloatingPlanningStatus: Enum "Floating Planning Status";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -1280,6 +1395,7 @@ page 50618 "Opti Job Task Card"
 
     trigger OnAfterGetRecord()
     begin
+        FloatingPlanningStatus := Rec.GetFloatingPlanningStatus();
         GlobalSessionVar.SetJobNo(Rec."Job No.");
         if GuiAllowed() then
             SetControlVisibility();

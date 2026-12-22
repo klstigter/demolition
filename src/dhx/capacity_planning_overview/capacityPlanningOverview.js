@@ -1291,8 +1291,8 @@ class CapacityPlanningOverview {
             const pct = Math.max(0, Math.min(100, Number(e.assignedPct) || 0));
             const shortage = Number(e.shortageHours) || 0;
             const caption = shortage > 0
-                ? '<span class="cpo-wo-event-main">' + e.hours + 'h</span><span class="cpo-wo-event-shortage-caption" aria-label="Shortage ' + shortage + ' hours">−' + shortage + 'h</span>'
-                : '<span class="cpo-wo-event-main">' + e.hours + 'h</span>';
+                ? '<span class="cpo-wo-event-main">' + (e.floatIcon || '') + e.hours + 'h</span><span class="cpo-wo-event-shortage-caption" aria-label="Shortage ' + shortage + ' hours">−' + shortage + 'h</span>'
+                : '<span class="cpo-wo-event-main">' + (e.floatIcon || '') + e.hours + 'h</span>';
             return '<span class="cpo-wo-event-heat" style="background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)">' + caption + '</span>';
         };
         this.bindDemandHierarchy(s);

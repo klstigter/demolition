@@ -164,3 +164,26 @@ window.AppendOtherWorkOrderData = function AppendOtherWorkOrderData(OtherWorkOrd
         console.error("AppendOtherWorkOrderData failed:", e);
     }
 };
+
+// -------------------------------------------------------
+// Floating requests (pass 2) - AL answers of OnPreviewAcceptance / OnAcceptFloating (codeunit 50621's
+// PreviewAcceptanceJson/AcceptJson result {ok, accepted, errors, warningCount, warnings:[...]}). The
+// dialog/message logic lives in floating-demand.js.
+// -------------------------------------------------------
+window.ShowAcceptancePreview = function ShowAcceptancePreview(ResultJsonTxt) {
+    try {
+        if (window.__cpo && window.__cpo.floatShowAcceptancePreview) window.__cpo.floatShowAcceptancePreview(JSON.parse(ResultJsonTxt));
+    } catch (e) {
+        console.error("ShowAcceptancePreview failed:", e);
+        if (window.__cpo) window.__cpo.hideLoading();
+    }
+};
+
+window.ShowAcceptanceResult = function ShowAcceptanceResult(ResultJsonTxt) {
+    try {
+        if (window.__cpo && window.__cpo.floatShowAcceptanceResult) window.__cpo.floatShowAcceptanceResult(JSON.parse(ResultJsonTxt));
+    } catch (e) {
+        console.error("ShowAcceptanceResult failed:", e);
+        if (window.__cpo) window.__cpo.hideLoading();
+    }
+};

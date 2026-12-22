@@ -389,18 +389,9 @@ codeunit 50695 "Day Planning Sequence Mgt."
 
     local procedure InsertSequenceLine(JobNo: Code[20]; JobTaskNo: Code[20]; SkillCode: Code[10]; SequenceNo: Integer; WorkHourTemplate: Record "Work-Hour Template"; PlanDate: Date; WorkOrderNo: Code[20])
     var
-        NewDayPlanning: Record "Day Planning";
         DefaultStartTimeTok: Time;
         DefaultEndTimeTok: Time;
     begin
-        NewDayPlanning.Init();
-        NewDayPlanning."Job No." := JobNo;
-        NewDayPlanning."Job Task No." := JobTaskNo;
-        NewDayPlanning.Skill := SkillCode;
-        NewDayPlanning."Plan Date" := PlanDate;
-        NewDayPlanning."Sequence No." := SequenceNo;
-        NewDayPlanning."Order Intake No." := WorkOrderNo;
-        NewDayPlanning."Day Line No." := NewDayPlanning.GetNextDayLineNo(PlanDate, JobNo, JobTaskNo);
         if (WorkHourTemplate."Default Start Time" <> 0T) and (WorkHourTemplate."Default End Time" <> 0T) then begin
             DefaultStartTimeTok := WorkHourTemplate."Default Start Time";
             DefaultEndTimeTok := WorkHourTemplate."Default End Time";
@@ -409,9 +400,36 @@ codeunit 50695 "Day Planning Sequence Mgt."
             DefaultEndTimeTok := 160000T;
         end;
 
-        NewDayPlanning."Start Time Requested" := DefaultStartTimeTok;
-        NewDayPlanning."End Time Requested" := DefaultEndTimeTok;
-        NewDayPlanning."Idle Minutes Requested" := WorkHourTemplate."Non Working Minutes";
+        InsertRequestedSlot(JobNo, JobTaskNo, SkillCode, SequenceNo, PlanDate, DefaultStartTimeTok, DefaultEndTimeTok,
+            WorkHourTemplate."Non Working Minutes",
+            ((DefaultEndTimeTok - DefaultStartTimeTok) div 60000 - WorkHourTemplate."Non Working Minutes") / 60,
+            WorkOrderNo, 0, '');
+    end;
+
+    /// <summary>
+    /// Inserts ONE Requested time slot (no assignment) and returns its Day Line No. Shared by the
+    /// sequence generator (InsertSequenceLine) and by floating request acceptance (codeunit 50620),
+    /// which passes the source Floating Request Entry No. and an optional Requested Resource No.
+    /// restriction (assigned directly, never via Validate(), and never any Assigned field).
+    /// </summary>
+    procedure InsertRequestedSlot(JobNo: Code[20]; JobTaskNo: Code[20]; SkillCode: Code[20]; SequenceNo: Integer; PlanDate: Date; StartTime: Time; EndTime: Time; IdleMinutes: Integer; RequestedHours: Decimal; OrderIntakeNo: Code[20]; FloatingRequestEntryNo: Integer; RequestedResourceNo: Code[20]): Integer
+    var
+        NewDayPlanning: Record "Day Planning";
+    begin
+        NewDayPlanning.Init();
+        NewDayPlanning."Job No." := JobNo;
+        NewDayPlanning."Job Task No." := JobTaskNo;
+        NewDayPlanning.Skill := SkillCode;
+        NewDayPlanning."Plan Date" := PlanDate;
+        NewDayPlanning."Sequence No." := SequenceNo;
+        NewDayPlanning."Order Intake No." := OrderIntakeNo;
+        NewDayPlanning."Day Line No." := NewDayPlanning.GetNextDayLineNo(PlanDate, JobNo, JobTaskNo);
+        NewDayPlanning."Data Owner" := NewDayPlanning."Data Owner"::Planner;
+        NewDayPlanning."Floating Request Entry No." := FloatingRequestEntryNo;
+        NewDayPlanning."Requested Resource No." := RequestedResourceNo;
+        NewDayPlanning."Start Time Requested" := StartTime;
+        NewDayPlanning."End Time Requested" := EndTime;
+        NewDayPlanning."Idle Minutes Requested" := IdleMinutes;
         // "Requested Hours" is NOT simply (End-Start-NonWorking): table 50610's own
         // CalculateRequestedWorkingHours() routes through
         // "General Planning Utilities".DayPlanningFulFillment, which exits early (leaving the
@@ -422,9 +440,9 @@ codeunit 50695 "Day Planning Sequence Mgt."
         // CreateDayPlanning already uses for pattern-generated lines
         // (`DayPlannings."Requested Hours" := DayPlanningPattern."Requested Hours";`, bypassing
         // the same resource-dependent path) rather than an ad-hoc new calc.
-        NewDayPlanning."Requested Hours" :=
-            ((DefaultEndTimeTok - DefaultStartTimeTok) div 60000 - WorkHourTemplate."Non Working Minutes") / 60;
+        NewDayPlanning."Requested Hours" := RequestedHours;
         NewDayPlanning.Insert(true); // fires OnInsert -> CalcSequence(Rec) as a no-op safety check
+        exit(NewDayPlanning."Day Line No.");
     end;
 
     /// <summary>
@@ -441,7 +459,7 @@ codeunit 50695 "Day Planning Sequence Mgt."
     /// PlannedStartDate/PlannedEndDate OnValidate triggers - which are deliberately NOT wired to
     /// any Day-Planning-sync flow, per that tableext's own doc comments - do not unexpectedly fire.
     /// </summary>
-    local procedure ExtendJobTaskPlannedPeriod(JobNo: Code[20]; JobTaskNo: Code[20]; RangeStart: Date; RangeEnd: Date)
+    procedure ExtendJobTaskPlannedPeriod(JobNo: Code[20]; JobTaskNo: Code[20]; RangeStart: Date; RangeEnd: Date)
     var
         JobTask: Record "Job Task";
         Changed: Boolean;

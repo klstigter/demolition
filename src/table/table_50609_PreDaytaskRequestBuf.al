@@ -186,6 +186,77 @@ table 50609 "Pre DayPlanning Request Buf."
             DataClassification = CustomerContent;
             InitValue = true;
         }
+
+        // ── Floating requests (page 50657 in Floating mode, page 50666) ───────
+
+        field(100; Target; Option)
+        {
+            Caption = 'Target';
+            DataClassification = CustomerContent;
+            OptionMembers = "Day Planning",Floating;
+            OptionCaption = 'Day Planning,Floating';
+        }
+        field(101; "Floating Mode"; Option)
+        {
+            Caption = 'Floating Mode';
+            DataClassification = CustomerContent;
+            OptionMembers = Workdays,Recurring;
+            OptionCaption = 'Number of workdays,Recurring weekdays';
+        }
+        field(102; "Number of Workdays"; Integer)
+        {
+            Caption = 'Number of Workdays';
+            DataClassification = CustomerContent;
+            MinValue = 0;
+        }
+        field(103; "Number of Occurrences"; Integer)
+        {
+            Caption = 'Number of Occurrences';
+            DataClassification = CustomerContent;
+            MinValue = 0;
+        }
+        field(104; "Floating Earliest Date"; Date)
+        {
+            Caption = 'Earliest Date';
+            DataClassification = CustomerContent;
+        }
+        field(105; "Floating Latest Date"; Date)
+        {
+            Caption = 'Latest Date';
+            DataClassification = CustomerContent;
+        }
+        field(106; "Window Start"; Time)
+        {
+            Caption = 'Window Start';
+            DataClassification = CustomerContent;
+        }
+        field(107; "Window End"; Time)
+        {
+            Caption = 'Window End';
+            DataClassification = CustomerContent;
+        }
+        field(108; "Start Time Locked"; Boolean)
+        {
+            Caption = 'Start Time Locked';
+            DataClassification = CustomerContent;
+        }
+        field(109; "End Time Locked"; Boolean)
+        {
+            Caption = 'End Time Locked';
+            DataClassification = CustomerContent;
+        }
+        field(110; "Date Locked"; Boolean)
+        {
+            Caption = 'Date Locked';
+            DataClassification = CustomerContent;
+        }
+        field(111; "Required Hours"; Decimal)
+        {
+            Caption = 'Required Hours';
+            DataClassification = CustomerContent;
+            DecimalPlaces = 0 : 2;
+            MinValue = 0;
+        }
     }
 
     keys
