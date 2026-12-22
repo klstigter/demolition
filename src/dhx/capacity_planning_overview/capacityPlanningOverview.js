@@ -563,7 +563,7 @@ class CapacityPlanningOverview {
     applyPlanningData(json) {
         const priorDemandScroll = this.getScrollOwner('cpo-wo-scheduler')?.scrollLeft || 0;
         this.db = json || {};
-        this.resetDemandSelection();
+        this.resetDemandSelection?.();
         this.skills = Array.isArray(this.db.skills) ? this.db.skills.map(function (x) { return x.code; }) : [];
         this.skillMetaByCode = {};
         (this.db.skills || []).forEach((s) => { this.skillMetaByCode[s.code] = s; });
@@ -676,7 +676,7 @@ class CapacityPlanningOverview {
         this.renderCapacityBars(this.db);
         this.renderCentralTree(this.db);
         this.bindScrollSync();
-        this.demandRestoreScroll(priorDemandScroll);
+        this.demandRestoreScroll?.(priorDemandScroll);
         this.updateConfirmButtonState(); // fresh server data - clears the Confirm button's pending/enabled look too
         // True last step of every full load/reload cycle (initial ControlReady or a "Days to
         // show" change) - always hide, even on a re-entrant call, so the overlay never gets stuck;
@@ -1295,7 +1295,7 @@ class CapacityPlanningOverview {
                 : '<span class="cpo-wo-event-main">' + (e.floatIcon || '') + e.hours + 'h</span>';
             return '<span class="cpo-wo-event-heat" style="background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)">' + caption + '</span>';
         };
-        this.bindDemandHierarchy(s);
+        this.bindDemandHierarchy?.(s);
 
         s.init('cpo-wo-scheduler', this.dates[0], 'workorder');
         if (!this._demandTooltipBound) { this._demandTooltipBound = true; this.attachEventTooltip(s, 'cpo-wo-scheduler'); }
@@ -1450,7 +1450,7 @@ class CapacityPlanningOverview {
         if (this.woSummaryScheduler) this.woSummaryScheduler.setCurrentView(this.dates[0], 'workordersummary');
         this.renderCapacityBars(this.db);
         this.bindScrollSync();
-        this.refreshDemandSelection();
+        this.refreshDemandSelection?.();
     }
 
     /// <summary>
