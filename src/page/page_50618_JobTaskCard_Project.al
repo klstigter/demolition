@@ -554,13 +554,6 @@ page 50618 "Opti Job Task Card"
                 ApplicationArea = All;
                 Caption = 'Day Planning Sequence';
             }
-
-            part(ResourceWeekView; "Resource Week View Part")
-            {
-                ApplicationArea = Jobs;
-                Caption = 'Resource Week Schedule';
-            }
-
             group(Planning)
             {
                 Caption = 'Planning';
@@ -1280,7 +1273,6 @@ page 50618 "Opti Job Task Card"
     begin
         if GuiAllowed() then
             SetControlVisibility();
-        CurrPage.ResourceWeekView.Page.SetContext(Rec."Job No.", Rec."Job Task No.");
         CurrPage.ResourceSummaryFactbox.Page.SetContext(Rec."Job No.", Rec."Job Task No.");
         CurrPage.DayPlanningSequence.Page.SetContext(Rec."Job No.", Rec."Job Task No.", '');
 

@@ -213,7 +213,6 @@ permissionset 50600 Demolition
         page "Resource Scheduler Setup" = X,
         page "Resource Skills FactBox Part" = X,
         page "Resource Summary FactBox" = X,
-        page "Resource Week View Part" = X,
         page "Resource Weekly Hours" = X,
         page "ResourceSkillApi Opt" = X,
         page "Skill Colors Part" = X,
