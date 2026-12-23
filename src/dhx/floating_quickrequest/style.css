@@ -1,0 +1,13 @@
+html, body { margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
+.fqr-row { display: grid; grid-template-columns: 1fr 1fr 2fr 1fr 1fr; gap: 10px 12px; align-items: end; padding: 6px 4px; }
+.fqr-field { min-width: 0; }
+.fqr-field label { display: block; font-size: 10px; color: #697386; margin-bottom: 3px; }
+.fqr-field input, .fqr-field select {
+    height: 32px; text-align: left;
+    width: 100%; border: 1px solid #cbd3df; border-radius: 5px; padding: 7px 8px;
+    background: #fff; font-size: 12px; box-sizing: border-box;
+}
+.fqr-exclude-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.fqr-daytoggle { border: 1px solid #cbd3df; background: #fff; border-radius: 5px; padding: 8px 2px; font-size: 10px; cursor: pointer; }
+.fqr-daytoggle.fqr-excluded { background: #ffe9e9; border-color: #d46a6a; color: #9b2727; font-weight: 700; }
+.fqr-daytoggle:disabled { background: #f2f3f5; color: #b3bac6; cursor: default; }

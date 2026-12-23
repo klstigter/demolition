@@ -1,4 +1,4 @@
-/// <summary>Quick request dialog: skill, number of people, hours and an optional deadline/window. No date, no resource.</summary>
+/// <summary>Quick request dialog: one-row add-in (skill, template, exclude days, dates), number of people and an optional deadline/window. One sequence per person.</summary>
 page 50666 "Floating Quick Request"
 {
     PageType = StandardDialog;
@@ -16,22 +16,26 @@ page 50666 "Floating Quick Request"
             {
                 Caption = 'Request';
 
-                field(Skill; Rec.Skill)
+                usercontrol(RequestEditor; DHXFloatingQuickRequestAddin)
                 {
                     ApplicationArea = All;
-                    ShowMandatory = true;
-                    ToolTip = 'Specifies the skill that is needed.';
-                }
-                field("No. of Resources"; Rec."No. of Resources")
-                {
-                    ApplicationArea = All;
-                    Caption = 'Number of people';
-                    ToolTip = 'Specifies how many people are needed. One slot is created per person.';
-                }
-                field("Required Hours"; Rec."Required Hours")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the amount of work per person in hours. Leave 0 to use the full day of the Work-Hour Template.';
+
+                    trigger ControlReady()
+                    var
+                        SequenceMgt: Codeunit "Day Planning Sequence Mgt.";
+                        FloatingMgt: Codeunit "Floating Request Mgt.";
+                        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+                        DefaultSkill: Text;
+                    begin
+                        if DailyOptimizerSetup.Get() then
+                            DefaultSkill := DailyOptimizerSetup."Default Skill";
+                        CurrPage.RequestEditor.Init(SequenceMgt.BuildSkillsJson(), SequenceMgt.BuildTemplatesJson(), DefaultSkill, FloatingMgt.GetTemplateCode(JobNo, JobTaskNo));
+                    end;
+
+                    trigger OnValuesChanged(PayloadJsonTxt: Text)
+                    begin
+                        ApplyValues(PayloadJsonTxt);
+                    end;
                 }
             }
             group(Limits)
@@ -62,16 +66,103 @@ page 50666 "Floating Quick Request"
         }
     }
 
-    trigger OnOpenPage()
     var
-        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+        JobNo: Code[20];
+        JobTaskNo: Code[20];
+
+    trigger OnOpenPage()
     begin
         Rec.Init();
         Rec."Entry No." := 1;
         Rec."No. of Resources" := 1;
-        if DailyOptimizerSetup.Get() then
-            Rec.Skill := DailyOptimizerSetup."Default Skill";
+        Rec."Floating Mode" := Rec."Floating Mode"::Recurring;
+        Rec."Number of Occurrences" := 0;
+        Rec."Skip Non-Working Days" := true;
+        Rec."Date Locked" := false;
+        Rec."Required Hours" := 0;
         Rec.Insert();
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        SkillErr: Label 'Select a skill.';
+        TemplateErr: Label 'Select a Work-Hour Template.';
+        DatesErr: Label 'Start Date must be on or before End Date.';
+        WeekdayErr: Label 'Select at least one weekday.';
+        PeopleErr: Label 'Number of people must be at least 1.';
+    begin
+        if CloseAction <> Action::OK then
+            exit(true);
+        if Rec.Skill = '' then
+            Error(SkillErr);
+        if Rec."Work-Hour Template" = '' then
+            Error(TemplateErr);
+        if (Rec."Start Date" = 0D) or (Rec."End Date" = 0D) or (Rec."Start Date" > Rec."End Date") then
+            Error(DatesErr);
+        if not (Rec.Monday or Rec.Tuesday or Rec.Wednesday or Rec.Thursday or Rec.Friday or Rec.Saturday or Rec.Sunday) then
+            Error(WeekdayErr);
+        if Rec."No. of Resources" < 1 then
+            Error(PeopleErr);
+        exit(true);
+    end;
+
+    procedure SetContext(NewJobNo: Code[20]; NewJobTaskNo: Code[20])
+    begin
+        JobNo := NewJobNo;
+        JobTaskNo := NewJobTaskNo;
+    end;
+
+    /// <summary>Stores the add-in values in the buffer: weekdays = active in the template and not excluded.</summary>
+    procedure ApplyValues(PayloadJsonTxt: Text)
+    var
+        FloatingMgt: Codeunit "Floating Request Mgt.";
+        DayPlanningMgt: Codeunit "Day Plannings Mgt.";
+        Payload: JsonObject;
+        Active: Text;
+        Excluded: Text;
+        Weekday: Integer;
+    begin
+        Payload.ReadFrom(PayloadJsonTxt);
+        Rec.Skill := CopyStr(GetPayloadText(Payload, 'skill'), 1, MaxStrLen(Rec.Skill));
+        Rec."Work-Hour Template" := CopyStr(GetPayloadText(Payload, 'template'), 1, MaxStrLen(Rec."Work-Hour Template"));
+        Rec."Start Date" := FloatingMgt.ParseIsoDate(GetPayloadText(Payload, 'startDate'));
+        Rec."End Date" := FloatingMgt.ParseIsoDate(GetPayloadText(Payload, 'endDate'));
+        if Evaluate(Rec."No. of Resources", GetPayloadText(Payload, 'noOfPeople')) then;
+        Active := '|' + DayPlanningMgt.GetActiveWeekdaysText(Rec."Work-Hour Template") + '|';
+        Excluded := ',' + GetPayloadText(Payload, 'excludedWeekdays') + ',';
+        for Weekday := 1 to 7 do
+            SetWeekday(Weekday, (StrPos(Active, '|' + Format(Weekday) + '|') > 0) and (StrPos(Excluded, ',' + Format(Weekday) + ',') = 0));
+        Rec.Modify();
+    end;
+
+    local procedure GetPayloadText(Payload: JsonObject; PropertyName: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        if Payload.Get(PropertyName, Token) then
+            if not Token.AsValue().IsNull() then
+                exit(Token.AsValue().AsText());
+        exit('');
+    end;
+
+    local procedure SetWeekday(IsoWeekday: Integer; Value: Boolean)
+    begin
+        case IsoWeekday of
+            1:
+                Rec.Monday := Value;
+            2:
+                Rec.Tuesday := Value;
+            3:
+                Rec.Wednesday := Value;
+            4:
+                Rec.Thursday := Value;
+            5:
+                Rec.Friday := Value;
+            6:
+                Rec.Saturday := Value;
+            7:
+                Rec.Sunday := Value;
+        end;
     end;
 
     procedure GetRequestBuffer(var RequestBuf: Record "Pre DayPlanning Request Buf.")

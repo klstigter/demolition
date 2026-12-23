@@ -770,19 +770,20 @@ page 50618 "Opti Job Task Card"
                 ApplicationArea = All;
                 Caption = 'New Quick Request';
                 Image = NewDocument;
-                ToolTip = 'Creates a floating request for a small order: skill, number of people, hours and an optional deadline. No date or resource is needed.';
+                ToolTip = 'Creates floating requests for a small order: skill, Work-Hour Template, period, number of people and an optional deadline. One sequence per person.';
 
                 trigger OnAction()
                 var
                     QuickDialog: Page "Floating Quick Request";
-                    RequestBuf: Record "Pre DayPlanning Request Buf.";
+                    RequestBuf: Record "Pre DayPlanning Request Buf." temporary;
                     FloatingMgt: Codeunit "Floating Request Mgt.";
+                    CreatedMsg: Label '%1 floating request(s) created.', Comment = '%1=Count';
                 begin
+                    QuickDialog.SetContext(Rec."Job No.", Rec."Job Task No.");
                     if QuickDialog.RunModal() <> Action::OK then
                         exit;
                     QuickDialog.GetRequestBuffer(RequestBuf);
-                    FloatingMgt.QuickCreate(Rec."Job No.", Rec."Job Task No.", RequestBuf.Skill, RequestBuf."No. of Resources", RequestBuf."Required Hours",
-                        RequestBuf."Floating Earliest Date", RequestBuf."Floating Latest Date", RequestBuf."Window Start", RequestBuf."Window End");
+                    Message(CreatedMsg, FloatingMgt.GenerateRecurring(RequestBuf, Rec."Job No.", Rec."Job Task No."));
                     CurrPage.Update(false);
                 end;
             }
