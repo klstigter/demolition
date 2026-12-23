@@ -175,17 +175,23 @@ page 50722 "Capacity Planning Overview"
 
                 trigger OnPreviewAcceptance(PayloadJsonTxt: Text)
                 var
-                    FloatingJson: Codeunit "Floating Request CPO Json";
+                    PreviewRun: Codeunit "Floating Accept Preview Run";
                 begin
-                    FloatingJson.FillUndatedProposalsJson(PayloadJsonTxt, GAnchorDate);
-                    CurrPage.DhxCpo.ShowAcceptancePreview(FloatingJson.PreviewAcceptanceJson(PayloadJsonTxt));
+                    // the preview runs on the shown dates and is always rolled back: only Accept saves
+                    PreviewRun.SetPayload(PayloadJsonTxt, GAnchorDate);
+                    if PreviewRun.Run() then;
+                    if PreviewRun.GetResult() = '' then
+                        Error(GetLastErrorText());
+                    CurrPage.DhxCpo.ShowAcceptancePreview(PreviewRun.GetResult());
                 end;
 
                 trigger OnAcceptFloating(PayloadJsonTxt: Text)
                 var
+                    FloatingMgt: Codeunit "Floating Request Mgt.";
                     FloatingJson: Codeunit "Floating Request CPO Json";
                     ResultJson: Text;
                 begin
+                    FloatingMgt.ApplyViewDates(PayloadJsonTxt);
                     FloatingJson.FillUndatedProposalsJson(PayloadJsonTxt, GAnchorDate);
                     ResultJson := FloatingJson.AcceptJson(PayloadJsonTxt);
                     RefreshData();

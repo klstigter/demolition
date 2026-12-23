@@ -2743,6 +2743,11 @@ class CapacityPlanningOverview {
     // the simpler equivalent here.
     // ================================================================================
 
+    /// Shared bar position -> section scroll position. _barPad (px, default 0) is extra room on both ends of the
+    /// shared bar (floating mode with a selection: the scrollbar carry can move slots past the window edge).
+    barToOwner(barLeft) {
+        return Math.max(0, barLeft - (this._barPad || 0));
+    }
     getScrollOwner(hostId) {
         const el = document.getElementById(hostId);
         return el ? el.querySelector('.dhx_timeline_data_wrapper.dhx_timeline_scrollable_data') : null;
@@ -2798,7 +2803,7 @@ class CapacityPlanningOverview {
             self.liveHorizontalOwners().forEach(function (o) {
                 if (o !== owner && Math.abs(o.scrollLeft - owner.scrollLeft) > 0.5) o.scrollLeft = owner.scrollLeft;
             });
-            if (bar && Math.abs(bar.scrollLeft - owner.scrollLeft) > 0.5) bar.scrollLeft = owner.scrollLeft;
+            if (bar && Math.abs(self.barToOwner(bar.scrollLeft) - owner.scrollLeft) > 0.5) bar.scrollLeft = owner.scrollLeft + (self._barPad || 0);
             self._scrollLock = false;
         });
     }
@@ -2822,7 +2827,7 @@ class CapacityPlanningOverview {
         if (!bar || !inner || owners.length === 0) return;
 
         const maxScrollWidth = Math.max.apply(null, owners.map(function (o) { return o.scrollWidth || 0; }));
-        inner.style.width = maxScrollWidth + 'px';
+        inner.style.width = (maxScrollWidth + 2 * (this._barPad || 0)) + 'px';
 
         const self = this;
         if (bar.dataset.cpoSharedBound !== '1') {
@@ -2843,7 +2848,7 @@ class CapacityPlanningOverview {
                         self._scrollLock = true;
                         self.liveHorizontalOwners().forEach(function (owner) {
                             const ownerMax = Math.max(0, owner.scrollWidth - owner.clientWidth);
-                            owner.scrollLeft = Math.min(bar.scrollLeft, ownerMax);
+                            owner.scrollLeft = Math.min(self.barToOwner(bar.scrollLeft), ownerMax);
                         });
                         self._scrollLock = false;
                     });
@@ -2855,8 +2860,8 @@ class CapacityPlanningOverview {
 
         // Keep the bar's own position in sync with whatever the owners already show (e.g. right
         // after a re-render whose content width changed) without fighting an in-progress bar drag.
-        if (!self._sharedBarActive && owners[0] && Math.abs(bar.scrollLeft - owners[0].scrollLeft) > 0.5) {
-            bar.scrollLeft = owners[0].scrollLeft;
+        if (!self._sharedBarActive && owners[0] && Math.abs(self.barToOwner(bar.scrollLeft) - owners[0].scrollLeft) > 0.5) {
+            bar.scrollLeft = owners[0].scrollLeft + (self._barPad || 0);
         }
     }
 
