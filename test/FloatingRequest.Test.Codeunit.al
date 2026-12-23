@@ -1255,28 +1255,33 @@ codeunit 60040 "Floating Request Tests"
     end;
 
     [Test]
-    [HandlerFunctions('QuickDialogHandler')]
-    procedure QuickRequestDialogCollectsSkillPeopleHours()
+    procedure QuickRequestBufferCreatesOneSequencePerPerson()
     var
-        QuickDialog: Page "Floating Quick Request";
-        Buf: Record "Pre DayPlanning Request Buf.";
+        FloatingRequest: Record "Floating Request";
+        Buf: Record "Pre DayPlanning Request Buf." temporary;
+        FloatingMgt: Codeunit "Floating Request Mgt.";
     begin
         Initialize();
-        if QuickDialog.RunModal() <> Action::OK then
-            Error('The dialog did not return OK.');
-        QuickDialog.GetRequestBuffer(Buf);
-        AssertAreEqual(SkillB, Buf.Skill, 'Skill.');
-        AssertAreEqual(2, Buf."No. of Resources", 'People.');
-        AssertAreEqual(1.5, Buf."Required Hours", 'Hours.');
-    end;
+        NewBuffer(Buf);
+        Buf.Skill := SkillB;
+        Buf."No. of Resources" := 2;
+        Buf.Monday := true;
+        Buf.Tuesday := true;
+        Buf.Wednesday := true;
+        Buf.Thursday := true;
+        Buf.Friday := true;
+        Buf."Start Date" := D(4, 1, 2027);
+        Buf."End Date" := D(8, 1, 2027);
+        Buf.Modify();
 
-    [ModalPageHandler]
-    procedure QuickDialogHandler(var QuickDialog: TestPage "Floating Quick Request")
-    begin
-        QuickDialog.Skill.SetValue(SkillB);
-        QuickDialog."No. of Resources".SetValue(2);
-        QuickDialog."Required Hours".SetValue(1.5);
-        QuickDialog.OK().Invoke();
+        AssertAreEqual(10, FloatingMgt.GenerateRecurring(Buf, TestJobNo, TestTaskNo), 'Five days for each of two people.');
+
+        FloatingRequest.SetRange("Job No.", TestJobNo);
+        FloatingRequest.SetRange(Skill, SkillB);
+        FloatingRequest.SetRange("Sequence No.", 1);
+        AssertAreEqual(5, FloatingRequest.Count(), 'Person 1 = sequence 1.');
+        FloatingRequest.SetRange("Sequence No.", 2);
+        AssertAreEqual(5, FloatingRequest.Count(), 'Person 2 = sequence 2.');
     end;
 
     // ---------------------------------------------------------------------------------------------------
