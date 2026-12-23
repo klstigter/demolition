@@ -124,6 +124,34 @@
         });
     };
 
+    /// Scrollbar carry: new day index per selected slot when the view scrolls delta days. o = {items:[{key, seqIndex,
+    /// index}], delta, dateCount, isOff(index), occupied:Set('seqIndex|index') of the other slots}. The earliest slot
+    /// goes delta days (a non-working day moves on to the next working day in the scroll direction); that is W working
+    /// days, and EVERY slot moves W working days, so the working-day spacing of the group is kept (no gaps). An
+    /// occupied cell moves on to the next free working day. Returns a Map key -> index, or null when a slot would leave
+    /// the planning window.
+    F.carryPlan = function (o) {
+        const dir = o.delta < 0 ? -1 : 1;
+        const inWin = function (i) { return i >= 0 && i < o.dateCount; };
+        const lead = Math.min.apply(null, o.items.map(function (x) { return x.index; }));
+        let t = lead + o.delta;
+        while (inWin(t) && o.isOff(t)) t += dir;
+        if (!inWin(t)) return null;
+        let w = 0;
+        for (let i = lead; i !== t; i += dir) if (!o.isOff(i + dir)) w++;
+        const taken = new Set(o.occupied);
+        const out = new Map();
+        const items = o.items.slice().sort(function (a, b) { return dir * (a.index - b.index); });
+        for (const x of items) {
+            let i = x.index, n = w;
+            while (n > 0) { i += dir; if (!inWin(i)) return null; if (!o.isOff(i)) n--; }
+            while (taken.has(x.seqIndex + '|' + i) || o.isOff(i)) { i += dir; if (!inWin(i)) return null; }
+            taken.add(x.seqIndex + '|' + i);
+            out.set(x.key, i);
+        }
+        return out;
+    };
+
     root.CPOFloating = F;
     if (typeof module !== 'undefined' && module.exports) module.exports = F;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -154,7 +182,7 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
             if (root) root.classList.remove('cpo-fl-mode');
             return;
         }
-        const slots = json.floatingSlots.map(function (s) { return Object.assign({}, s); });
+        const slots = json.floatingSlots.map(function (s) { return Object.assign({}, s, { savedProposedDate: s.proposedDate || '', savedSequenceNo: Number(s.sequenceNo) || 0 }); });
         const seqs = [], seqIndexByKey = {};
         slots.slice().sort(function (a, b) {
             return String(a.skill).localeCompare(String(b.skill)) || (Number(a.sequenceNo) || 0) - (Number(b.sequenceNo) || 0);
@@ -334,6 +362,7 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
         if (this.woSummaryScheduler) this.woSummaryScheduler.setCurrentView(this.dates[0], 'workordersummary');
         this.renderCapacityBars(this.db);
         this.bindScrollSync();
+        this.floatBindScrollCarry();
         this.refreshDemandSelection();
     });
 
@@ -428,18 +457,35 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
         return true;
     });
 
-    /// One drop = one save event. Nothing is changed locally: the server answer redraws everything, and a
-    /// failure leaves the last saved placement on screen.
+    /// View only: a drop moves the slots on screen (date and/or sequence); nothing is saved. Accept selected sends
+    /// the shown placement (viewDates) and Business Central applies it in the acceptance transaction.
     wrap('moveDemandSelection', function (orig, drag, target, targetRow) {
         const plan = this.planDemandSelection(drag, target, targetRow);
         if (!plan.valid) { this.demandMessage = 'Move cancelled: ' + plan.message; return { changed: false }; }
-        if (!plan.changed) { this.demandSelection = plan.selected; this.demandMessage = ''; return { changed: false }; }
-        const self = this;
-        const payload = F.placementPayload(plan.moves, function (i) { return self.floatIso(i); },
-            function (si) { return self.fl.seqs[si].sequenceNo; });
-        this.demandMessage = 'Saving ' + payload.length + ' time slot' + (payload.length === 1 ? '' : 's') + '...';
-        this.floatInvoke('OnSaveFloatingPlacement', [JSON.stringify(payload)], 'The placement was not saved. Review the Business Central message; the last saved placement is shown.');
-        return { changed: false };
+        this.demandSelection = plan.selected;
+        if (!plan.changed) { this.demandMessage = ''; return { changed: false }; }
+        const moved = plan.moves.filter(function (m) { return m.moved; });
+        let newSeqIndex = null, transfer = false;
+        moved.forEach((m) => {
+            const s = m.x.slot;
+            if (m.dateChanged) s.proposedDate = this.floatIso(m.next);
+            if (!m.transfer) return;
+            transfer = true;
+            let si = m.seqIndex;
+            if (m.toNew) {
+                if (newSeqIndex === null) {
+                    const maxNo = Math.max(0, ...this.fl.seqs.filter(function (q) { return q.skill === s.skill; }).map(function (q) { return q.sequenceNo; }));
+                    newSeqIndex = this.fl.seqs.length;
+                    this.fl.seqs.push({ key: s.skill + '|view' + newSeqIndex, job: s.job, task: s.task, skill: s.skill, sequenceNo: maxNo + 1, viewNew: true });
+                }
+                si = newSeqIndex;
+            }
+            s.seqIndex = si;
+            s.sequenceNo = this.fl.seqs[si].sequenceNo;
+        });
+        this.demandMessage = 'View only: ' + moved.length + ' time slot' + (moved.length === 1 ? '' : 's') + ' moved. Not saved - Accept selected saves the shown placement.';
+        if (transfer) { this.resetAnchorDependentCaches(); this.renderDemandHierarchy(); }
+        return { changed: true };
     });
 
     /// Raises an add-in event with the loading overlay; on a failed call (a BC error) the overlay is removed and
@@ -679,7 +725,7 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
             // back to one shared horizontal position: the upper sections follow the lower ones
             const bar = document.getElementById('cpo-shared-scroll');
             this.bindScrollSync();
-            this.demandRestoreScroll(bar ? bar.scrollLeft : 0);
+            this.demandRestoreScroll(bar ? this.barToOwner(bar.scrollLeft) : 0);
         }
     };
 
@@ -705,6 +751,7 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
 
     wrap('refreshDemandSelection', function (orig) {
         orig.call(this);
+        this.floatApplyScrollPad();
         const btn = document.getElementById('cpo-accept-btn');
         if (btn) {
             const n = this.demandOccurrences().filter((x) => this.demandSelection.has(x.key)).length;
@@ -734,7 +781,16 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
         if (!slots.length) return;
         this._flAcceptPayload = {
             jobNo: slots[0].job, taskNo: slots[0].task,
-            selection: slots.map(function (s) { return { id: s.id, version: s.version }; })
+            selection: slots.map(function (s) { return { id: s.id, version: s.version }; }),
+            // view-only scrollbar moves: the dates shown, applied by Business Central on Accept only
+            viewDates: slots.filter(function (s) { return (s.proposedDate || '') !== s.savedProposedDate || Number(s.sequenceNo) !== s.savedSequenceNo; })
+                .map((s) => {
+                    const row = { id: s.id, date: s.proposedDate || '' };
+                    if (Number(s.sequenceNo) !== s.savedSequenceNo) {
+                        if (this.fl.seqs[s.seqIndex].viewNew) row.newSequence = s.sequenceNo; else row.toSequenceNo = s.sequenceNo;
+                    }
+                    return row;
+                })
         };
         this._flAcceptSlots = slots;
         this.floatInvoke('OnPreviewAcceptance', [JSON.stringify(this._flAcceptPayload)], 'The acceptance preview could not be built. Review the Business Central message.');
@@ -811,6 +867,83 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
         t.textContent = text; t.style.display = 'block';
         clearTimeout(this._flToastTimer);
         this._flToastTimer = setTimeout(function () { t.style.display = 'none'; }, 6000);
+    };
+
+    // ------------------------------------------------------------------ scrollbar carry
+
+    /// Dragging the bottom scrollbar with a selection carries the selected outstanding slots along: they move by
+    /// the scrolled number of days (non-working days and occupied cells are skipped in the scroll direction) and the
+    /// graph follows live. View only: nothing is saved.
+    P.floatBindScrollCarry = function () {
+        const bar = document.getElementById('cpo-shared-scroll');
+        if (!bar || bar.dataset.cpoCarryBound === '1') return;
+        bar.dataset.cpoCarryBound = '1';
+        bar.addEventListener('pointerdown', () => this.floatCarryStart(bar));
+        bar.addEventListener('scroll', () => { if (this._flCarry) this.floatCarryUpdate(bar); }, { passive: true });
+        const end = () => { if (this._flCarry) this.floatCarryEnd(); };
+        window.addEventListener('pointerup', end);
+        window.addEventListener('mouseup', end);
+    };
+
+    /// With a selection the shared bar gets one window width of extra room on both ends, so the carry can move
+    /// slots to the first/last day even when the view is already scrolled to that edge (the sections stay put there).
+    P.floatApplyScrollPad = function () {
+        if (this._flCarry) return;
+        const pad = this.demandSelection && this.demandSelection.size ? this.dates.length * CapacityPlanningOverview.COLUMN_WIDTH : 0;
+        if (pad === (this._barPad || 0)) return;
+        const bar = document.getElementById('cpo-shared-scroll');
+        const left = this.getScrollOwner('cpo-wo-scheduler')?.scrollLeft || 0;
+        this._barPad = pad;
+        this.refreshSharedScrollbar();
+        if (bar) { this._scrollLock = true; bar.scrollLeft = left + pad; this._scrollLock = false; }
+    };
+
+    P.floatCarryStart = function (bar) {
+        if (!this.fl || !this.demandSelection || !this.demandSelection.size) return;
+        const items = this.demandOccurrences().filter((x) => this.demandSelection.has(x.key) && !x.unres && !x.fixed && x.index >= 0 && x.index < this.dates.length);
+        if (!items.length) return;
+        const keys = new Set(items.map(function (x) { return x.key; }));
+        const occupied = new Set();
+        this.fl.slots.forEach((s) => {
+            if (keys.has(this.floatKey(s))) return;
+            const idx = this.floatIndexOf(s);
+            if (idx !== null) occupied.add(s.seqIndex + '|' + idx);
+        });
+        this._flCarry = {
+            startLeft: bar.scrollLeft, delta: 0, occupied: occupied,
+            items: items.map(function (x) { return { key: x.key, seqIndex: x.seqIndex, index: x.index, slot: x.slot, orig: x.slot.proposedDate }; })
+        };
+    };
+
+    P.floatCarryUpdate = function (bar) {
+        const c = this._flCarry;
+        let delta = Math.round((bar.scrollLeft - c.startLeft) / CapacityPlanningOverview.COLUMN_WIDTH);
+        const dates = this.dates;
+        const planFor = function (d) {
+            return F.carryPlan({ items: c.items, delta: d, dateCount: dates.length, occupied: c.occupied,
+                isOff: function (i) { return cpoIsWeekend(dates[i]) || cpoIsHoliday(dates[i]); } });
+        };
+        // past the window edge: stop the group exactly at the edge (the furthest delta that still fits)
+        let plan = delta === 0 ? null : planFor(delta);
+        while (delta !== 0 && !plan) { delta -= Math.sign(delta); plan = delta === 0 ? null : planFor(delta); }
+        if (delta === c.delta) return;
+        c.delta = delta;
+        c.items.forEach((it) => { it.slot.proposedDate = plan ? this.floatIso(plan.get(it.key)) : it.orig; });
+        c.changed = plan ? c.items.filter(function (it) { return plan.get(it.key) !== it.index; }) : [];
+        this.demandMessage = c.changed.length ? 'Moving ' + c.changed.length + ' time slot' + (c.changed.length === 1 ? '' : 's') + ' ' + (delta > 0 ? '+' : '') + delta + ' day(s) - view only, not saved.' : '';
+        this.resetAnchorDependentCaches();
+        this.renderWorkOrder();
+        this.demandRestoreScroll(this.barToOwner(bar.scrollLeft));
+    };
+
+    /// View only: the carried slots keep their new dates on screen; nothing is saved (the next refresh from
+    /// Business Central shows the stored dates again).
+    P.floatCarryEnd = function () {
+        const c = this._flCarry;
+        this._flCarry = null;
+        const n = (c.changed || []).length;
+        this.demandMessage = n ? 'View only: ' + n + ' time slot' + (n === 1 ? '' : 's') + ' shown ' + (c.delta > 0 ? '+' : '') + c.delta + ' day(s). Not saved - Accept selected saves the shown placement.' : '';
+        this.refreshDemandSelection();
     };
 
     // ------------------------------------------------------------------ entry point

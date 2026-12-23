@@ -35,6 +35,7 @@ permissionset 50600 Demolition
         codeunit "Floating Request Validation" = X,
         codeunit "Floating Request Acceptance" = X,
         codeunit "Floating Request CPO Json" = X,
+        codeunit "Floating Accept Preview Run" = X,
         page "Floating Requests" = X,
         page "Floating Quick Request" = X,
         query "Floating Proposed Skill Hours" = X,

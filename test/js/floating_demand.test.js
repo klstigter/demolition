@@ -166,7 +166,7 @@ test('acceptance dialog: shortage lines only for days that carry a selected slot
 test('floating events are declared on the control add-in and every raised event exists', () => {
     const al = fs.readFileSync(path.join(dir, 'DHXCapacityPlanningOverviewAddin.ControlAddin.al'), 'utf8');
     const js = fs.readFileSync(path.join(dir, 'floating-demand.js'), 'utf8');
-    for (const ev of ['OnSaveFloatingPlacement', 'OnSetAnchorDate', 'OnPreviewAcceptance', 'OnAcceptFloating']) {
+    for (const ev of ['OnSetAnchorDate', 'OnPreviewAcceptance', 'OnAcceptFloating']) {
         assert.match(al, new RegExp('event ' + ev + '\\('), ev + ' declared');
         assert.ok(js.includes("'" + ev + "'"), ev + ' raised');
     }
@@ -176,4 +176,25 @@ test('floating events are declared on the control add-in and every raised event 
     }
     assert.ok(al.includes('floating-demand.js'), 'script listed');
     assert.ok(al.indexOf('floating-demand.js') > al.indexOf('demand-hierarchy.js'), 'loaded after the demand hierarchy it extends');
+});
+
+test('scrollbar carry: shifts by delta, skips non-working days in the scroll direction, avoids occupied cells', () => {
+    const off = (i) => i === 5 || i === 6; // Sat/Sun
+    const items = [{ key: 'a', seqIndex: 0, index: 2 }, { key: 'b', seqIndex: 0, index: 3 }];
+    let r = F.carryPlan({ items, delta: 2, dateCount: 20, occupied: new Set(), isOff: off });
+    assert.equal(r.get('a'), 4); assert.equal(r.get('b'), 7); // 5 = Sat -> Mon
+    r = F.carryPlan({ items, delta: 3, dateCount: 20, occupied: new Set(), isOff: off });
+    assert.equal(r.get('a'), 7); assert.equal(r.get('b'), 8); // both would hit the weekend: no collision
+    r = F.carryPlan({ items: [{ key: 'a', seqIndex: 0, index: 7 }], delta: -1, dateCount: 20, occupied: new Set(), isOff: off });
+    assert.equal(r.get('a'), 4); // left: Sun -> Fri
+    r = F.carryPlan({ items: [{ key: 'a', seqIndex: 0, index: 2 }], delta: 1, dateCount: 20, occupied: new Set(['0|3']), isOff: off });
+    assert.equal(r.get('a'), 4);
+    assert.equal(F.carryPlan({ items, delta: 30, dateCount: 20, occupied: new Set(), isOff: off }), null);
+});
+
+test('scrollbar carry keeps the working-day spacing: no gap after a weekend', () => {
+    const off = (i) => i === 3 || i === 4; // Wed 0, Thu 1, Fri 2, Sat 3, Sun 4, Mon 5 ...
+    const items = [0, 1, 2, 5, 6].map((i) => ({ key: 'k' + i, seqIndex: 0, index: i }));
+    const r = F.carryPlan({ items, delta: 3, dateCount: 20, occupied: new Set(), isOff: off });
+    assert.deepEqual(items.map((x) => r.get(x.key)), [5, 6, 7, 8, 9]);
 });

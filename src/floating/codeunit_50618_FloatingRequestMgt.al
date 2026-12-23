@@ -419,6 +419,66 @@ codeunit 50618 "Floating Request Mgt."
         exit(Filled);
     end;
 
+    /// <summary>
+    /// Applies the placement the CPO shows after view-only moves (scrollbar carry, bar drag): payload
+    /// {"viewDates":[{id, date, toSequenceNo?, newSequence?}]} (absent = nothing). Outstanding slots get Proposed Date
+    /// := date (not for date-locked slots; empty proposed times are defaulted), toSequenceNo = an existing sequence of
+    /// the same skill, newSequence = a view-only sequence number: all rows with the same number share ONE new sequence
+    /// (next free number). The version number is kept. Called right before preview/accept only.
+    /// </summary>
+    procedure ApplyViewDates(PayloadJson: Text): Integer
+    var
+        FloatingRequest: Record "Floating Request";
+        Root: JsonObject;
+        Token: JsonToken;
+        Rows: JsonArray;
+        Row: JsonObject;
+        NewDate: Date;
+        OldVersion: Integer;
+        ToSeq: Integer;
+        ViewSeq: Integer;
+        SeqKey: Text;
+        NewSeqs: Dictionary of [Text, Integer];
+        i: Integer;
+        Applied: Integer;
+    begin
+        if not Root.ReadFrom(PayloadJson) then
+            exit(0);
+        if not Root.Get('viewDates', Token) then
+            exit(0);
+        Rows := Token.AsArray();
+        for i := 0 to Rows.Count() - 1 do begin
+            Rows.Get(i, Token);
+            Row := Token.AsObject();
+            NewDate := ParseIsoDate(GetText(Row, 'date'));
+            ToSeq := GetInt(Row, 'toSequenceNo', 0);
+            ViewSeq := GetInt(Row, 'newSequence', 0);
+            if FloatingRequest.Get(GetInt(Row, 'id', 0)) then
+                if FloatingRequest.Status = FloatingRequest.Status::Outstanding then begin
+                    OldVersion := FloatingRequest."Version No.";
+                    if (NewDate <> 0D) and not FloatingRequest."Date Locked" then begin
+                        FloatingRequest."Proposed Date" := NewDate;
+                        SetDefaultProposedTimes(FloatingRequest, GetTemplateCode(FloatingRequest."Job No.", FloatingRequest."Job Task No."));
+                    end;
+                    if ToSeq > 0 then begin
+                        CheckTargetSequence(FloatingRequest, ToSeq);
+                        FloatingRequest."Sequence No." := ToSeq;
+                    end else
+                        if ViewSeq > 0 then begin
+                            SeqKey := FloatingRequest."Job No." + '|' + FloatingRequest."Job Task No." + '|' + FloatingRequest.Skill + '|' + Format(ViewSeq);
+                            if not NewSeqs.ContainsKey(SeqKey) then
+                                NewSeqs.Add(SeqKey, GetNextFreeSequenceNo(FloatingRequest."Job No.", FloatingRequest."Job Task No.", FloatingRequest.Skill));
+                            FloatingRequest."Sequence No." := NewSeqs.Get(SeqKey);
+                        end;
+                    FloatingRequest.Modify(true);
+                    FloatingRequest."Version No." := OldVersion;
+                    FloatingRequest.Modify(false);
+                    Applied += 1;
+                end;
+        end;
+        exit(Applied);
+    end;
+
     /// <summary>Fills empty proposed times: requested times, else the window start, else the template start; the end follows the demand.</summary>
     local procedure SetDefaultProposedTimes(var FloatingRequest: Record "Floating Request"; TemplateCode: Code[20])
     var

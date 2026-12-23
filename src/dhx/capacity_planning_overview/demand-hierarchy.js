@@ -204,7 +204,7 @@ Object.assign(CapacityPlanningOverview.prototype, {
             this._scrollLock = true;
             this.liveHorizontalOwners().forEach(el=>el.scrollLeft=left);
             const bar=document.getElementById('cpo-shared-scroll');
-            if(bar)bar.scrollLeft=left;
+            if(bar && Math.abs(this.barToOwner(bar.scrollLeft)-left)>0.5)bar.scrollLeft=left+(this._barPad||0);
             this._scrollLock=false;
         };
         apply();
