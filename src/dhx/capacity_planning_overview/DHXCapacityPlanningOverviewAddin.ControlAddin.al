@@ -34,6 +34,7 @@ controladdin DHXCapacityPlanningOverviewAddin
         'src/dhx/capacity_planning_overview/capacityPlanningOverview.js',
         'src/dhx/capacity_planning_overview/demand-hierarchy.js',
         'src/dhx/capacity_planning_overview/sequence-details.js',
+        'src/dhx/capacity_planning_overview/floating-demand.js',
         'src/dhx/capacity_planning_overview/wrapper.js';
 
     StartupScript = 'src/dhx/capacity_planning_overview/startupScript.js';
@@ -63,6 +64,12 @@ controladdin DHXCapacityPlanningOverviewAddin
     // Called once a pending background-task result was actually delivered into the control
     // add-in, so JS can stop its poll burst early instead of waiting out the full timeout.
     procedure StopOtherWorkOrderDataPolling();
+    // Floating requests (pass 2): result of OnPreviewAcceptance (codeunit 50621 PreviewAcceptanceJson
+    // result {ok, accepted, errors, warningCount, warnings:[{id,job,task,severity,code,message}]}) - JS
+    // opens the acceptance review dialog from it.
+    procedure ShowAcceptancePreview(ResultJsonTxt: Text);
+    // Result of OnAcceptFloating (AcceptJson result, same shape) - JS shows a short message (or the errors).
+    procedure ShowAcceptanceResult(ResultJsonTxt: Text);
 
     event ControlReady();
     // Drag AND click-to-relocate in the WO scheduler / tree+grid both funnel into this one event.
@@ -101,4 +108,14 @@ controladdin DHXCapacityPlanningOverviewAddin
     // CurrPage.DhxCpo.AppendOtherWorkOrderData is safe, unlike from OnPageBackgroundTaskCompleted
     // itself. Same shape as request_assignment's OnPollDayTaskLinesResult.
     event OnPollOtherWorkOrderDataResult();
+    // Floating requests (pass 2). Section 2 shows floating slots; a drop (single slot, group, sequence move)
+    // raises this ONCE. PayloadJsonTxt = [{"id":n,"version":n,"proposedDate":"yyyy-MM-dd","proposedStart":"HH:mm",
+    // "proposedEnd":"HH:mm","toSequenceNo":n?}] (toSequenceNo 0 = new sequence). AL: SaveProposedPlacements, then refresh.
+    event OnSaveFloatingPlacement(PayloadJsonTxt: Text);
+    // Workday 1 reference moved (date input or date-header click while unlocked). DateTxt = yyyy-MM-dd.
+    event OnSetAnchorDate(DateTxt: Text);
+    // "Accept selected": {"jobNo","taskNo","selection":[{"id","version"}]} -> AL PreviewAcceptanceJson -> ShowAcceptancePreview.
+    event OnPreviewAcceptance(PayloadJsonTxt: Text);
+    // Confirmed in the review dialog, same payload -> AL AcceptJson -> refresh + ShowAcceptanceResult.
+    event OnAcceptFloating(PayloadJsonTxt: Text);
 }

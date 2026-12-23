@@ -205,6 +205,32 @@ tableextension 50605 "Job Task ext" extends "Job Task"
                 UpdateConstraintCalcDates();
             end;
         }
+        field(50625; "Earliest Start Date"; Date)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Earliest Start Date';
+            ToolTip = 'Specifies the earliest date work on the whole task may start. It applies together with the planning constraint.';
+        }
+        field(50626; "Latest Finish Date"; Date)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Latest Finish Date';
+            ToolTip = 'Specifies the latest date work on the whole task may finish. It applies together with the planning constraint.';
+        }
+        field(50627; "Floating Outstanding Count"; Integer)
+        {
+            Caption = 'Floating Outstanding Count';
+            FieldClass = FlowField;
+            CalcFormula = count("Floating Request" where("Job No." = field("Job No."), "Job Task No." = field("Job Task No."), Status = const(Outstanding)));
+            Editable = false;
+        }
+        field(50628; "Floating Accepted Count"; Integer)
+        {
+            Caption = 'Floating Accepted Count';
+            FieldClass = FlowField;
+            CalcFormula = count("Floating Request" where("Job No." = field("Job No."), "Job Task No." = field("Job Task No."), Status = const(Accepted)));
+            Editable = false;
+        }
         field(50623; "Constraint Calc. - Start Date"; Date)
         {
             DataClassification = CustomerContent;
@@ -300,6 +326,21 @@ tableextension 50605 "Job Task ext" extends "Job Task"
     /// genuinely needs different Duration semantics, branch on "Scheduling Type" here explicitly -
     /// but don't reintroduce a case with no fallback, since that's exactly how this bug happened.
     /// </summary>
+    /// <summary>Derived only from the Floating Request records of this task; unrelated Day Planning work does not count.</summary>
+    procedure GetFloatingPlanningStatus(): Enum "Floating Planning Status"
+    begin
+        Rec.CalcFields("Floating Outstanding Count", "Floating Accepted Count");
+        case true of
+            (Rec."Floating Outstanding Count" > 0) and (Rec."Floating Accepted Count" > 0):
+                exit("Floating Planning Status"::"Partially Accepted");
+            Rec."Floating Outstanding Count" > 0:
+                exit("Floating Planning Status"::Floating);
+            Rec."Floating Accepted Count" > 0:
+                exit("Floating Planning Status"::Accepted);
+        end;
+        exit("Floating Planning Status"::" ");
+    end;
+
     procedure CalculateDuration()
     begin
         if (VisualBarStartDate = 0D) or (VisualBarEndDate = 0D) then begin

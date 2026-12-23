@@ -58,10 +58,82 @@ page 50657 "Generate Pre DayPlannings"
                 }
             }
 
+            // ── Floating requests (floating mode only) ─────────────────────
+            group(grpFloating)
+            {
+                Caption = 'Floating Requests';
+                Visible = IsFloating;
+
+                field(fldFloatingMode; Rec."Floating Mode")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether to generate a number of consecutive workdays (relative positions, no dates) or recurring weekdays (dated slots).';
+
+                    trigger OnValidate()
+                    begin
+                        UpdateVisibility();
+                    end;
+                }
+                field(fldNumberOfWorkdays; Rec."Number of Workdays")
+                {
+                    ApplicationArea = All;
+                    Visible = ShowWorkdays;
+                    ToolTip = 'Specifies the number of workdays. Workday 1 is the first workday of the pattern; dates follow when a start date is chosen.';
+                }
+                field(fldNumberOfOccurrences; Rec."Number of Occurrences")
+                {
+                    ApplicationArea = All;
+                    Visible = ShowRecurring;
+                    ToolTip = 'Specifies a fixed number of occurrences. Enter either this or a To Date, not both.';
+                }
+                field(fldRequiredHours; Rec."Required Hours")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the work per slot in hours. Leave 0 to derive it from the start/end time and the template idle minutes.';
+                }
+                field(fldFloatingEarliest; Rec."Floating Earliest Date")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the earliest allowed date for every generated slot.';
+                }
+                field(fldFloatingLatest; Rec."Floating Latest Date")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the latest allowed date for every generated slot.';
+                }
+                field(fldWindowStart; Rec."Window Start")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the start of the time window of the day.';
+                }
+                field(fldWindowEnd; Rec."Window End")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the end of the time window of the day.';
+                }
+                field(fldStartTimeLocked; Rec."Start Time Locked")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies that the start time is a fixed customer requirement.';
+                }
+                field(fldEndTimeLocked; Rec."End Time Locked")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies that the end time is a fixed customer requirement.';
+                }
+                field(fldDateLocked; Rec."Date Locked")
+                {
+                    ApplicationArea = All;
+                    Visible = ShowRecurring;
+                    ToolTip = 'Specifies that every generated date is a fixed customer appointment.';
+                }
+            }
+
             // ── Scheduling ─────────────────────────────────────────────────
             group(grpScheduling)
             {
                 Caption = 'Scheduling';
+                Visible = not ShowWorkdays;
 
                 field(fldStartDate; Rec."Start Date")
                 {
@@ -76,15 +148,21 @@ page 50657 "Generate Pre DayPlannings"
                     ToolTip = 'Specifies the last date of the generation range (inclusive).';
                 }
 
-                field(fldRecurrence; Rec.Recurrence)
+                group(grpClassicRecurrence)
                 {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the recurrence pattern: Daily, Weekly, or Monthly.';
-                }
-                field(fldRecurrenceInterval; Rec."Recurrence Interval")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the interval multiplier for the recurrence pattern. For example, 2 with Weekly means every 2nd week.';
+                    ShowCaption = false;
+                    Visible = not IsFloating;
+
+                    field(fldRecurrence; Rec.Recurrence)
+                    {
+                        ApplicationArea = All;
+                        ToolTip = 'Specifies the recurrence pattern: Daily, Weekly, or Monthly.';
+                    }
+                    field(fldRecurrenceInterval; Rec."Recurrence Interval")
+                    {
+                        ApplicationArea = All;
+                        ToolTip = 'Specifies the interval multiplier for the recurrence pattern. For example, 2 with Weekly means every 2nd week.';
+                    }
                 }
             }
 
@@ -92,6 +170,7 @@ page 50657 "Generate Pre DayPlannings"
             group(grpWorkDays)
             {
                 Caption = 'Work Days';
+                Visible = not ShowWorkdays;
 
                 field(fldMonday; Rec.Monday)
                 {
@@ -179,6 +258,11 @@ page 50657 "Generate Pre DayPlannings"
         /// Context set by the caller before RunModal().
         DocNoCtx: Code[20];
         HeaderDescCtx: Text[250];
+        JobNoCtx: Code[20];
+        JobTaskNoCtx: Code[20];
+        IsFloating: Boolean;
+        ShowWorkdays: Boolean;
+        ShowRecurring: Boolean;
 
     // ──────────────────────────────────────────────────────────────────────────
     // Context setter & getter (called by the Order Intake Card action)
@@ -192,6 +276,24 @@ page 50657 "Generate Pre DayPlannings"
     begin
         DocNoCtx := DocNo;
         HeaderDescCtx := HeaderDesc;
+    end;
+
+    /// <summary>
+    /// Switches the dialog to Floating mode for a project task. After RunModal() = Action::OK call
+    /// codeunit 50618 "Floating Request Mgt.".GenerateFromBuffer(buffer, JobNo, JobTaskNo).
+    /// </summary>
+    procedure SetFloatingContext(JobNo: Code[20]; JobTaskNo: Code[20]; Description: Text[100])
+    begin
+        IsFloating := true;
+        JobNoCtx := JobNo;
+        JobTaskNoCtx := JobTaskNo;
+        HeaderDescCtx := Description;
+    end;
+
+    local procedure UpdateVisibility()
+    begin
+        ShowWorkdays := IsFloating and (Rec."Floating Mode" = Rec."Floating Mode"::Workdays);
+        ShowRecurring := IsFloating and (Rec."Floating Mode" = Rec."Floating Mode"::Recurring);
     end;
 
     /// <summary>
@@ -238,6 +340,17 @@ page 50657 "Generate Pre DayPlannings"
             if Rec."Work-Hour Template" <> '' then
                 Rec.Validate("Work-Hour Template");
         end;
+
+        if IsFloating then begin
+            Rec.Target := Rec.Target::Floating;
+            CurrPage.Caption := 'Generate Floating Requests';
+            Rec."Number of Workdays" := 1;
+            Rec."Floating Mode" := Rec."Floating Mode"::Workdays;
+            if Setup.Get() then
+                Rec.Skill := Setup."Default Skill";
+            Rec."Skip Non-Working Days" := true;
+        end;
+        UpdateVisibility();
 
         Rec.Insert();
     end;

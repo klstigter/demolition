@@ -49,3 +49,4 @@
 - [Daily chart C/R pair redesign (2026-09-22)](project_daily_chart_cr_pair_redesign_2026-09-22.md) — barchart_daily: per-skill Capacity/Requested bar pair replaces old 1-bar-per-skill+synthetic CAPACITY bar; new codeunit 50662 GetSkillCapacitySplitForRangeWithMandatory; clean compile, NOT published/verified live
 - [CPO Dashboard week-period nav (2026-09-29)](project_cpo_dashboard_weekperiod_nav_2026-09-29.md) — page 50724 "Days to show" input replaced by week bar; CPO_BuildDashboardDataJson now takes (StartDate, NumberOfDays); page 50722 untouched
 - [Resource Absence own table (2026-12-08)](project_resource_absence_table_2026-12-08.md) — table 50745, no posting; never rename/remove existing API properties
+- [Floating Requests pass 1 (2026-12-22)](project_floating_requests_pass1_2026-12-22.md) — AL objects/IDs, tests live in main app test/, AL no-short-circuit + asserterror rollback gotchas

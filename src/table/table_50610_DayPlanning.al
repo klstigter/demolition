@@ -817,6 +817,14 @@ table 50610 "Day Planning"
             Caption = 'Resource Entry No.';
         }
 
+        field(300; "Floating Request Entry No."; Integer)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Floating Request Entry No.';
+            Editable = false;
+            ToolTip = 'Specifies the Floating Request this Requested time slot was created from.';
+        }
+
         field(160; "Approved Project Manager"; Code[50])
         {
             DataClassification = ToBeClassified;
@@ -872,6 +880,9 @@ table 50610 "Day Planning"
         {
         }
         Key(Key2; "Plan Date", "Skill", "Assigned Resource No.")
+        {
+        }
+        key(FloatingSourceKey; "Floating Request Entry No.")
         {
         }
     }

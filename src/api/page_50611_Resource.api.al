@@ -73,6 +73,30 @@ page 50611 "Resource API Optimization"
                         SentFields.Add('isPoolMember');
                     end;
                 }
+                field(isExternal; Rec."Is External")
+                {
+                    Caption = 'Is External';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('isExternal');
+                    end;
+                }
+                field(isForeman; Rec."Is Foreman")
+                {
+                    Caption = 'Is External';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('isForeman');
+                    end;
+                }
+                field(mandatorySchedulling; Rec."Mandatory Schedulling")
+                {
+                    Caption = 'Is External';
+                    trigger OnValidate()
+                    begin
+                        SentFields.Add('mandatorySchedulling');
+                    end;
+                }
                 field(vendorNo; Rec."Vendor No.")
                 {
                     Caption = 'Vendor No.';

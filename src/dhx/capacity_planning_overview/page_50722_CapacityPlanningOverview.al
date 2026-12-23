@@ -140,6 +140,60 @@ page 50722 "Capacity Planning Overview"
                     DailyAnalysis.RunModal();
                 end;
 
+                #region Floating requests (pass 2)
+
+                /// <summary>
+                /// One drop of floating slots (single slot, group, move to another/new sequence). All rows are
+                /// validated and then written in one transaction by SaveProposedPlacements; an error (for example a
+                /// stale version) is shown by BC, nothing is written, and the JS keeps the last saved placement.
+                /// </summary>
+                trigger OnSaveFloatingPlacement(PayloadJsonTxt: Text)
+                var
+                    FloatingMgt: Codeunit "Floating Request Mgt.";
+                begin
+                    FloatingMgt.SaveProposedPlacements(PayloadJsonTxt);
+                    RefreshData();
+                end;
+
+                /// <summary>
+                /// The Workday 1 view reference moved: relative outstanding slots get new proposed dates (date-locked
+                /// slots keep their date). This is a planning reference, not a customer lock.
+                /// </summary>
+                trigger OnSetAnchorDate(DateTxt: Text)
+                var
+                    FloatingMgt: Codeunit "Floating Request Mgt.";
+                    NewAnchor: Date;
+                begin
+                    if not Evaluate(NewAnchor, DateTxt, 9) then
+                        exit;
+                    if NewAnchor = 0D then
+                        exit;
+                    GAnchorDate := NewAnchor;
+                    FloatingMgt.ApplyAnchor(GJobNo, GJobTaskNo, NewAnchor, '');
+                    RefreshData();
+                end;
+
+                trigger OnPreviewAcceptance(PayloadJsonTxt: Text)
+                var
+                    FloatingJson: Codeunit "Floating Request CPO Json";
+                begin
+                    FloatingJson.FillUndatedProposalsJson(PayloadJsonTxt, GAnchorDate);
+                    CurrPage.DhxCpo.ShowAcceptancePreview(FloatingJson.PreviewAcceptanceJson(PayloadJsonTxt));
+                end;
+
+                trigger OnAcceptFloating(PayloadJsonTxt: Text)
+                var
+                    FloatingJson: Codeunit "Floating Request CPO Json";
+                    ResultJson: Text;
+                begin
+                    FloatingJson.FillUndatedProposalsJson(PayloadJsonTxt, GAnchorDate);
+                    ResultJson := FloatingJson.AcceptJson(PayloadJsonTxt);
+                    RefreshData();
+                    CurrPage.DhxCpo.ShowAcceptanceResult(ResultJson);
+                end;
+
+                #endregion Floating requests (pass 2)
+
                 #region Background-loaded remaining other-Work-Order data (Section 4 pagination)
 
                 /// <summary>
@@ -223,6 +277,7 @@ page 50722 "Capacity Planning Overview"
         GRequestedHoursTotal: Decimal;
         GAssignedHoursTotal: Decimal;
         DaysToShow: Integer;
+        GAnchorDate: Date; // floating requests: the Workday 1 view reference (default Today); not persisted
         OtherWorkOrderDataTaskId: Integer; // TaskId of the most recently enqueued other-work-order-data background task; OnPageBackgroundTaskCompleted/Error discard any result whose TaskId doesn't match (superseded by a later reload)
         PendingOtherWorkOrderDataJson: Text; // set by OnPageBackgroundTaskCompleted, delivered into the control add-in by OnPollOtherWorkOrderDataResult (see that trigger's comment for why the split is necessary)
         PendingOtherWorkOrderDataAvailable: Boolean;
@@ -316,6 +371,7 @@ page 50722 "Capacity Planning Overview"
     local procedure RefreshData()
     var
         DHXDataHandler: Codeunit "DHX Data Handler";
+        FloatingJson: Codeunit "Floating Request CPO Json";
         PlanningDataJson: Text;
         RemainingGroupKeys: Text;
         OtherWorkOrderGroupsPageSize: Integer;
@@ -334,6 +390,11 @@ page 50722 "Capacity Planning Overview"
         // recomputed here, so the title-bar audit box stays constant across a Days-to-show change
         // or Reset Position while the rest of the payload still refreshes normally.
         PlanningDataJson := DHXDataHandler.CPO_BuildPlanningDataJson_Paged(GJobNo, GJobTaskNo, DaysToShow, OtherWorkOrderGroupsPageSize, RemainingGroupKeys, GRequestedHoursTotal, GAssignedHoursTotal);
+        // Floating requests (pass 2): section 2 shows the floating slots of this task plus the proposed-hours
+        // overlay for the visible window; the actual Day Planning payload above is unchanged.
+        if GAnchorDate = 0D then
+            GAnchorDate := Today();
+        FloatingJson.AppendFloatingData(PlanningDataJson, GJobNo, GJobTaskNo, GAnchorDate, Today(), Today() + DaysToShow - 1);
         CurrPage.DhxCpo.SetPlanningData(PlanningDataJson);
 
         EnqueueOtherWorkOrderDataBackgroundTask(RemainingGroupKeys);
