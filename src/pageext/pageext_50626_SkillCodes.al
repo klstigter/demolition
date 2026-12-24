@@ -4,6 +4,25 @@ pageextension 50626 "Skill Codes Opt." extends "Skill Codes"
     {
         addafter(Description)
         {
+            field(CapacityHours; CapacityHours)
+            {
+                ApplicationArea = All;
+                Caption = 'Capacity';
+                ToolTip = 'Specifies the total capacity of the resources that hold this skill within the date filter.';
+                DecimalPlaces = 0 : 2;
+                BlankZero = true;
+                Editable = false;
+
+                trigger OnAssistEdit()
+                begin
+                    Rec.DrillDownCapacity();
+                end;
+            }
+            field("Assigned Hours"; Rec."Assigned Hours")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Specifies the Day Planning hours assigned with this skill within the date filter.';
+            }
             field("Invoice Resource No."; Rec."Invoice Resource No.")
             {
                 ApplicationArea = All;
@@ -78,4 +97,12 @@ pageextension 50626 "Skill Codes Opt." extends "Skill Codes"
             }
         }
     }
+
+    trigger OnAfterGetRecord()
+    begin
+        CapacityHours := Rec.GetCapacity();
+    end;
+
+    var
+        CapacityHours: Decimal;
 }
