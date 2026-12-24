@@ -212,7 +212,8 @@ codeunit 50604 "DHX Data Handler"
                 // Job Task cache-first: skip the DB Get entirely once this Job Task has already
                 // been seen this run (TEMPJobTasks is the in-memory cache being built here).
                 if not TEMPJobTasks.Get(DayPlanning."Job No.", DayPlanning."Job Task No.") then begin
-                    JobTasks.Get(DayPlanning."Job No.", DayPlanning."Job Task No.");
+                    if not JobTasks.Get(DayPlanning."Job No.", DayPlanning."Job Task No.") then
+                        continue; // orphan Day Planning (Job Task deleted) - skip instead of erroring
                     TEMPJobTasks := JobTasks;
                     TEMPJobTasks.insert();
                 end;
@@ -742,7 +743,8 @@ codeunit 50604 "DHX Data Handler"
         if DayPlanning.FindSet() then begin
             repeat
                 if not TEMPJobTasks.Get(DayPlanning."Job No.", DayPlanning."Job Task No.") then begin
-                    JobTasks.Get(DayPlanning."Job No.", DayPlanning."Job Task No.");
+                    if not JobTasks.Get(DayPlanning."Job No.", DayPlanning."Job Task No.") then
+                        continue; // orphan Day Planning (Job Task deleted) - skip instead of erroring
                     TEMPJobTasks := JobTasks;
                     TEMPJobTasks.insert();
                 end;
