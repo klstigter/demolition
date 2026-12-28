@@ -2297,50 +2297,30 @@ class CapacityPlanningOverview {
         return this.groupTooltipHtmlFromLines(lines, skill, idx);
     }
 
-    /// <summary>Renders the group tooltip body for an already-selected set of Day Planning lines (shared with the Dashboard tile, which loads them on demand).</summary>
+    /// <summary>Renders the group tooltip body - same table as the Gantt resource panel's Day Planning marker tooltip (ganttdemo2/wrapper.js), one row per Day Planning line.</summary>
     groupTooltipHtmlFromLines(lines, skill, idx) {
         if (!lines.length) return '';
         lines.sort(function (a, b) {
             return String(a.job).localeCompare(String(b.job)) || String(a.task).localeCompare(String(b.task)) ||
-                (a.assignedResourceNo ? 1 : 0) - (b.assignedResourceNo ? 1 : 0) ||
-                String(a.requestedStartTime).localeCompare(String(b.requestedStartTime));
+                (Number(a.sequenceNo) || 0) - (Number(b.sequenceNo) || 0);
         });
-        let requested = 0, assigned = 0;
-        const groups = [];
-        let cur = null;
-        lines.forEach(function (l) {
-            const req = Number(l.requestedHours) || 0;
-            requested += req; assigned += Math.min(req, Number(l.assignedHours) || 0);
-            if (!cur || cur.job !== l.job || cur.task !== l.task) groups.push(cur = { job: l.job, task: l.task, name: l.taskName || l.projectName || '', lines: [] });
-            cur.lines.push(l);
-        });
-        const missing = '-';
-        const hhmm = function (t) { const p = String(t).split(':'); return p[0].padStart(2, '0') + ':' + (p[1] || '00').padStart(2, '0'); };
         const d = this.dates[idx];
-        const dateText = d ? d.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }) : '';
-        return '<div class="standard-tooltip-head">' +
-            '<div class="standard-tooltip-title">' + cpoEsc(skill) + '</div>' +
-            '<div class="standard-tooltip-detail">' + cpoEsc(dateText) + '</div>' +
-            '</div>' +
-            '<div class="cpo-group-tip-totals">Requested <b>' + cpoHoursText(requested) + '</b>' +
-            '<span>Assigned <b>' + cpoHoursText(assigned) + '</b></span>' +
-            '<span class="standard-tooltip-different">Not assigned ' + cpoHoursText(Math.max(0, requested - assigned)) + '</span></div>' +
-            groups.map(function (g) {
-                return '<div class="cpo-group-tip-block">' +
-                    '<div class="standard-tooltip-context-title">' + cpoEsc(g.job) + ' / ' + cpoEsc(g.task) + (g.name ? ' — ' + cpoEsc(g.name) : '') + '</div>' +
-                    '<table class="standard-tooltip-table cpo-group-tip-table"><thead>' +
-                    '<tr><th colspan="2">Assigned</th><th colspan="2">Request</th></tr>' +
-                    '<tr><th>Resource</th><th>Start/end</th><th>Start/end</th><th>Hours</th></tr>' +
-                    '</thead><tbody>' +
-                    g.lines.map(function (l) {
-                        const hasRes = !!l.assignedResourceNo;
-                        const assTime = (l.assignedStartTime && l.assignedEndTime) ? cpoEsc(hhmm(l.assignedStartTime) + ' - ' + hhmm(l.assignedEndTime)) : missing;
-                        const reqTime = (l.requestedStartTime && l.requestedEndTime) ? cpoEsc(hhmm(l.requestedStartTime) + ' - ' + hhmm(l.requestedEndTime)) : missing;
-                        return '<tr><td>' + (hasRes ? cpoEsc(l.assignedResourceName || l.assignedResourceNo) : missing) + '</td><td>' + assTime + '</td><td>' + reqTime + '</td>' +
-                            '<td class="' + (hasRes ? '' : 'standard-tooltip-different') + '">' + cpoHoursText(l.requestedHours) + '</td></tr>';
-                    }).join('') +
-                    '</tbody></table></div>';
-            }).join('');
+        const dateText = d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : '';
+        const rows = lines.map(function (l) {
+            const reqCell = l.assignedDate ? '<td class="dp-req-struck">' : '<td>';
+            return '<tr><td>' + cpoEsc(l.job) + '</td><td>' + cpoEsc(l.task) + '</td><td>' + cpoEsc(l.planStatus || '') + '</td>' +
+                '<td>' + cpoEsc(l.requestedSkill || '') + '</td><td>' + cpoEsc(l.sequenceNo || '') + '</td>' +
+                reqCell.replace('<td', '<td data-col="res"') + cpoEsc(l.requestedResourceName || l.requestedResourceNo || '-') + '</td>' + reqCell + cpoEsc(l.requestedStartTime || '-') + '</td>' + reqCell + cpoEsc(l.requestedEndTime || '-') + '</td>' +
+                reqCell + (Number(l.requestedIdleMinutes) || 0) + '</td>' + reqCell + (Number(l.requestedHours) || 0) + '</td>' +
+                '<td data-col="res">' + cpoEsc(l.assignedResourceName || l.assignedResourceNo || '-') + '</td><td>' + cpoEsc(l.assignedStartTime || '-') + '</td><td>' + cpoEsc(l.assignedEndTime || '-') + '</td>' +
+                '<td>' + (Number(l.assignedIdleMinutes) || 0) + '</td><td>' + (Number(l.assignedHours) || 0) + '</td></tr>';
+        }).join('');
+        return '<b>' + cpoEsc(skill) + '</b><br/>Date: ' + dateText +
+            '<table class="dp-tooltip-table"><thead>' +
+            '<tr><th rowspan="2">Project No.</th><th rowspan="2">Task No.</th><th rowspan="2">Status</th><th rowspan="2">Skill</th><th rowspan="2">Seq</th>' +
+            '<th colspan="5">Requested</th><th colspan="5">Assigned</th></tr>' +
+            '<tr><th>Resource</th><th>Start</th><th>End</th><th>Idle</th><th>Hours</th><th>Resource</th><th>Start</th><th>End</th><th>Idle</th><th>Hours</th></tr>' +
+            '</thead><tbody>' + rows + '</tbody></table>';
     }
 
     /// <summary>Statistic-style group tooltip (counts and hour totals instead of the per-line list) - used by the Role Center Workload Pressure tile.</summary>
@@ -2436,7 +2416,7 @@ class CapacityPlanningOverview {
             let x = cx + 12, y = cy + 12;
             const r = tip.getBoundingClientRect();
             if (x + r.width > window.innerWidth - 8) x = cx - r.width - 12;
-            if (y + r.height > window.innerHeight - 8) y = cy - r.height - 12;
+            if (y + r.height > window.innerHeight - 8) y = Math.max(8, cy - r.height - 12);
             tip.style.left = x + 'px'; tip.style.top = y + 'px';
         };
         const process = function () {

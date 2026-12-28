@@ -424,6 +424,14 @@
     max-width: 560px;
 }
 
+/* Same table as the Gantt resource panel's Day Planning tooltip (ganttdemo2/wrapper.js). */
+.cpo-event-tip.cpo-group-tip:has(.dp-tooltip-table) { min-width: 0; max-width: none; width: max-content; }
+.dp-tooltip-table { border-collapse: collapse; margin-top: 6px; font-size: 11px; white-space: nowrap; }
+.dp-tooltip-table th, .dp-tooltip-table td { border: 1px solid rgba(0,0,0,.15); padding: 2px 6px; text-align: center; }
+.dp-tooltip-table thead th { font-weight: 600; color: #2a5daa; background: rgba(0,0,0,.04); }
+.dp-tooltip-table td:nth-child(1), .dp-tooltip-table td:nth-child(2), .dp-tooltip-table td:nth-child(4), .dp-tooltip-table td[data-col="res"] { text-align: left; }
+.dp-tooltip-table td.dp-req-struck { background: linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat; }
+
 .cpo-event-tip.cpo-stats-tip {
     min-width: 0;
     max-width: 260px;
