@@ -94,10 +94,11 @@
     display: block;
     margin-bottom: 7px;
     padding: 0 2px 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    border-bottom: 1px solid #e4ecef;
 }
 
 .standard-tooltip-title {
+    color: #035b7e;
     font-size: 12px;
     font-weight: 700;
     line-height: 1.35;
@@ -106,10 +107,10 @@
 .standard-tooltip-detail {
     margin-top: 2px;
     padding-left: 12px;
+    color: #647681;
     font-size: 11px;
     font-weight: 600;
     line-height: 1.35;
-    opacity: 0.75;
 }
 
 .standard-tooltip-table {
@@ -122,20 +123,21 @@
 .standard-tooltip-table th,
 .standard-tooltip-table td {
     padding: 5px 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    border-bottom: 1px solid #e4ecef;
     text-align: left;
     vertical-align: top;
 }
 
 .standard-tooltip-table thead th {
+    color: #035b7e;
     font-size: 12px;
     font-weight: 700;
 }
 
 .standard-tooltip-table tbody th {
+    color: #647681;
     font-weight: 600;
     white-space: nowrap;
-    opacity: 0.75;
 }
 
 .standard-tooltip-table tr:last-child th,
@@ -144,17 +146,18 @@
 }
 
 .standard-tooltip-different {
-    color: #ff8a75;
+    color: #b44232;
     font-weight: 700;
 }
 
 .standard-tooltip-context {
     margin-bottom: 7px;
     padding: 0 2px 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    border-bottom: 1px solid #e4ecef;
 }
 
 .standard-tooltip-context-title {
+    color: #035b7e;
     font-size: 12px;
     font-weight: 700;
     line-height: 1.35;

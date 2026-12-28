@@ -777,13 +777,6 @@ function setupContextMenu() {
         '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="ShowJobResources"><span class="dhx-ctx-icon">&#128100;</span>Job Task Resources</div>' +
         '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenDayPlanningVisual"><span class="dhx-ctx-icon">&#128248;</span>Job Task Scheduler</div>' +
         '<div class="dhx-ctx-separator" data-for="event" data-dp="1"></div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenResSchedulerTimeline"><span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler</div>' +
-        '<div class="dhx-ctx-separator" data-for="event" data-dp="1"></div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenResourceSchedulerAssigned"><span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (assigned)</div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenResourceSchedulerRequested"><span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (Requested)</div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenAssignedResourceCard"><span class="dhx-ctx-icon">&#128100;</span>Resource Card (assigned)</div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenRequestedResourceCard"><span class="dhx-ctx-icon">&#128100;</span>Resource Card (Requested)</div>' +
-        '<div class="dhx-ctx-separator" data-for="event" data-dp="1"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenSequences"><span class="dhx-ctx-icon">' + ctxImg('Sequence.png') + '</span>Sequences</div>' +
         '<div class="dhx-ctx-item" data-for="resource" data-action="OpenResourceCard"><span class="dhx-ctx-icon">' + ctxImg('View.png') + '</span>View</div>' +
         '<div class="dhx-ctx-item" data-for="resource" data-action="OpenResourceSkills"><span class="dhx-ctx-icon">' + ctxImg('Skill.png') + '</span>Skills</div>' +
