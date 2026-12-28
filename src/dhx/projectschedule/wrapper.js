@@ -1612,30 +1612,17 @@ function setupContextMenu() {
             '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/View.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>View</div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenDayPlanning">' +
             '<span class="dhx-ctx-icon">&#128197;</span>Day Plannings</div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-action="OpenCapacity">' +
-            '<span class="dhx-ctx-icon">&#128202;</span>Capacity</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-action="OpenTask">' +
-            '<span class="dhx-ctx-icon">&#128196;</span>Job Task Card</div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="ShowJobResources">' +
             '<span class="dhx-ctx-icon">&#128100;</span>Job Task Resources</div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-action="OpenDayPlanningVisual">' +
-            '<span class="dhx-ctx-icon">&#128248;</span>Job Task Scheduler</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenResSchedulerTimeline">' +
-            '<span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler</div>' +
+            '<span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (Skill)</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenResourceSchedulerAssigned">' +
             '<span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (assigned)</div>' +        
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenResourceSchedulerRequested">' +
             '<span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (Requested)</div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-action="OpenAssignedResourceCard">' +
-            '<span class="dhx-ctx-icon">&#128100;</span>Resource Card (assigned)</div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-action="OpenRequestedResourceCard">' +
-            '<span class="dhx-ctx-icon">&#128100;</span>Resource Card (Requested)</div>' +
-        '<div class="dhx-ctx-separator" data-for="event"></div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-action="OpenSequences">' +
-            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel">' +
             '<span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';

@@ -2877,14 +2877,14 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
-    /// Opens the DHX Resource Scheduler filtered to the Assigned Resource No. of the day
-    /// planning line linked to the given event ID (format: JobNo|JobTaskNo|DayNo|DayLineNo|ResNo|ResName).
+    /// Opens the Resource Scheduler - TimeLine (page 50706) for the Assigned Resource No. of the day
+    /// planning line linked to the given event ID (format: JobNo|JobTaskNo|DayNo|DayLineNo|ResNo|ResName),
+    /// anchored to its Plan Date.
     /// Used by the right-click context menu "Open Resource Scheduler (assigned)" on an event.
     /// </summary>
     procedure OpenResourceSchedulerAssigned(eventId: Text)
     var
         DayPlanning: Record "Day Planning";
-        ResScheduler: Page "Resource Calendar";
         EventIDList: List of [Text];
         JobNo: Code[20];
         TaskNo: Code[20];
@@ -2897,10 +2897,9 @@ codeunit 50604 "DHX Data Handler"
         TaskNo := EventIDList.Get(2);
         Evaluate(DayLineNo, EventIDList.Get(4));
         if DayPlanning.Get(JobNo, TaskNo, DayLineNo) then begin
-            if DayPlanning."Assigned Resource No." <> '' then begin
-                ResScheduler.SetResourceFilter(DayPlanning."Assigned Resource No.");
-                ResScheduler.RunModal();
-            end else
+            if DayPlanning."Assigned Resource No." <> '' then
+                OpenResSchedulerTimelineForResource(DayPlanning."Assigned Resource No.", DayPlanning."Plan Date")
+            else
                 Message(NoAssignedResLbl);
         end else
             Message(MsgLbl, eventId);
@@ -2958,14 +2957,14 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
-    /// Opens the DHX Resource Scheduler filtered to the Requested Resource No. of the day
-    /// planning line linked to the given event ID (format: JobNo|JobTaskNo|DayNo|DayLineNo|ResNo|ResName).
+    /// Opens the Resource Scheduler - TimeLine (page 50706) for the Requested Resource No. of the day
+    /// planning line linked to the given event ID (format: JobNo|JobTaskNo|DayNo|DayLineNo|ResNo|ResName),
+    /// anchored to its Plan Date.
     /// Used by the right-click context menu "Open Resource Scheduler (Requested)" on an event.
     /// </summary>
     procedure OpenResourceSchedulerRequested(eventId: Text)
     var
         DayPlanning: Record "Day Planning";
-        ResScheduler: Page "Resource Calendar";
         EventIDList: List of [Text];
         JobNo: Code[20];
         TaskNo: Code[20];
@@ -2978,10 +2977,9 @@ codeunit 50604 "DHX Data Handler"
         TaskNo := EventIDList.Get(2);
         Evaluate(DayLineNo, EventIDList.Get(4));
         if DayPlanning.Get(JobNo, TaskNo, DayLineNo) then begin
-            if DayPlanning."Requested Resource No." <> '' then begin
-                ResScheduler.SetResourceFilter(DayPlanning."Requested Resource No.");
-                ResScheduler.RunModal();
-            end else
+            if DayPlanning."Requested Resource No." <> '' then
+                OpenResSchedulerTimelineForResource(DayPlanning."Requested Resource No.", DayPlanning."Plan Date")
+            else
                 Message(NoRequestedResLbl);
         end else
             Message(MsgLbl, eventId);
