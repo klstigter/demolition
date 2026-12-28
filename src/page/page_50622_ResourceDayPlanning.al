@@ -1,6 +1,6 @@
 page 50622 "Resource Day Plannings"
 {
-    PageType = ListPart;
+    PageType = List;
     ApplicationArea = All;
     UsageCategory = Lists;
     SourceTable = "Day Planning";

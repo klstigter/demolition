@@ -4778,30 +4778,31 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
-    /// Opens the Resource Day Plannings page filtered to resources assigned to the
-    /// job task linked to the given event ID.
-    /// Used by the right-click context menu "Show Job Resources".
+    /// Opens Resource Day Plannings filtered on the job and job task (blank task = whole job), only lines with an assigned resource.
+    /// </summary>
+    procedure ShowJobResources(JobNo: Code[20]; JobTaskNo: Code[20])
+    var
+        DayPlanning: Record "Day Planning";
+    begin
+        DayPlanning.SetRange("Job No.", JobNo);
+        if JobTaskNo <> '' then
+            DayPlanning.SetRange("Job Task No.", JobTaskNo);
+        DayPlanning.SetFilter("Assigned Resource No.", '<>%1', '');
+        PAGE.Run(PAGE::"Resource Day Plannings", DayPlanning);
+    end;
+
+    /// <summary>
+    /// Right-click "Job Task Resources" on a bar: shows the resources of the bar's job task,
+    /// no Plan Date filter.
     /// </summary>
     procedure ShowJobResourcesForEvent(eventId: Text)
     var
-        DayPlanning: Record "Day Planning";
         Parts: List of [Text];
-        JobNo: Code[20];
-        TaskNo: Code[20];
-        TaskDay: Date;
-        DayLineNo: Integer;
     begin
         Parts := eventId.Split('|');
-        if Parts.Count < 4 then
+        if Parts.Count() < 2 then
             exit;
-        JobNo := Parts.Get(1);
-        TaskNo := Parts.Get(2);
-        Evaluate(TaskDay, Parts.Get(3));
-        Evaluate(DayLineNo, Parts.Get(4));
-        DayPlanning.SetRange("Job No.", JobNo);
-        DayPlanning.SetRange("Job Task No.", TaskNo);
-        DayPlanning.SetRange("Plan Date", TaskDay);
-        PAGE.Run(PAGE::"Resource Day Plannings", DayPlanning);
+        ShowJobResources(CopyStr(Parts.Get(1), 1, 20), CopyStr(Parts.Get(2), 1, 20));
     end;
 
     /// <summary>
@@ -4810,16 +4811,15 @@ codeunit 50604 "DHX Data Handler"
     /// </summary>
     procedure ShowJobResourcesForSection(SectionId: Text)
     var
-        DayPlanning: Record "Day Planning";
         Parts: List of [Text];
+        JobTaskNo: Code[20];
     begin
         Parts := SectionId.Split('|');
         if (Parts.Count() < 1) or (Parts.Get(1) = '') or (Parts.Get(1) = 'nodata') then
             exit;
-        DayPlanning.SetRange("Job No.", CopyStr(Parts.Get(1), 1, MaxStrLen(DayPlanning."Job No.")));
         if Parts.Count() >= 2 then
-            DayPlanning.SetRange("Job Task No.", CopyStr(Parts.Get(2), 1, MaxStrLen(DayPlanning."Job Task No.")));
-        PAGE.Run(PAGE::"Resource Day Plannings", DayPlanning);
+            JobTaskNo := CopyStr(Parts.Get(2), 1, MaxStrLen(JobTaskNo));
+        ShowJobResources(CopyStr(Parts.Get(1), 1, 20), JobTaskNo);
     end;
 
     /// <summary>
