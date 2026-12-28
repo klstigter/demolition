@@ -585,7 +585,10 @@ page 50618 "Opti Job Task Card"
                         trigger OnAssistEdit()
                         var
                             PlannedDateUpdater: Report "Job Task Planned Date Updater";
+                            JobTask: Record "Job Task";
                         begin
+                            if not JobTask.Get(Rec."Job No.", Rec."Job Task No.") then
+                                exit; // new card: the task does not exist yet
                             PlannedDateUpdater.SetPlannedDates(Rec);
                             PlannedDateUpdater.RunModal();
                             Rec.Get(Rec."Job No.", Rec."Job Task No.");

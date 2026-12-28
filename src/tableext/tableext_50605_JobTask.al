@@ -533,7 +533,17 @@ tableextension 50605 "Job Task ext" extends "Job Task"
     begin
         Rec."Long Description".CreateOutStream(OutStream);
         OutStream.WriteText(pDescBody);
-        Rec.Modify();
+        if ExistsInDb() then
+            Rec.Modify(); // new unsaved record: blob is saved by the page's own insert
+    end;
+
+    local procedure ExistsInDb(): Boolean
+    var
+        JobTask: Record "Job Task";
+    begin
+        if (Rec."Job No." = '') or (Rec."Job Task No." = '') then
+            exit(false);
+        exit(JobTask.Get(Rec."Job No.", Rec."Job Task No."));
     end;
 
     procedure GetDescription(): Text
