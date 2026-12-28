@@ -916,8 +916,7 @@
     box-sizing: border-box;
     font-size: 9px;
     font-weight: 700;
-    color: #fff;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, .3);
+    color: var(--skill-text, #fff);
     overflow: hidden;
     white-space: nowrap;
 }
@@ -935,10 +934,9 @@
     height: 100%;
     box-sizing: border-box;
     border-radius: 3px;
-    color: #fff;
+    color: var(--skill-text, #fff);
     font-size: 10px;
     font-weight: 600;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, .25);
     overflow: hidden;
 }
 
@@ -1040,11 +1038,11 @@ body:has(#cpo-tree-context-menu:not([hidden])) .dhtmlXTooltip { display: none !i
 #cpo-wo-scheduler .cpo-demand-selected .cpo-wo-event-heat {outline:2px solid #175faf;outline-offset:-2px;box-shadow:inset 0 0 0 3px #bde4ff}
 #cpo-wo-scheduler .cpo-demand-partial .cpo-wo-event-heat {outline:2px dashed #175faf;outline-offset:-2px}
 #cpo-wo-scheduler .cpo-demand-event-task .cpo-wo-event-heat {color:#173d50;font-weight:700}
-#cpo-wo-scheduler .cpo-demand-event-skill .cpo-wo-event-heat {color:#193649}
+#cpo-wo-scheduler .cpo-demand-event-skill .cpo-wo-event-heat {color:var(--skill-text,#193649)}
 #cpo-demand-toolbar button[aria-pressed="true"] {background:#d9eaf5;border-color:#688fa8;font-weight:600}
 #cpo-demand-message {min-height:15px}
 #cpo-wo-scheduler .dhx_cal_event_line.cpo-wo-request-event {background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:3px;}
-#cpo-wo-scheduler .cpo-wo-event-heat {box-sizing:border-box;color:#253748;gap:2px;border:1px solid #52657544;font-size:11px;line-height:1.1;}
+#cpo-wo-scheduler .cpo-wo-event-heat {box-sizing:border-box;color:var(--skill-text,#253748);gap:2px;border:1px solid #52657544;font-size:11px;line-height:1.1;}
 #cpo-wo-scheduler .cpo-wo-event-main {padding:0 2px;text-shadow:none;}
 #cpo-wo-scheduler .cpo-wo-event-shortage-caption {color:#a32929;font-size:10px;text-shadow:none;white-space:nowrap;}
 #cpo-wo-scheduler .cpo-wo-capacity-shortage .cpo-wo-event-heat {border-left:3px solid #b73535;}
@@ -1060,7 +1058,7 @@ body:has(#cpo-tree-context-menu:not([hidden])) .dhtmlXTooltip { display: none !i
 .cpo-demand-floating-layer,.cpo-demand-floating-leaf-layer,.cpo-demand-stationary-layer,.cpo-demand-guide-layer {position:absolute;top:0;left:0;pointer-events:none;}
 .cpo-demand-floating-layer,.cpo-demand-floating-leaf-layer {will-change:transform;}
 .cpo-demand-preview-chip {position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:3px;font:bold 11px Arial,sans-serif;}
-.cpo-demand-floating-chip {color:#173c62;background:var(--float-fill,#cce7ff);border:2px solid #175faf;box-shadow:0px 2px 5px #18365155, inset 0 0 0 1px #ffffffa0;}
+.cpo-demand-floating-chip {color:var(--skill-text,#173c62);background:var(--float-fill,#cce7ff);border:2px solid #175faf;box-shadow:0px 2px 5px #18365155, inset 0 0 0 1px #ffffffa0;}
 .cpo-demand-preview-stays {background:#e6ecf0;border:1px solid #a8b8c2;color:#354653;}
 .cpo-demand-preview-target {border:1px dashed #3976a7;background:#abd3f222;}
 .cpo-demand-invalid-drop .cpo-demand-floating-chip {background:#fce3e0;border-color:#ae3b30;color:#9c2a25;}

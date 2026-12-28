@@ -1293,7 +1293,7 @@ class CapacityPlanningOverview {
             const caption = shortage > 0
                 ? '<span class="cpo-wo-event-main">' + (e.floatIcon || '') + e.hours + 'h</span><span class="cpo-wo-event-shortage-caption" aria-label="Shortage ' + shortage + ' hours">−' + shortage + 'h</span>'
                 : '<span class="cpo-wo-event-main">' + (e.floatIcon || '') + e.hours + 'h</span>';
-            return '<span class="cpo-wo-event-heat" style="background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)">' + caption + '</span>';
+            return '<span class="cpo-wo-event-heat" style="' + (meta.textColor ? '--skill-text:' + cpoEsc(meta.textColor) + ';' : '') + 'background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)">' + caption + '</span>';
         };
         this.bindDemandHierarchy?.(s);
 
@@ -2093,7 +2093,7 @@ class CapacityPlanningOverview {
             const ass = Math.min(req, Number(line.assignedHours) || 0);
             const pct = req ? Math.max(0, Math.min(100, ass / req * 100)) : 0;
             // assignedDate is only filled when the Day Planning is Assigned
-            return '<span class="cpo-tree-chip' + (line.assignedDate ? ' cpo-assigned-struck' : '') + '" data-line-id="' + cpoEsc(this.cpoDayPlanningLineId(line)) + '" style="background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%);border-color:' + meta.border + '">' + cpoHoursText(req) + '</span>';
+            return '<span class="cpo-tree-chip' + (line.assignedDate ? ' cpo-assigned-struck' : '') + '" data-line-id="' + cpoEsc(this.cpoDayPlanningLineId(line)) + '" style="' + (meta.textColor ? '--skill-text:' + cpoEsc(meta.textColor) + ';' : '') + 'background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%);border-color:' + meta.border + '">' + cpoHoursText(req) + '</span>';
         }).join('');
         return '<div class="cpo-tree-chip-row">' + chips + '</div>';
     }
@@ -2193,7 +2193,7 @@ class CapacityPlanningOverview {
                 // (a skill with a dark/black configured border rendered its Assigned% black
                 // instead of green). Falls back to meta.dark only if an older AL build hasn't been
                 // republished yet and never sent assignedColor.
-                return '<div class="cpo-tree-summary-cell" data-master-skill="' + cpoEsc(section.skill) + '" data-day-index="' + idx + '" style="background:linear-gradient(to right,' + (meta.assignedColor || meta.dark) + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)"><b>' + m.requested + 'h</b></div>';
+                return '<div class="cpo-tree-summary-cell" data-master-skill="' + cpoEsc(section.skill) + '" data-day-index="' + idx + '" style="' + (meta.textColor ? '--skill-text:' + cpoEsc(meta.textColor) + ';' : '') + 'background:linear-gradient(to right,' + (meta.assignedColor || meta.dark) + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)"><b>' + m.requested + 'h</b></div>';
             }
             if (section.type === 'detail') {
                 const sm = self.taskDaySummary(section, idx);
@@ -2201,7 +2201,7 @@ class CapacityPlanningOverview {
                 const meta = self.skillMeta(section.skill);
                 const pct = sm.requested ? Math.max(0, Math.min(100, sm.assigned / sm.requested * 100)) : 100;
                 // Same Assigned-color fix as the 'skill' branch above.
-                return '<div class="cpo-tree-summary-cell" data-skill="' + cpoEsc(section.skill) + '" data-job="' + cpoEsc(section.job) + '" data-task="' + cpoEsc(section.task) + '" data-day-index="' + idx + '" style="background:linear-gradient(to right,' + (meta.assignedColor || meta.dark) + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)"><b>' + sm.requested + 'h</b></div>';
+                return '<div class="cpo-tree-summary-cell" data-skill="' + cpoEsc(section.skill) + '" data-job="' + cpoEsc(section.job) + '" data-task="' + cpoEsc(section.task) + '" data-day-index="' + idx + '" style="' + (meta.textColor ? '--skill-text:' + cpoEsc(meta.textColor) + ';' : '') + 'background:linear-gradient(to right,' + (meta.assignedColor || meta.dark) + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%)"><b>' + sm.requested + 'h</b></div>';
             }
             if (section.type === 'sequence') return self.sequenceDayCellHtml(section, idx);
             return '';
