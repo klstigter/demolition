@@ -922,6 +922,10 @@
     white-space: nowrap;
 }
 
+/* Assigned Day Planning: bar label struck out, and the Request cells of its tooltip. */
+.cpo-tree-chip.cpo-assigned-struck { text-decoration: line-through; }
+.standard-tooltip-table td.cpo-req-struck { text-decoration: line-through; }
+
 /* Skill/Job-Task summary rows - one aggregated heat-map cell (mirrors section 2's event_bar_text gradient-fill technique). */
 .cpo-tree-summary-cell {
     display: flex;
