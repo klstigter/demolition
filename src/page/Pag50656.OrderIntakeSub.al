@@ -121,7 +121,12 @@ page 50656 "Project Task Sub"
                 var
                     ProjectTask: Record "Job Task";
                     pg: page "Opti Job Task Card";
+                    NoProjectTaskMsg: Label 'There is no project task to open. Fill in Project No. and Project Task No. first, or create a new task for this line.';
                 begin
+                    if (Rec."Project No." = '') or (Rec."Project Task No." = '') then begin
+                        Message(NoProjectTaskMsg);
+                        exit;
+                    end;
                     ProjectTask.SetRange("Job No.", Rec."Project No.");
                     ProjectTask.SetRange("Job Task No.", Rec."Project Task No.");
                     pg.SetTableView(ProjectTask);
