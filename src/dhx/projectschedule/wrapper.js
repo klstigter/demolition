@@ -1592,24 +1592,18 @@ function setupContextMenu() {
     menu.id = 'dhx-ctx-menu';
     menu.className = 'hidden';
     menu.innerHTML =
+        // Section (task list) menu. data-for="section" = left-panel rows only.
+        '<div class="dhx-ctx-item" data-for="section" data-action="OpenTask">' +
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/View.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>View</div>' +
+        // "Sequences" = the former "Add Day Planning" (action name kept: the AL side handles it).
         '<div class="dhx-ctx-item" data-action="AddDayPlanning">' +
-            '<span class="dhx-ctx-icon">&#10133;</span>Add Day Planning</div>' +
-        // Section (task list) menu - same items/order as the Gantt task list's right-click menu
-        // (src/dhx/ganttdemo2/wrapper.js _showContextMenu). data-for="section" = left-panel rows only.
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
         '<div class="dhx-ctx-separator" data-for="section"></div>' +
-        '<div class="dhx-ctx-item" data-for="section" data-action="ShowSummary">' +
-            '<span class="dhx-ctx-icon">&#x1F4C4;</span>Summary</div>' +
+        // Summary is hidden for now (AL action 'ShowSummary' still exists):
+        // '<div class="dhx-ctx-item" data-for="section" data-action="ShowSummary">' +
+        //     '<span class="dhx-ctx-icon">&#x1F4C4;</span>Summary</div>' +
         '<div class="dhx-ctx-item" data-for="section" data-action="ShowJobResources">' +
             '<span class="dhx-ctx-icon">&#x1F465;</span>Show Job Resources</div>' +
-        '<div class="dhx-ctx-separator" data-for="section"></div>' +
-        '<div class="dhx-ctx-item" data-for="section" data-action="OpenTask">' +
-            '<span class="dhx-ctx-icon">&#x1F4CB;</span>Show Task</div>' +
-        '<div class="dhx-ctx-item" data-for="section" data-action="ShowDayPlanning">' +
-            '<span class="dhx-ctx-icon">&#x1F4C5;</span>Day Planning</div>' +
-        '<div class="dhx-ctx-item" data-for="section" data-action="OpenDayPlanningVisual">' +
-            '<span class="dhx-ctx-icon">&#x1F4C5;</span>Task Scheduler</div>' +
-        '<div class="dhx-ctx-item" data-for="section" data-action="OpenSequences">' +
-            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Sequences</div>' +
         '<div class="dhx-ctx-separator" data-for="section"></div>' +
         '<div class="dhx-ctx-item" data-for="section" data-action="AddFilter">' +
             '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/filter_image.png')+'" style="width:20px;height:20px;vertical-align:middle;"></span>Add Filter</div>' +
@@ -1652,8 +1646,8 @@ function setupContextMenu() {
     function showMenu(x, y, target) {
         _ctxTarget = target;
         // Items/separators are tagged data-for="event"|"section"; untagged (Cancel) always shows.
-        // Add Day Planning: left-panel rows only (incl. the "No Data" placeholder row).
-        // The Gantt-style task menu needs a real Job/Task, so it is hidden on the placeholder.
+        // Sequences (AddDayPlanning): left-panel rows only (incl. the "No Data" placeholder row).
+        // The rest of the task menu needs a real Job/Task, so it is hidden on the placeholder.
         var isNoData = target.type === 'section' && (!target.id || target.id === 'nodata');
         menu.querySelector('[data-action="AddDayPlanning"]').style.display =
             (target.type === 'section') ? '' : 'none';
