@@ -121,6 +121,7 @@ page 50675 "DayPlanning Line Opt"
                     trigger OnValidate()
                     begin
                         SentFields.Add('planStatus');
+                        Rec.SetKeepPlanStatus(true); // the sent value wins over the automatic status
                     end;
                 }
                 field(projectManagerStatus; Rec."Project Manager Status")
@@ -322,6 +323,11 @@ page 50675 "DayPlanning Line Opt"
         then
             Error(ErrLbl);
         GlobalSessionVar.ResetDayPlanningTemp();
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Rec.SetKeepPlanStatus(false);
     end;
 
     trigger OnModifyRecord(): Boolean

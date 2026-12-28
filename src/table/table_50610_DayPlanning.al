@@ -919,7 +919,7 @@ table 50610 "Day Planning"
     begin
         if (xRec."Data Owner" <> xRec."Data Owner"::Planner) and not IsWebServiceCall() then
             Error(NotOwnerModifyErr, xRec."Job No.", xRec."Job Task No.", xRec."Day Line No.", xRec."Data Owner");
-        if (xRec."Assigned Hours" = 0) and (Rec."Assigned Hours" <> 0) then
+        if not KeepPlanStatus and (xRec."Assigned Hours" = 0) and (Rec."Assigned Hours" <> 0) then
             Rec."Plan Status" := Rec."Plan Status"::"In Progress";
         if not Rec.IsTemporary() then // page 50669's buffer: the Skill is still being entered
             SetDefaultSkill();
@@ -941,6 +941,7 @@ table 50610 "Day Planning"
 
     var
         generalutils: Codeunit "General Planning Utilities";
+        KeepPlanStatus: Boolean;
 
     // A blank Skill gets Daily Optimizer Setup's Default Skill. A missing setup or Skill Code leaves it
     // blank, so saving a line never fails because of the default.
@@ -1024,6 +1025,12 @@ table 50610 "Day Planning"
         Rec."Day Line No." := GetNextDayLineNo(Rec."Plan Date", Rec."Job No.", Rec."Job Task No.");
     end;
 
+    // True: this record instance keeps its "Plan Status" (a value sent through the API must win).
+    procedure SetKeepPlanStatus(NewKeepPlanStatus: Boolean)
+    begin
+        KeepPlanStatus := NewKeepPlanStatus;
+    end;
+
     procedure AssignedCheck()
     var
         AssignedFlag: Boolean;
@@ -1033,6 +1040,14 @@ table 50610 "Day Planning"
                         and ("Start Time Assigned" <> 0T)
                         and ("End Time Assigned" <> 0T)
                         and ("Assigned Hours" <> 0);
+        // Set here because xRec equals Rec on Modify(true) from code; the Gantt colour follows Plan Status.
+        if not KeepPlanStatus then
+            if AssignedFlag then begin
+                if "Plan Status" = "Plan Status"::"In Request" then
+                    "Plan Status" := "Plan Status"::"In Progress";
+            end else
+                if Assigned and ("Plan Status" = "Plan Status"::"In Progress") then
+                    "Plan Status" := "Plan Status"::"In Request";
         Assigned := AssignedFlag;
     end;
 
