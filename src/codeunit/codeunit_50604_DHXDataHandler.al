@@ -8594,7 +8594,7 @@ codeunit 50604 "DHX Data Handler"
         RootObj.Add('workdays', CPO_BuildDateRangeArray(StartDate, EndDate));
         if JobTaskFound then begin
             DayPlanning.SetLoadFields("Job No.", "Job Task No.", "Day Line No.", Skill, "Sequence No.", Description,
-                "Plan Date", Assigned, "Assigned Resource No.", "Requested Hours", "Assigned Hours",
+                "Plan Date", Assigned, "Assigned Resource No.", "Requested Resource No.", "Requested Hours", "Assigned Hours",
                 "Start Time Requested", "End Time Requested", "Start Time Assigned", "End Time Assigned",
                 "Order Intake No.");
             // Scoped by Job No./Job Task No. (this WO's own "Project No."/"Project Task No."),
@@ -8685,7 +8685,7 @@ codeunit 50604 "DHX Data Handler"
             // workOrderAssignmentState/skillDaySummary/taskDaySummary/sequenceDayLines for the
             // matching JS-side change.
             OtherDayPlanning.SetLoadFields("Job No.", "Job Task No.", "Day Line No.", Skill, "Sequence No.", Description,
-                "Plan Date", Assigned, "Assigned Resource No.", "Requested Hours", "Assigned Hours",
+                "Plan Date", Assigned, "Assigned Resource No.", "Requested Resource No.", "Requested Hours", "Assigned Hours",
                 "Start Time Requested", "End Time Requested", "Start Time Assigned", "End Time Assigned",
                 "Order Intake No.");
             // NOT filtered by "Work Order No." <> WorkOrderNo anymore (2026-09-03 bug fix - see
@@ -8860,7 +8860,7 @@ codeunit 50604 "DHX Data Handler"
         GroupKeyTxt: Text;
     begin
         OtherDayPlanning.SetLoadFields("Job No.", "Job Task No.", "Day Line No.", Skill, "Sequence No.", Description,
-            "Plan Date", Assigned, "Assigned Resource No.", "Requested Hours", "Assigned Hours",
+            "Plan Date", Assigned, "Assigned Resource No.", "Requested Resource No.", "Requested Hours", "Assigned Hours",
             "Start Time Requested", "End Time Requested", "Start Time Assigned", "End Time Assigned",
             "Order Intake No.");
         OtherDayPlanning.SetFilter(Skill, '<>%1', '');
@@ -8977,7 +8977,7 @@ codeunit 50604 "DHX Data Handler"
             // byte-for-byte identical to CPO_BuildPlanningDataJson's own Pass 1/2, unchanged/
             // un-paginated (bounded to one Job Task's own lines, never the cost driver). ----
             DayPlanning.SetLoadFields("Job No.", "Job Task No.", "Day Line No.", Skill, "Sequence No.", Description,
-                "Plan Date", Assigned, "Assigned Resource No.", "Requested Hours", "Assigned Hours",
+                "Plan Date", Assigned, "Assigned Resource No.", "Requested Resource No.", "Requested Hours", "Assigned Hours",
                 "Start Time Requested", "End Time Requested", "Start Time Assigned", "End Time Assigned",
                 "Order Intake No.");
             // JobTaskFound (above) already guarantees JobNo/JobTaskNo resolved a real Job Task
@@ -9851,6 +9851,8 @@ codeunit 50604 "DHX Data Handler"
         LineObj.Add('requestedEndTime', CPO_FormatTimeHHMM(DayPlanning."End Time Requested"));
         LineObj.Add('requestedHours', DayPlanning."Requested Hours");
         LineObj.Add('requestedSkill', DayPlanning.Skill);
+        LineObj.Add('requestedResourceNo', DayPlanning."Requested Resource No.");
+        LineObj.Add('requestedResourceName', ResScheduler_GetResourceName(DayPlanning."Requested Resource No."));
         LineObj.Add('assignedResourceNo', DayPlanning."Assigned Resource No.");
         if DayPlanning."Assigned Resource No." <> '' then begin
             if not CPO_ResourceNameCache.ContainsKey(DayPlanning."Assigned Resource No.") then
