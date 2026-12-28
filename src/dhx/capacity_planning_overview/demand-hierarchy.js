@@ -626,6 +626,7 @@ Object.assign(CapacityPlanningOverview.prototype, {
             const chip=this.demandFloatChip(c,g,'cpo-demand-floating-chip',c.outgoing);
             const skill=row.startsWith('skill:')?row.slice(6):row.startsWith('seq:')?this.db.workOrderSequences[Number(row.slice(4))]?.skill:null;
             chip.style.setProperty('--float-fill',skill?this.skillMeta(skill).light:'#b2c6d1');
+            if(skill)chip.style.setProperty('--skill-text',this.skillMeta(skill).textColor);
             (drag.level==='sequence'&&drag.keys.length===1&&row===drag.row?drag.leaves:drag.floating).append(chip);
         }
         document.body.append(root);

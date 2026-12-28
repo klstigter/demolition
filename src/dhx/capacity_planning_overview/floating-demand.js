@@ -449,6 +449,7 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
             const chip = this.demandFloatChip(c, g, 'cpo-demand-floating-chip', c.outgoing);
             const skill = this.floatRowSkill(c.row) || drag.event.skill;
             chip.style.setProperty('--float-fill', skill ? this.skillMeta(skill).light : '#b2c6d1');
+            if (skill) chip.style.setProperty('--skill-text', this.skillMeta(skill).textColor);
             (drag.level === 'sequence' && drag.keys.length === 1 && c.row === drag.row ? drag.leaves : drag.floating).append(chip);
         }
         document.body.append(root);
