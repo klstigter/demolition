@@ -52,14 +52,14 @@ page 50653 "DHX Order Intake Kanban"
                 end;
 
                 // ----------------------------------------------------------------
-                // OnCardSelected – user clicked a card; open the record card.
+                // OnCardSelected – user double-clicked a card; open the Order Intake Card.
                 // ----------------------------------------------------------------
                 trigger OnCardSelected(EntryNo: Text)
                 var
                     OrderIntake: Record "Order Intake Header Opt.";
                 begin
                     if OrderIntake.Get(CopyStr(EntryNo, 1, 20)) then
-                        Page.Run(Page::"Order Intake Opt.", OrderIntake);
+                        Page.Run(Page::"Order Intake Card", OrderIntake);
                 end;
 
                 // ----------------------------------------------------------------
@@ -103,8 +103,7 @@ page 50653 "DHX Order Intake Kanban"
 
                 // ----------------------------------------------------------------
                 // OnOrderIntakeCardRequested – user clicked "Order Intake" on a
-                // card's "..." menu. Open the full Order Intake Card page (unlike
-                // OnCardSelected, which opens the list page 50651 on double-click).
+                // card's "..." menu. Open the full Order Intake Card page.
                 // ----------------------------------------------------------------
                 trigger OnOrderIntakeCardRequested(EntryNo: Text)
                 var
