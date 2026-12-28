@@ -614,7 +614,7 @@ function attachScaleInteraction() {
         var id = bar.getAttribute("event_id") || bar.dataset.eventId;
         var slot = id != null && scheduler.getEvent(id);
         if (slot && dps_sectionsByKey[slot.section_id])
-            selectOverviewSequence(slot.section_id);
+            selectOverviewSequence(slot.section_id, isoDateOnly(slot.start_date));
     });
 
     root.addEventListener("mousemove", function (e) {
@@ -932,6 +932,9 @@ function wireToolbarAndPanels() {
     var timeline = $id("dpsRangeTimeline");
     var overviewSyncTimer = 0;
     timeline.addEventListener("scroll", function () {
+        // Scrolled by code (refresh, bar click), not by the user: leave the overview where it is.
+        if (timeline.scrollLeft === dps_codeSelectorScroll) return;
+        dps_codeSelectorScroll = null;
         clearTimeout(overviewSyncTimer);
         overviewSyncTimer = setTimeout(function () { syncOverviewToSelector(""); }, 150);
     });
@@ -1509,6 +1512,7 @@ function paintSequenceSelection() {
 var dps_dataEarliest = "";
 var dps_dataLatest = "";
 var dps_overviewFitted = false;
+var dps_codeSelectorScroll = null; // selector scrollLeft last set by a refresh or bar click
 
 function fitOverviewToSelector() {
     if (!dps_scheduler_ready || !dps_rangeStart || !dps_rangeEnd) return;
@@ -1703,7 +1707,7 @@ function renderSequenceOverview() {
     if (!dps_scheduler_ready) return;
     var timeline = scheduler.matrix.timeline;
     var scroll = timeline.getScrollPosition();
-    scheduler.setSizes();
+    scheduler.updateView();
     timeline.scrollTo(scroll.left);
     var overview = $id("dps_scheduler_here");
     var data = overview.querySelector(".dhx_timeline_data_wrapper");
@@ -1719,11 +1723,19 @@ function syncOverviewSequenceMarker() {
         : "";
 }
 
-function selectOverviewSequence(sectionKey) {
+// barDate: set when a bar was clicked - the overview then stays put, so the bar remains under the
+// cursor (a double-click's first click must not move it), and the selector goes to that date.
+function selectOverviewSequence(sectionKey, barDate) {
     if (!dps_sectionsByKey[sectionKey] || sectionKey === dps_selectedSectionKey) return;
     if ($id("dpsSequencePanel").classList.contains("dps-open")) {
         keepCompletedSequenceDraft();
+        var position = captureOverviewPosition();
         openSequencePanel(sectionKey, true);
+        if (barDate) {
+            ensureSequenceRangeVisible(barDate);
+            dps_codeSelectorScroll = $id("dpsRangeTimeline").scrollLeft;
+            restoreOverviewPosition(position);
+        }
         return;
     }
     dps_selectedSectionKey = sectionKey;
@@ -2039,10 +2051,31 @@ function LoadData(eventsJson) {
     }
 }
 
+// Date and vertical position the overview currently shows, so a refresh can put it back.
+function captureOverviewPosition() {
+    var view = scheduler.matrix.timeline;
+    var scroll = view.getScrollPosition();
+    return { date: view.dateFromPos(scroll.left + 1), top: scroll.top };
+}
+
+// Dates outside the overview's span are ignored (the refresh's default position stays).
+function restoreOverviewPosition(position) {
+    var state = scheduler.getState();
+    if (position.date < state.min_date || position.date >= state.max_date) return;
+    var view = scheduler.matrix.timeline;
+    // render() reads scroll_position on a just-created view, _x_scroll/_y_scroll otherwise.
+    view.scroll_position = position;
+    view._x_scroll = view.posFromDate(position.date);
+    view._y_scroll = position.top;
+    scheduler.render();
+}
+
 function RefreshTimeline(sectionsJson, eventsJson, anchorDate, latestDate) {
     try {
         _showDpsLoading();
         dps_isRefreshing = true;
+        var position = captureOverviewPosition();
+        var previousSections = dps_sectionsByKey;
         applySections(ParseJSonTxt(sectionsJson) || []);
         dps_dataEarliest = anchorDate;
         dps_dataLatest = latestDate;
@@ -2058,16 +2091,20 @@ function RefreshTimeline(sectionsJson, eventsJson, anchorDate, latestDate) {
             var added = scheduler.getEvents().filter(function (slot) {
                 return slot.section_id === pending.section && pending.dates.has(isoDateOnly(slot.start_date));
             }).sort(function (a, b) { return a.start_date - b.start_date; })[0];
-            if (added && added.start_date < scheduler.getState().max_date)
-                scheduler.matrix.timeline.scrollTo(added.start_date);
+            if (added) position.date = added.start_date;
         }
         if ($id("dpsSequencePanel").classList.contains("dps-open") && dps_sectionsByKey[dps_selectedSectionKey]) {
             var rangeTimeline = $id("dpsRangeTimeline");
             var scrollLeft = rangeTimeline.scrollLeft;
             renderSequenceRange(dps_sectionsByKey[dps_selectedSectionKey]);
             rangeTimeline.scrollLeft = scrollLeft;
+            dps_codeSelectorScroll = rangeTimeline.scrollLeft;
             renderSequenceWeekPattern();
         }
+        // Same rows reloaded (card closed, bar moved, ...): stay on the period the user was looking at.
+        // Entirely different rows (other Job Task/filter) start on the default position.
+        if (dps_sections.some(function (s) { return previousSections[s.key]; }))
+            restoreOverviewPosition(position);
         var status = $id("dpsCreateStatus");
         if (status && status.textContent === "Creating...") {
             status.textContent = "Sequence created.";   // pane stays open so the user can create more
