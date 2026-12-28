@@ -1562,6 +1562,8 @@ class CapacityPlanningOverview {
             : (ev.lineNo != null ? ev.lineNo : '\u2014');
         const assignedTimeKnown = !!(ev.assignedTime && ev.assignedTime !== '\u2014');
         const timeDiffers = assignedTimeKnown && cpoTimeDiffers(reqTime, ev.assignedTime);
+        // Assigned: strike out the Request side, same as the Gantt resource panel tooltip
+        const reqCell = ev.assigned ? '<td class="cpo-req-struck">' : '<td>';
         const shortageNote = (ev.kind === 'workorder' && (Number(ev.shortageHours) || 0) > 0)
             ? ('<div class="cpo-tip-capacity-shortage">Capacity shortage: <b>' + cpoHoursText(ev.shortageHours) + '</b></div>')
             : '';
@@ -1581,9 +1583,9 @@ class CapacityPlanningOverview {
             '</div>' +
             shortageNote +
             '<table class="standard-tooltip-table"><thead><tr><th></th><th>Request</th><th>Assigned</th><th>Amount</th></tr></thead><tbody>' +
-            '<tr><th>Time</th><td>' + cpoEsc(reqTime) + '</td><td class="' + (timeDiffers ? 'standard-tooltip-different' : '') + '">' + (assignedTimeKnown ? cpoEsc(ev.assignedTime) : '<span class="cpo-missing">\u2014</span>') + '</td><td>' + cpoHoursText(ev.hours) + '</td></tr>' +
-            '<tr><th>Hours</th><td>' + cpoHoursText(ev.requestedHours) + '</td><td>' + cpoHoursText(ev.assignedHours) + '</td><td>\u2014</td></tr>' +
-            '<tr><th>Idle</th><td>' + cpoIdleText(ev.requestedIdleMinutes) + '</td><td>' + cpoIdleText(ev.assignedIdleMinutes) + '</td><td>\u2014</td></tr>' +
+            '<tr><th>Time</th>' + reqCell + cpoEsc(reqTime) + '</td><td class="' + (timeDiffers ? 'standard-tooltip-different' : '') + '">' + (assignedTimeKnown ? cpoEsc(ev.assignedTime) : '<span class="cpo-missing">\u2014</span>') + '</td><td>' + cpoHoursText(ev.hours) + '</td></tr>' +
+            '<tr><th>Hours</th>' + reqCell + cpoHoursText(ev.requestedHours) + '</td><td>' + cpoHoursText(ev.assignedHours) + '</td><td>\u2014</td></tr>' +
+            '<tr><th>Idle</th>' + reqCell + cpoIdleText(ev.requestedIdleMinutes) + '</td><td>' + cpoIdleText(ev.assignedIdleMinutes) + '</td><td>\u2014</td></tr>' +
             '<tr><th>Resource</th><td>\u2014</td><td>' + (ev.assignedResource ? cpoEsc(ev.assignedResource) : '<span class="cpo-missing">\u2014</span>') + '</td><td>\u2014</td></tr>' +
             '</tbody></table>';
     }
@@ -2086,11 +2088,12 @@ class CapacityPlanningOverview {
         const lines = this.sequenceDayLines(section, idx);
         if (!lines.length) return '';
         const meta = this.skillMeta(section.skill);
-        const chips = lines.map(function (line) {
+        const chips = lines.map((line) => {
             const req = Number(line.requestedHours) || 0;
             const ass = Math.min(req, Number(line.assignedHours) || 0);
             const pct = req ? Math.max(0, Math.min(100, ass / req * 100)) : 0;
-            return '<span class="cpo-tree-chip" data-line-id="' + cpoEsc(line.id) + '" style="background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%);border-color:' + meta.border + '">' + cpoHoursText(req) + '</span>';
+            // assignedDate is only filled when the Day Planning is Assigned
+            return '<span class="cpo-tree-chip' + (line.assignedDate ? ' cpo-assigned-struck' : '') + '" data-line-id="' + cpoEsc(this.cpoDayPlanningLineId(line)) + '" style="background:linear-gradient(to right,' + meta.dark + ' 0 ' + pct + '%,' + meta.light + ' ' + pct + '% 100%);border-color:' + meta.border + '">' + cpoHoursText(req) + '</span>';
         }).join('');
         return '<div class="cpo-tree-chip-row">' + chips + '</div>';
     }
@@ -2249,9 +2252,10 @@ class CapacityPlanningOverview {
         });
     }
 
+    /// <summary>id = cpoDayPlanningLineId: a Day Line No. alone is only unique within one Job Task.</summary>
     dplLineById(id) {
         const lines = this.db.dayPlanningLines || [];
-        for (let i = 0; i < lines.length; i++) if (String(lines[i].id) === String(id)) return lines[i];
+        for (let i = 0; i < lines.length; i++) if (this.cpoDayPlanningLineId(lines[i]) === id) return lines[i];
         return null;
     }
 
@@ -2273,7 +2277,7 @@ class CapacityPlanningOverview {
             sequenceNo: line.sequenceNo || '', lineNo: line.sequenceLineNo, assignedResource: line.assignedResourceNo || '',
             assignedTime: (line.assignedStartTime && line.assignedEndTime) ? (line.assignedStartTime + '\u2013' + line.assignedEndTime) : '\u2014',
             requestedHours: Number(line.requestedHours) || 0, assignedHours: Number(line.assignedHours) || 0, hours: Number(line.requestedHours) || 0, kind: 'dayplanning',
-            planStatus: line.planStatus || '', requestedIdleMinutes: line.requestedIdleMinutes, assignedIdleMinutes: line.assignedIdleMinutes
+            assigned: !!line.assignedDate, planStatus: line.planStatus || '', requestedIdleMinutes: line.requestedIdleMinutes, assignedIdleMinutes: line.assignedIdleMinutes
         };
     }
 
