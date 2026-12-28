@@ -129,6 +129,7 @@ page 50606 "DayPlanningApi Opt"
                     trigger OnValidate()
                     begin
                         SentFields.Add('planStatus');
+                        Rec.SetKeepPlanStatus(true); // the sent value wins over the automatic status
                     end;
                 }
                 field(projectManagerStatus; Rec."Project Manager Status")
@@ -337,6 +338,7 @@ page 50606 "DayPlanningApi Opt"
     var
         APIRecordExposedMgt: Codeunit "API Record Exposed Mgt.";
     begin
+        Rec.SetKeepPlanStatus(false);
         LongDescriptionText := APIRecordExposedMgt.HtmlToPlainText(Rec.GetLongDescription());
     end;
 

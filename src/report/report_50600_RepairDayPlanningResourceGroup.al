@@ -101,6 +101,12 @@ report 50600 "RepairData"
                         Caption = 'Undo accidental Accept test: Job 50000 / WO-NEW-0009 / ELEKTR / Seq 1';
                         ToolTip = 'Resets the assignment side (resource, pool resource, times, idle minutes, hours, Assigned) of the lines of Job 50000 / WO-NEW-0009 / ELEKTR / Sequence 1 that a test of the Request/Assignment board wrongly assigned. Day Line No. 1370000 and every requested field are not changed.';
                     }
+                    field(fldFixAssignedPlanStatus; FixAssignedPlanStatus)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Set Plan Status of assigned lines to In Progress';
+                        ToolTip = 'Sets Plan Status to In Progress on every assigned Day Planning line with an Assigned Resource that still has In Request, for all projects. Nothing else is changed and no table trigger runs.';
+                    }
                 }
             }
         }
@@ -120,7 +126,7 @@ report 50600 "RepairData"
         BlankAccounts: Integer;
         DimDeleted: Integer;
     begin
-        if not (MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim or UndoAcceptTest) then
+        if not (MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim or UndoAcceptTest or FixAssignedPlanStatus) then
             exit;
         // all questions before the first change, so answering No never leaves a half run
         if DeleteCapacity and GuiAllowed() then
@@ -146,6 +152,8 @@ report 50600 "RepairData"
 
         if UndoAcceptTest then
             UndoAccidentalAcceptTest();
+        if FixAssignedPlanStatus then
+            SetPlanStatusOfAssignedLines();
 
         if MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim then
             Message(ResultMsg, Moved, Deleted, Created, Skipped, GenCreated, GenUpdated, VATCreated, VATUpdated, BlankAccounts, DimDeleted);
@@ -161,6 +169,7 @@ report 50600 "RepairData"
         CompleteVATSetup: Boolean;
         DeleteDefaultDim: Boolean;
         UndoAcceptTest: Boolean;
+        FixAssignedPlanStatus: Boolean;
         DeleteDefaultDimQst: Label 'Do you want to delete ALL default dimensions of this company?';
         IncompleteMsg: Label '%1 moved absence(s) have no resource, reason or date. Complete or delete them in the Resource Absence List.', Comment = '%1 = number of absences';
         DeleteCapacityQst: Label 'Do you want to delete ALL resource capacity entries of this company?';
@@ -820,6 +829,23 @@ report 50600 "RepairData"
                 LinesReset += 1;
             until DayPlanning.Next() = 0;
         Message('%1 Day Planning line(s) of Job 50000 / WO-NEW-0009 / ELEKTR / Sequence 1 reset to unassigned.', LinesReset);
+    end;
+
+    /// <summary>
+    /// Current company: assigned lines that still have "Plan Status" = "In Request" get "In Progress", so the
+    /// Gantt shows them green. ModifyAll without triggers.
+    /// </summary>
+    local procedure SetPlanStatusOfAssignedLines()
+    var
+        DayPlanning: Record "Day Planning";
+        LinesChanged: Integer;
+    begin
+        DayPlanning.SetRange(Assigned, true);
+        DayPlanning.SetFilter("Assigned Resource No.", '<>%1', '');
+        DayPlanning.SetRange("Plan Status", DayPlanning."Plan Status"::"In Request");
+        LinesChanged := DayPlanning.Count();
+        DayPlanning.ModifyAll("Plan Status", DayPlanning."Plan Status"::"In Progress", false);
+        Message('%1 assigned Day Planning line(s) set to Plan Status In Progress.', LinesChanged);
     end;
 
     local procedure DeleteEntries()
