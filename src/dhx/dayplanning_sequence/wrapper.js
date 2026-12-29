@@ -617,6 +617,16 @@ function attachScaleInteraction() {
             selectOverviewSequence(slot.section_id, isoDateOnly(slot.start_date));
     });
 
+    // Double-click on a row label: sequence details popup (a bar's double-click opens its Day Planning card).
+    root.addEventListener("dblclick", function (e) {
+        var label = e.target.closest(".dps-row-label");
+        var section = label && dps_sectionsByKey[label.getAttribute("data-section-key")];
+        if (!section) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openSequenceDetails(section);
+    }, true);
+
     root.addEventListener("mousemove", function (e) {
         var eventNode = e.target.closest(".dhx_cal_event_line,.dhx_cal_event_clear");
         if (eventNode) {
@@ -774,6 +784,69 @@ function showSectionTooltip(section, x, y) {
         '</div>';
     t.innerHTML = html;
     positionTooltip(t, x, y);
+}
+
+/// <summary>
+/// Sequence details popup, same layout as the CPO's floating sequence popup
+/// (capacity_planning_overview/floating-demand.js, openDemandSequenceDetail), filled with the
+/// sequence's loaded Day Planning lines - the same lines the row-label hover card sums up.
+/// </summary>
+function openSequenceDetails(section) {
+    hideTooltip();
+    var dialog = $id("dpsSequenceDetails");
+    if (!dialog) {
+        dialog = document.createElement("dialog");
+        dialog.id = "dpsSequenceDetails";
+        dialog.setAttribute("aria-labelledby", "dpsSeqdTitle");
+        // Escape closes only this popup, not the Modify/New sequence panel behind it.
+        dialog.addEventListener("keydown", function (e) { if (e.key === "Escape") e.stopPropagation(); });
+        document.body.appendChild(dialog);
+    }
+
+    var weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    var months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+    var shortDate = function (d) { return d.getDate() + "-" + months[d.getMonth()] + "-" + String(d.getFullYear()).slice(-2); };
+    var longDate = function (ev) { return ev ? weekdays[ev.start_date.getDay()] + " " + shortDate(ev.start_date) : "\u2014"; };
+    var time = function (d) { return dpsPad2(d.getHours()) + ":" + dpsPad2(d.getMinutes()); };
+    var hours = function (v) { return ttNum(v || 0, "h"); };
+    var field = function (label, value) { return "<div><span>" + label + "</span><strong>" + escapeHtml(value) + "</strong></div>"; };
+
+    var lines = scheduler.getEvents().filter(function (ev) { return ev.section_id === section.key; })
+        .sort(function (a, b) { return a.start_date - b.start_date; });
+    var requested = 0, assigned = 0;
+    var body = lines.map(function (ev) {
+        requested += Number(ev.requestedHours) || 0;
+        assigned += Number(ev.assignedHours) || 0;
+        return "<tr><td>" + shortDate(ev.start_date) + "</td>" +
+            "<td>" + weekdays[ev.start_date.getDay()] + "</td>" +
+            '<td class="dps-seqd-week">' + dpsIsoWeekNumber(ev.start_date) + "</td>" +
+            "<td>" + (ev.ghost ? "\u2014" : time(ev.start_date) + " \u2013 " + time(ev.end_date)) + "</td>" +
+            '<td class="dps-seqd-num">' + hours(ev.requestedHours) + "</td>" +
+            '<td class="dps-seqd-num">' + hours(ev.assignedHours) + "</td>" +
+            "<td>" + escapeHtml(ev.assignedResourceName || ev.assignedResourceNo || "Unassigned") + "</td>" +
+            "<td>" + escapeHtml(String(ev.planStatus || "").trim() || "\u2014") + "</td></tr>";
+    }).join("") || '<tr><td colspan="8">No time slots in this sequence.</td></tr>';
+
+    dialog.innerHTML =
+        '<header class="dps-seqd-header"><div><div class="dps-seqd-parent">Day Planning Sequence</div>' +
+            '<h2 id="dpsSeqdTitle">Sequence details</h2>' +
+            '<div class="dps-seqd-subtitle">' + escapeHtml(section.skillDescription || section.skill) + " \u00B7 Sequence " + escapeHtml(section.sequenceNo) + "</div></div>" +
+            '<form method="dialog"><button type="submit" class="dps-seqd-back" autofocus>Back to planning</button></form></header>' +
+        '<div class="dps-seqd-context">' +
+            field("Job", section.jobNo + " \u00B7 " + (section.jobDescription || "")) +
+            field("Task", section.jobTaskNo + " \u00B7 " + (section.taskDescription || "")) +
+            field("First date", longDate(lines[0])) +
+            field("Last date", longDate(lines[lines.length - 1])) + "</div>" +
+        '<div class="dps-seqd-summary">' +
+            field("Time slots", lines.length) +
+            field("Requested hours", hours(requested)) +
+            field("Assigned hours", hours(assigned)) +
+            field("Outstanding hours", hours(Math.max(0, requested - assigned))) + "</div>" +
+        '<div class="dps-seqd-list-title"><h3>Time slots</h3><span>Day Planning lines</span></div>' +
+        '<div class="dps-seqd-table-wrap" tabindex="0" role="region" aria-label="Scrollable time slots"><table class="dps-seqd-table"><thead><tr>' +
+            '<th>Date</th><th>Weekday</th><th class="dps-seqd-week">Week No.</th><th>Time</th><th class="dps-seqd-num">Requested</th><th class="dps-seqd-num">Assigned</th><th>Resource</th><th>Status</th>' +
+        "</tr></thead><tbody>" + body + "</tbody></table></div>";
+    if (!dialog.open) dialog.showModal();
 }
 
 /// <summary>Single-line tooltip number cell: em-dash when the value is missing, otherwise rounded to 2 decimals + unit.</summary>
