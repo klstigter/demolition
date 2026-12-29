@@ -142,6 +142,7 @@ function buildDom(host) {
     root.innerHTML =
         '<div id="dps-toolbar">' +
             '<span id="dpsFilterSlot"></span>' +
+            '<span id="dpsFloatingNote"></span>' +
             '<button type="button" class="dps-focus-btn" id="dpsFocusBtn" title="Enter focus mode for this part"></button>' +
             '<button type="button" class="dps-btn" id="dpsModifyBtn">Modify sequence</button>' +
             '<button type="button" class="dps-btn dps-primary" id="dpsNewBtn">New sequence</button>' +
@@ -956,6 +957,13 @@ function hideTooltip() {
 function wireToolbarAndPanels() {
     $id("dpsFocusBtn").innerHTML = '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/Focus.png") + '" alt="">';
     $id("dpsFocusBtn").onclick = function () { dpsInvoke("OnOpenFocus", []); };
+    $id("dpsFloatingNote").onmousemove = function (e) {
+        if (!dps_floatingNoteHtml) return;
+        var t = $id("dpsTooltip");
+        t.innerHTML = '<div class="dps-standard-tooltip">' + dps_floatingNoteHtml + '</div>';
+        positionTooltip(t, e.clientX, e.clientY);
+    };
+    $id("dpsFloatingNote").onmouseleave = hideTooltip;
     $id("dpsModifyBtn").onclick = openModifySequence;
     $id("dpsNewBtn").onclick = openLinesDialog;
 
@@ -2344,6 +2352,32 @@ function applySections(sections) {
     }
 
     updateFilterIndicator();
+}
+
+var dps_floatingNoteHtml = "";
+// Called from AL after each data push: sequence numbers held only by an outstanding Floating Request, so
+// they are missing from the list. JSON: [{jobNo, jobTaskNo, skill, skillDescription, sequenceNo}, ...]
+function SetFloatingSequences(floatingJson) {
+    var rows = ParseJSonTxt(floatingJson) || [];
+    var tasks = new Set(rows.concat(dps_sections).map(function (r) { return r.jobNo + "|" + r.jobTaskNo; }));
+    var groups = new Map();
+    rows.forEach(function (r) {
+        // Several tasks in view: name the task as well.
+        var label = (tasks.size > 1 ? r.jobNo + " / " + r.jobTaskNo + " " : "") + (r.skillDescription || r.skill);
+        groups.set(label, (groups.get(label) || []).concat(r.sequenceNo));
+    });
+    var parts = [];
+    groups.forEach(function (numbers, label) { parts.push(label + " " + numbers.join(", ")); });
+    $id("dpsFloatingNote").innerHTML = parts.length
+        ? '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/Info.png") + '" alt="">' +
+            escapeHtml("Floating Request (outstanding): " + parts.join(" \u00B7 "))
+        : "";
+    dps_floatingNoteHtml = parts.length
+        ? "<b>Sequence numbers held by an outstanding Floating Request</b><br/>" +
+            parts.slice(0, 20).map(escapeHtml).join("<br/>") +
+            (parts.length > 20 ? "<br/>... and " + (parts.length - 20) + " more" : "") +
+            "<br/>They appear in this list once accepted."
+        : "";
 }
 
 // Called from AL (page 50712 only) with the active filter expressions, after each data push.

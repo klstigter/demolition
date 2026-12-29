@@ -74,9 +74,9 @@ codeunit 50695 "Day Planning Sequence Mgt."
     end;
 
     /// <summary>
-    /// Batch-creates a brand new "sequence" thread: picks the lowest free Sequence No. across the
-    /// WHOLE [StartDate, EndDate] range for [Job No., Job Task No., Skill] (so every date in the
-    /// batch shares the same row/thread number), then inserts one Day Planning line per surviving
+    /// Batch-creates a brand new "sequence" thread: picks the lowest Sequence No. used by neither
+    /// Day Planning nor Floating Request for [Job No., Job Task No., Skill] on any date, so it
+    /// never fills an existing sequence (that is "Modify sequence"), then inserts one Day Planning line per surviving
     /// calendar date (excluded weekdays and inactive Work-Hour-Template/calendar days are
     /// skipped). Returns the assigned Sequence No.
     /// </summary>
@@ -84,12 +84,13 @@ codeunit 50695 "Day Planning Sequence Mgt."
     var
         WorkHourTemplate: Record "Work-Hour Template";
         DayPlanningMgt: Codeunit "Day Plannings Mgt.";
+        FloatingRequestMgt: Codeunit "Floating Request Mgt.";
         SequenceNo: Integer;
         d: Date;
         ActualMinDate: Date;
         ActualMaxDate: Date;
     begin
-        SequenceNo := FindFreeSequenceNoForRange(JobNo, JobTaskNo, SkillCode, StartDate, EndDate);
+        SequenceNo := FloatingRequestMgt.GetNextFreeSequenceNo(JobNo, JobTaskNo, SkillCode);
         if WorkHourTemplateCode <> '' then
             WorkHourTemplate.Get(WorkHourTemplateCode);
 
@@ -486,30 +487,6 @@ codeunit 50695 "Day Planning Sequence Mgt."
     [IntegrationEvent(false, false)]
     local procedure OnAfterExtendJobTaskPlannedPeriod(JobNo: Code[20]; JobTaskNo: Code[20])
     begin
-    end;
-
-    /// <summary>
-    /// Lowest candidate Sequence No. (starting at 1) with zero existing Day Planning rows anywhere
-    /// in [Job No., Job Task No., Skill, Sequence No.=candidate, Plan Date between
-    /// StartDate..EndDate] - used to pick ONE number for a whole new generation batch up front.
-    /// </summary>
-    local procedure FindFreeSequenceNoForRange(JobNo: Code[20]; JobTaskNo: Code[20]; SkillCode: Code[10]; StartDate: Date; EndDate: Date): Integer
-    var
-        DayPlanning: Record "Day Planning";
-        Candidate: Integer;
-    begin
-        DayPlanning.SetRange("Job No.", JobNo);
-        DayPlanning.SetRange("Job Task No.", JobTaskNo);
-        DayPlanning.SetRange(Skill, SkillCode);
-        DayPlanning.SetRange("Plan Date", StartDate, EndDate);
-
-        Candidate := 1;
-        DayPlanning.SetRange("Sequence No.", Candidate);
-        while not DayPlanning.IsEmpty() do begin
-            Candidate += 1;
-            DayPlanning.SetRange("Sequence No.", Candidate);
-        end;
-        exit(Candidate);
     end;
 
     /// <summary>
@@ -962,6 +939,69 @@ codeunit 50695 "Day Planning Sequence Mgt."
 
         SectionsArray.WriteTo(SectionsJson);
         EventsArray.WriteTo(EventsJson);
+    end;
+
+    /// <summary>
+    /// JSON array of {jobNo, jobTaskNo, skill, skillDescription, sequenceNo}: sequence numbers held only by an
+    /// outstanding Floating Request (no Day Planning line yet), which explain gaps in the sequence list.
+    /// Filters are BC filter text, ignored when blank. Period and resource filters are deliberately not applied:
+    /// they do not affect whether a number is taken.
+    /// </summary>
+    procedure BuildFloatingSequencesJson(JobFilter: Text; JobTaskFilter: Text; SkillFilter: Text): Text
+    var
+        FloatingRequest: Record "Floating Request";
+        DayPlanning: Record "Day Planning";
+        SkillCodeRec: Record "Skill Code";
+        EntriesArray: JsonArray;
+        EntryObj: JsonObject;
+        SkillCode: Code[10];
+        SkillDescription: Text;
+        EntryKey: Text;
+        LastEntryKey: Text;
+        ResultTxt: Text;
+    begin
+        FloatingRequest.SetCurrentKey("Job No.", "Job Task No.", Skill, "Sequence No.", "Relative Workday No.");
+        FloatingRequest.SetLoadFields("Job No.", "Job Task No.", Skill, "Sequence No.");
+        FloatingRequest.SetRange(Status, FloatingRequest.Status::Outstanding);
+        FloatingRequest.SetFilter(Skill, '<>%1', '');
+        if SkillFilter <> '' then begin
+            FloatingRequest.FilterGroup(2);
+            FloatingRequest.SetFilter(Skill, SkillFilter);
+            FloatingRequest.FilterGroup(0);
+        end;
+        FloatingRequest.SetFilter("Sequence No.", '<>%1', 0);
+        if JobFilter <> '' then
+            FloatingRequest.SetFilter("Job No.", JobFilter);
+        if JobTaskFilter <> '' then
+            FloatingRequest.SetFilter("Job Task No.", JobTaskFilter);
+        if FloatingRequest.FindSet() then
+            repeat
+                SkillCode := CopyStr(FloatingRequest.Skill, 1, MaxStrLen(SkillCode));
+                EntryKey := BuildSectionId(FloatingRequest."Job No.", FloatingRequest."Job Task No.", SkillCode, FloatingRequest."Sequence No.");
+                if EntryKey <> LastEntryKey then begin
+                    LastEntryKey := EntryKey;
+                    DayPlanning.SetRange("Job No.", FloatingRequest."Job No.");
+                    DayPlanning.SetRange("Job Task No.", FloatingRequest."Job Task No.");
+                    DayPlanning.SetRange(Skill, SkillCode);
+                    DayPlanning.SetRange("Sequence No.", FloatingRequest."Sequence No.");
+                    if DayPlanning.IsEmpty() and ((not HasOnlySections()) or IsInOnlyScope(FloatingRequest."Job No.", FloatingRequest."Job Task No.", SkillCode)) then begin
+                        SkillDescription := '';
+                        if SkillCodeRec.Get(SkillCode) then
+                            SkillDescription := SkillCodeRec.Description;
+                        if SkillDescription = '' then
+                            SkillDescription := SkillCode;
+                        Clear(EntryObj);
+                        EntryObj.Add('jobNo', FloatingRequest."Job No.");
+                        EntryObj.Add('jobTaskNo', FloatingRequest."Job Task No.");
+                        EntryObj.Add('skill', SkillCode);
+                        EntryObj.Add('skillDescription', SkillDescription);
+                        EntryObj.Add('sequenceNo', FloatingRequest."Sequence No.");
+                        EntriesArray.Add(EntryObj);
+                    end;
+                end;
+            until FloatingRequest.Next() = 0;
+        EntriesArray.WriteTo(ResultTxt);
+        exit(ResultTxt);
     end;
 
     /// <summary>

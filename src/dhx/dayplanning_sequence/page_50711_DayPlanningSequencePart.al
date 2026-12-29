@@ -41,6 +41,7 @@ page 50711 "Day Planning Sequence Part"
                     CurrPage.DhxSequence.Init(SectionsJsonTxt, SkillsJsonTxt, TemplatesJsonTxt, EarliestDate, LatestDate);
                     PushNewSequenceDefaults();
                     CurrPage.DhxSequence.LoadData(EventsJsonTxt);
+                    CurrPage.DhxSequence.SetFloatingSequences(DayPlanningSequenceMgt.BuildFloatingSequencesJson(JobNo, JobTaskNo, ''));
                     PushHolidaysData(EarliestDate, LatestDate);
                     CurrPage.DhxSequence.SetDayOffColors(VisualDefaultSettings.GetWeekendColor(), VisualDefaultSettings.GetHolidayColor());
                     // Hover/tooltip popup background/font colour - codeunit 50609's
@@ -255,6 +256,7 @@ page 50711 "Day Planning Sequence Part"
 
         DayPlanningSequenceMgt.BuildSectionsAndEventsJson(JobNo, JobTaskNo, SectionsJsonTxt, EventsJsonTxt, EarliestDate, LatestDate);
         CurrPage.DhxSequence.RefreshTimeline(SectionsJsonTxt, EventsJsonTxt, EarliestDate, LatestDate);
+        CurrPage.DhxSequence.SetFloatingSequences(DayPlanningSequenceMgt.BuildFloatingSequencesJson(JobNo, JobTaskNo, ''));
         PushHolidaysData(EarliestDate, LatestDate);
         PushNewSequenceDefaults();
     end;
