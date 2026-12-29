@@ -1800,11 +1800,12 @@ class CapacityPlanningOverview {
         const maxBarPx = 174;
         const cc = this.capColors();
         const hoursText = n => (Math.round(n * 100) / 100) + 'h';
-        const seg = function (value, colorHex, segKey, borderHex, proposed = false) {
+        const seg = function (value, colorHex, segKey, borderHex, proposed = false, bottom = null) {
             if (!(value > 0)) return '';
             const h = value / maxVal * maxBarPx;
             return '<div class="cpo-daily-chart-segment' + (proposed ? ' cpo-new-order-segment' : '') +
                 '" data-seg="' + cpoEsc(segKey) + '" style="height:' + h + 'px;background-color:' + cpoEsc(colorHex || '#ccc') + ';' +
+                (bottom === null ? '' : 'bottom:' + (bottom / maxVal * maxBarPx) + 'px;') +
                 (borderHex ? 'box-shadow:inset 0 0 0 1.5px ' + cpoEsc(borderHex) + ';' : '') + '"></div>';
         };
         return data.map(x => {
@@ -1825,7 +1826,9 @@ class CapacityPlanningOverview {
             const skills = [...new Set([...self.skills, ...Object.keys(x.unassignedBySkill), ...Object.keys(x.newRequestBySkill)])];
             for (const sk of skills) rStack += seg(x.unassignedBySkill[sk], self.skillMeta(sk).color, 'skill:' + sk);
             // The inspected order is a separate, striped stack at the top, retaining its skill colours.
-            for (const sk of skills) rStack += seg(x.newRequestBySkill[sk], self.skillMeta(sk).color, 'skill:' + sk, null, true);
+            // Floating mode: each floating skill is placed beside the bar, see floatSegmentBottoms.
+            const bottoms = self.fl ? self.floatSegmentBottoms(x, skills) : {};
+            for (const sk of skills) rStack += seg(x.newRequestBySkill[sk], self.skillMeta(sk).color, 'skill:' + sk, null, true, bottoms[sk] ?? null);
             const shortageBar = x.shortage > 0 ? '<div class="cpo-daily-chart-shortage" aria-label="Overall shortage ' +
                 hoursText(x.shortage) + '"></div>' : '';
             const column = (kind, label, stack) => '<div class="cpo-daily-chart-col" data-summary-kind="' + kind +

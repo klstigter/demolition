@@ -518,6 +518,25 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
         return F.newRequestByDay(items, this.dates.length, this.skills);
     };
 
+    /// Bottom (in hours from the baseline) of each floating skill in the R bar: its top is level with the top of the same
+    /// skill in the Day Planning bar. A skill without open Day Planning hours that day goes on top of the bar. A segment
+    /// that would overlap the floating one below it moves up.
+    P.floatSegmentBottoms = function (x, skills) {
+        const bottoms = {}, unmatched = [];
+        let existingTop = x.assignedRequest, floatTop = 0;
+        skills.forEach(function (sk) {
+            const existing = x.unassignedBySkill[sk] || 0, hours = x.newRequestBySkill[sk] || 0;
+            existingTop += existing;
+            if (!(hours > 0)) return;
+            if (!(existing > 0)) { unmatched.push(sk); return; }
+            bottoms[sk] = Math.max(existingTop - hours, floatTop);
+            floatTop = bottoms[sk] + hours;
+        });
+        floatTop = Math.max(floatTop, existingTop);
+        unmatched.forEach(function (sk) { bottoms[sk] = floatTop; floatTop += x.newRequestBySkill[sk]; });
+        return bottoms;
+    };
+
     wrap('workOrderExtraCurrent', function (orig) {
         const extra = orig.call(this);
         this.floatNewRequestByDay().forEach(function (day, i) {
