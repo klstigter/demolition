@@ -107,6 +107,10 @@
 
 /* section 3: the new-request layer = dashed outline + violet hatch (distinct from existing work) */
 .cpo-fl-mode .cpo-new-order-segment{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 3px,rgba(122,63,176,.55) 3px 5px,transparent 5px 8px);box-shadow:none;outline:1.5px dashed #5b2a86;outline-offset:-1.5px}
+/* R bar: the floating part is its own full-width bar, starting at the middle of the existing Day Planning bar.
+   Its vertical position (bottom) is set per skill by floatSegmentBottoms. */
+.cpo-fl-mode .cpo-daily-chart-stack{position:relative}
+.cpo-fl-mode .cpo-daily-chart-stack .cpo-new-order-segment{position:absolute;left:50%}
 
 .cpo-fl-tip-warnings{padding-top:6px}
 .cpo-fl-tip-warn{color:#8a5a00}
