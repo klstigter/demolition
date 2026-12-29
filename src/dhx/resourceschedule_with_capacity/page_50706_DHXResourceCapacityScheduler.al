@@ -105,6 +105,7 @@ page 50706 "Resource Scheduler - TimeLine"
                         VisualDefaultSettings.GetTooltipFontColor(),
                         VisualDefaultSettings.GetCapacityFontColor());
                     CurrPage.DhxScheduler.SetBarColors(ColorsJsonTxt);
+                    CurrPage.DhxScheduler.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
                     CurrPage.DhxScheduler.SetSkillFontBorderColors(DHXDataHandler.BuildSkillFontBorderColorsJson());
                     PushResourceFilterInfo();
                     PushDayOffInfo();

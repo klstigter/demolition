@@ -1643,6 +1643,7 @@ page 50620 "Gantt Demo DHX 2"
         // hover/tooltip text). Same call-every-LoadAllData convention as SetBarFontColor/
         // SetDayOffColors/SetGanttTaskBarDefaults above.
         CurrPage.DHXGanttControl2.SetTooltipColors(VisualDefaultSettings.GetTooltipBackgroundColor(), VisualDefaultSettings.GetTooltipFontColor());
+        CurrPage.DHXGanttControl2.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
 
         GanttChartDataHandler.GetDateRange(Setup, AnchorDate, StartDate, EndDate);
 

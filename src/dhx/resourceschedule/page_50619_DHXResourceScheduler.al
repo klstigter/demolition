@@ -57,6 +57,7 @@ page 50619 "Resource Calendar"
                     // Hover/tooltip popup background/font colour - codeunit 50609's
                     // GetTooltipBackgroundColor/GetTooltipFontColor.
                     CurrPage.DhxScheduler.SetTooltipColors(VisualDefaultSettings.GetTooltipBackgroundColor(), VisualDefaultSettings.GetTooltipFontColor());
+                    CurrPage.DhxScheduler.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
                 end;
 
                 trigger OnAfterInit()

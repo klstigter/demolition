@@ -48,6 +48,7 @@ page 50681 "Requested vs Capacity Daily"
                     trigger ControlReady()
                     begin
                         ChartReady := true;
+                        CurrPage.DhxBarChart.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
                         RefreshChart();
                     end;
 

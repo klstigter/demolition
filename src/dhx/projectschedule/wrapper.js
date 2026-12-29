@@ -1827,6 +1827,8 @@ function _secTipShow(id, e) {
     var entry = _secTip.cache[id];
     if (!entry || !entry.data) return;
     _secTip.el.innerHTML = _secTipHtml(entry.data);
+    // Count the setup's tooltip delay (tooltipDelay.js) from the start of the hover, not from the data's arrival
+    _secTip.el.style.animationDelay = (_secTip.since - Date.now()) + 'ms';
     _secTip.el.style.display = 'block';
     _secTipPosition(e || _secTip.lastMove || { clientX: 0, clientY: 0 });
 }
@@ -1859,6 +1861,7 @@ function setupSectionTooltip() {
 
         _secTipHide();
         _secTip.current = id;
+        _secTip.since = Date.now();
         _secTip.timer = setTimeout(function () {
             var entry = _secTip.cache[id];
             if (entry && Date.now() - entry.at < SEC_TIP_TTL_MS) _secTipShow(id);

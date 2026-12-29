@@ -557,6 +557,7 @@ function ShowSummaryTip(e) {
     if (contextMenuEl) { HideSummaryTip(); return; } // no tooltip while the popup is open
     if (!summaryTipEl) {
         summaryTipEl = document.createElement("div");
+        summaryTipEl.className = "bc-hover-tip"; // delayed by tooltipDelay.js
         summaryTipEl.style.cssText = "display:none;position:fixed;z-index:20000;border:1px solid #d7d7d7;border-radius:6px;" +
             "box-shadow:0 4px 16px rgba(0,0,0,.15);padding:8px 10px;font-size:11px;max-width:280px;pointer-events:none;" +
             "font-family:'Segoe UI',sans-serif";

@@ -353,6 +353,7 @@ page 50722 "Capacity Planning Overview"
             VisualDefaultSettings.GetHolidayColor(),
             GanttChartDataHandler.GetHolidaysAsJson(Today() - 7, Today() + 400));
         CurrPage.DhxCpo.SetColors(ColorsJsonTxt);
+        CurrPage.DhxCpo.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
     end;
 
     /// <summary>

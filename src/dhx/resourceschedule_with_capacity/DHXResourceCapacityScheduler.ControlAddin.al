@@ -16,6 +16,7 @@ controladdin DHXResourceCapacityScheduleAddin
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/resourceschedule_with_capacity/wrapper.js';
 
     StartupScript = 'src/dhx/resourceschedule_with_capacity/startupScript.js';
@@ -55,4 +56,6 @@ controladdin DHXResourceCapacityScheduleAddin
     procedure getAllSections();
     procedure SetSectionStats(sectionId: Text; statsJson: Text);
     procedure SetResourceFilterInfo(resNo: Text; resName: Text; periodFrom: Text; periodTo: Text; skillFilter: Text);
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

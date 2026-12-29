@@ -14,6 +14,7 @@ controladdin DHXProjectScheduleAddin
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/projectschedule/wrapper.js';
 
     StartupScript = 'src/dhx/projectschedule/startupScript.js';
@@ -77,4 +78,6 @@ controladdin DHXProjectScheduleAddin
     // Called once a pending background-task result was actually delivered into the control
     // add-in, so JS can stop its poll burst early instead of waiting out the full timeout.
     procedure StopSectionsPolling();
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

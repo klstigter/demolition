@@ -14,6 +14,7 @@ controladdin DHXResourceScheduleAddin
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/resourceschedule/wrapper.js';
 
     StartupScript = 'src/dhx/resourceschedule/startupScript.js';
@@ -46,4 +47,6 @@ controladdin DHXResourceScheduleAddin
     // #res-filter-tooltip-popup (wrapper.js). Same convention as SetBarFontColor above.
     procedure SetTooltipColors(backgroundColorHex: Text; fontColorHex: Text);
 
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

@@ -541,6 +541,7 @@ xmlport 50734 DemoData
                 fieldelement(GTBHeightPx; DailyOptimizerSetup."GTB Height (px)") { }
                 fieldelement(TooltipBackgroundColor; DailyOptimizerSetup."Tooltip Background Color") { FieldValidate = No; }
                 fieldelement(TooltipFontColor; DailyOptimizerSetup."Tooltip Font Color") { FieldValidate = No; }
+                fieldelement(TooltipDelaySec; DailyOptimizerSetup."Tooltip Delay (sec.)") { FieldValidate = No; MinOccurs = Zero; }
 
                 trigger OnBeforeInsertRecord()
                 begin

@@ -390,6 +390,22 @@ codeunit 50609 "Visual Default Settings"
     end;
 
     /// <summary>
+    /// Milliseconds the mouse must rest on an item before its hover tooltip appears in the DHX
+    /// control add-ins. "Daily Optimizer Setup"."Tooltip Delay (sec.)" when the singleton exists
+    /// and the value is above 0, else GetDefaultTooltipDelay().
+    /// </summary>
+    procedure GetTooltipDelayMs(): Integer
+    var
+        DailyOptimizerSetup: Record "Daily Optimizer Setup";
+    begin
+        if DailyOptimizerSetup.Get() then
+            if DailyOptimizerSetup."Tooltip Delay (sec.)" > 0 then
+                exit(Round(DailyOptimizerSetup."Tooltip Delay (sec.)" * 1000, 1));
+
+        exit(Round(GetDefaultTooltipDelay() * 1000, 1));
+    end;
+
+    /// <summary>
     /// Public getters for this codeunit's own built-in default colours - exposed only so page
     /// 50654's "Reset to default" action can restore a user's setup override back to these
     /// defaults without duplicating the hex literals on the page. The underlying Tok labels stay
@@ -478,6 +494,12 @@ codeunit 50609 "Visual Default Settings"
     procedure GetDefaultTooltipFontColor(): Text
     begin
         exit(TooltipFontColorTok);
+    end;
+
+    /// <summary>Default hover tooltip delay in seconds.</summary>
+    procedure GetDefaultTooltipDelay(): Decimal
+    begin
+        exit(1);
     end;
 
     procedure GetDefaultGanttTaskBarColor(): Text

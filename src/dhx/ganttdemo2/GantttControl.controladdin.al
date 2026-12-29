@@ -11,6 +11,7 @@ controladdin "DHX Gantt Control 2"
     HorizontalShrink = true;
     Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Sequence.png', 'images/AssignmentBoard.png', 'images/Set_Capacity.png', 'images/Skill.png', 'images/Capacity.png', 'images/Absence.png', 'images/ResourceScheduler.png', 'images/Calendar.png', 'images/Day_Planning.png';
     Scripts = 'src/dhx/dhtmlxgantt.js',
+              'src/dhx/tooltipDelay.js',
               'src/dhx/ganttdemo2/wrapper.js';
 
     StyleSheets = 'src/dhx/dhtmlxgantt.css',
@@ -105,4 +106,6 @@ controladdin "DHX Gantt Control 2"
     // Called once a pending background-task result was actually delivered into the control
     // add-in, so JS can stop its poll burst early instead of waiting out the full timeout.
     procedure StopResourcePanelPolling();
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }
