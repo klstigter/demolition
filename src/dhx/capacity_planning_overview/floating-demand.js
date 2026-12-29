@@ -708,6 +708,19 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
                     const iso = bar && bar.querySelector('[data-cpo-date]')?.getAttribute('data-cpo-date');
                     if (iso) this.floatSetAnchor(iso);
                 });
+                // Double-click on a slot bar: its Floating Request card. The pointer capture of the drag gesture
+                // retargets the event to the host, so the bar is looked up by position. Aggregate bars
+                // (Total order / skill rows) stand for several requests and open nothing.
+                host.addEventListener('dblclick', (e) => {
+                    if (!this.fl || !this.woScheduler) return;
+                    const node = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cpo-wo-request-event');
+                    const id = node && (node.getAttribute('event_id') || node.dataset.eventId);
+                    const slot = id && this.woScheduler.getEvent(id)?.floatSlot;
+                    if (!slot) return;
+                    e.preventDefault(); e.stopPropagation();
+                    const tip = document.getElementById('cpo-event-tip'); if (tip) tip.style.display = 'none';
+                    Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('OnOpenFloatingRequestCard', [slot.id]);
+                }, true);
             }
         }
     };

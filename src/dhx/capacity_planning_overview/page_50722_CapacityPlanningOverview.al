@@ -198,6 +198,24 @@ page 50722 "Capacity Planning Overview"
                     CurrPage.DhxCpo.ShowAcceptanceResult(ResultJson);
                 end;
 
+                trigger OnOpenFloatingRequestCard(EntryNo: Integer)
+                var
+                    FloatingRequest: Record "Floating Request";
+                    CurrentRequest: Record "Floating Request";
+                    OldVersionNo: Integer;
+                begin
+                    if not FloatingRequest.Get(EntryNo) then
+                        exit;
+                    OldVersionNo := FloatingRequest."Version No.";
+                    FloatingRequest.SetRecFilter();
+                    Page.RunModal(Page::"Floating Request Card", FloatingRequest);
+                    // refresh only after a change or delete, so viewing keeps the selection and scroll
+                    if CurrentRequest.Get(EntryNo) then
+                        if CurrentRequest."Version No." = OldVersionNo then
+                            exit;
+                    RefreshData();
+                end;
+
                 #endregion Floating requests (pass 2)
 
                 #region Background-loaded remaining other-Work-Order data (Section 4 pagination)

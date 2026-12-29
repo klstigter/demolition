@@ -37,6 +37,7 @@ permissionset 50600 Demolition
         codeunit "Floating Request CPO Json" = X,
         codeunit "Floating Accept Preview Run" = X,
         page "Floating Requests" = X,
+        page "Floating Request Card" = X,
         page "Floating Quick Request" = X,
         query "Floating Proposed Skill Hours" = X,
         tabledata "Demo Data Scenarios Opt" = RIMD,
