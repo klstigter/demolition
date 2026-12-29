@@ -1202,6 +1202,73 @@ codeunit 60040 "Floating Request Tests"
         AssertAreEqual('ORD-X', DayPlanning."Order Intake No.", 'Order intake copied.');
     end;
 
+    [Test]
+    procedure NewSequenceAlwaysTakesANewNumberForNonOverlappingPeriods()
+    var
+        SequenceMgt: Codeunit "Day Planning Sequence Mgt.";
+    begin
+        Initialize();
+        AssertAreEqual(1, SequenceMgt.GenerateSequence(TestJobNo, TestTaskNo, CopyStr(SkillA, 1, 10), TemplateCode, D(11, 1, 2027), D(13, 1, 2027), '', ''), 'First batch.');
+        AssertAreEqual(2, SequenceMgt.GenerateSequence(TestJobNo, TestTaskNo, CopyStr(SkillA, 1, 10), TemplateCode, D(8, 2, 2027), D(10, 2, 2027), '', ''), 'Other month.');
+        AssertAreEqual(3, SequenceMgt.GenerateSequence(TestJobNo, TestTaskNo, CopyStr(SkillA, 1, 10), TemplateCode, D(18, 1, 2027), D(20, 1, 2027), '', ''), 'Third batch.');
+
+        AssertSequenceLines(1, D(11, 1, 2027), D(13, 1, 2027));
+        AssertSequenceLines(2, D(8, 2, 2027), D(10, 2, 2027));
+        AssertSequenceLines(3, D(18, 1, 2027), D(20, 1, 2027));
+    end;
+
+    [Test]
+    procedure NewSequenceSkipsNumberHeldByFloatingRequest()
+    var
+        SequenceMgt: Codeunit "Day Planning Sequence Mgt.";
+        FloatingMgt: Codeunit "Floating Request Mgt.";
+    begin
+        Initialize();
+        FloatingMgt.QuickCreate(TestJobNo, TestTaskNo, SkillA, 1, 3, 0D, D(31, 1, 2027), 0T, 0T);
+
+        AssertAreEqual(2, SequenceMgt.GenerateSequence(TestJobNo, TestTaskNo, CopyStr(SkillA, 1, 10), TemplateCode, D(11, 1, 2027), D(13, 1, 2027), '', ''), 'Sequence 1 is held by the Floating Request.');
+    end;
+
+    [Test]
+    procedure FloatingOnlySequenceListedUntilDayPlanningExists()
+    var
+        SequenceMgt: Codeunit "Day Planning Sequence Mgt.";
+        FloatingMgt: Codeunit "Floating Request Mgt.";
+        Entries: JsonArray;
+        Entry: JsonToken;
+        Value: JsonToken;
+    begin
+        Initialize();
+        FloatingMgt.QuickCreate(TestJobNo, TestTaskNo, SkillA, 1, 3, 0D, D(31, 1, 2027), 0T, 0T);
+
+        Entries.ReadFrom(SequenceMgt.BuildFloatingSequencesJson(TestJobNo, '', ''));
+        AssertAreEqual(1, Entries.Count(), 'One Floating Request only sequence.');
+        Entries.Get(0, Entry);
+        Entry.AsObject().Get('sequenceNo', Value);
+        AssertAreEqual(1, Value.AsValue().AsInteger(), 'Sequence number.');
+        Entry.AsObject().Get('skill', Value);
+        AssertAreEqual(SkillA, Value.AsValue().AsText(), 'Skill.');
+
+        SequenceMgt.InsertRequestedSlot(TestJobNo, TestTaskNo, SkillA, 1, D(11, 1, 2027), 070000T, 160000T, 60, 8, '', 0, '');
+
+        Clear(Entries);
+        Entries.ReadFrom(SequenceMgt.BuildFloatingSequencesJson(TestJobNo, '', ''));
+        AssertAreEqual(0, Entries.Count(), 'The number now has a Day Planning line.');
+    end;
+
+    local procedure AssertSequenceLines(SequenceNo: Integer; FromDate: Date; ToDate: Date)
+    var
+        DayPlanning: Record "Day Planning";
+    begin
+        DayPlanning.SetRange("Job No.", TestJobNo);
+        DayPlanning.SetRange("Job Task No.", TestTaskNo);
+        DayPlanning.SetRange(Skill, SkillA);
+        DayPlanning.SetRange("Sequence No.", SequenceNo);
+        AssertAreEqual(3, DayPlanning.Count(), StrSubstNo('Sequence %1 holds only its own lines.', SequenceNo));
+        DayPlanning.SetRange("Plan Date", FromDate, ToDate);
+        AssertAreEqual(3, DayPlanning.Count(), StrSubstNo('Sequence %1 lines are in its own period.', SequenceNo));
+    end;
+
     // ---------------------------------------------------------------------------------------------------
     // Order-intake UI (smoke tests through TestPage)
     // ---------------------------------------------------------------------------------------------------

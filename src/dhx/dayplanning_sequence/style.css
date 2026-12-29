@@ -21,10 +21,27 @@
 }
 
 #dpsFilterSlot {
-    margin-right: auto;
     display: flex;
     align-items: center;
     gap: 4px;
+}
+
+/* Always present (fills the space left of the buttons); text only when there is something to say. */
+#dpsFloatingNote {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #637084;
+}
+
+#dpsFloatingNote img {
+    width: 16px;
+    height: 16px;
+    margin-right: 5px;
+    vertical-align: middle;
 }
 
 .dps-filter-icon,

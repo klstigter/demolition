@@ -10,7 +10,7 @@ controladdin DHXDayPlanningSequenceAddin
     HorizontalStretch = true;
     HorizontalShrink = true;
 
-    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Job.png', 'images/Task.png', 'images/Focus.png';
+    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Job.png', 'images/Task.png', 'images/Focus.png', 'images/Info.png';
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
@@ -65,6 +65,8 @@ controladdin DHXDayPlanningSequenceAddin
     procedure SetNewSequenceDefaults(skillCode: Text; templateCode: Text);
     // Standalone page 50712 only: opens the "New sequence" dialog right away, Project/Task pre-filled.
     procedure OpenNewSequence(jobNo: Text; jobTaskNo: Text);
+    // Toolbar note: sequence numbers held only by an outstanding Floating Request (codeunit 50695 BuildFloatingSequencesJson).
+    procedure SetFloatingSequences(floatingJson: Text);
     procedure LoadData(eventsJson: Text);
     procedure RefreshTimeline(sectionsJson: Text; eventsJson: Text; anchorDate: Date; latestDate: Date);
     procedure LoadHolidaysData(holidaysJsonTxt: Text);
