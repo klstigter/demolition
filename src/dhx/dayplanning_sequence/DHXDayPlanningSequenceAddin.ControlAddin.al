@@ -14,6 +14,7 @@ controladdin DHXDayPlanningSequenceAddin
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/dayplanning_sequence/wrapper.js';
 
     StartupScript = 'src/dhx/dayplanning_sequence/startupScript.js';
@@ -74,4 +75,6 @@ controladdin DHXDayPlanningSequenceAddin
     procedure SetTooltipColors(backgroundColorHex: Text; fontColorHex: Text);
     // Standalone page 50712 only: active Job/Task/Skill/Resource filter text, for the filter icon state.
     procedure SetFilterInfo(jobFilter: Text; jobTaskFilter: Text; skillFilter: Text; resourceFilter: Text; periodFrom: Text; periodTo: Text);
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

@@ -19,6 +19,7 @@ controladdin DHXRequestAssignmentAddin
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/request_assignment/wrapper.js';
 
     StartupScript = 'src/dhx/request_assignment/startupScript.js';
@@ -114,4 +115,6 @@ controladdin DHXRequestAssignmentAddin
     // itself. Same shape as ganttdemo2's OnPollResourcePanelResult / projectschedule's
     // OnPollSectionsResult.
     event OnPollDayTaskLinesResult();
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

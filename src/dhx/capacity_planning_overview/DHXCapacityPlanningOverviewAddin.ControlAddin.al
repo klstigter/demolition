@@ -31,6 +31,7 @@ controladdin DHXCapacityPlanningOverviewAddin
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/suite.js',
         'src/dhx/GlobalFunction.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/capacity_planning_overview/capacityPlanningOverview.js',
         'src/dhx/capacity_planning_overview/demand-hierarchy.js',
         'src/dhx/capacity_planning_overview/sequence-details.js',
@@ -118,4 +119,6 @@ controladdin DHXCapacityPlanningOverviewAddin
     event OnPreviewAcceptance(PayloadJsonTxt: Text);
     // Confirmed in the review dialog, same payload -> AL AcceptJson -> refresh + ShowAcceptanceResult.
     event OnAcceptFloating(PayloadJsonTxt: Text);
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

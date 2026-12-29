@@ -12,6 +12,7 @@ controladdin DHXBarChartAddin_daily
 
     Scripts =
         'src/dhx/suite.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/barchart_daily/wrapper.js';
 
     StartupScript = 'src/dhx/barchart_daily/startupScript.js';
@@ -58,4 +59,6 @@ controladdin DHXBarChartAddin_daily
     event OnNextClicked();
 
     procedure LoadData(ChartDataJson: Text);
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

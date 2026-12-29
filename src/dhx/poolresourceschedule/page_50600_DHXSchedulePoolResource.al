@@ -70,6 +70,7 @@ page 50600 "DHX Scheduler (Pool Resource)"
                         VisualDefaultSettings.GetTooltipBackgroundColor(), VisualDefaultSettings.GetTooltipFontColor(),
                         VisualDefaultSettings.GetCapacityFontColor(), VisualDefaultSettings.GetAbsenceColor());
                     CurrPage.DhxScheduler.SetBarColors(ColorsJsonTxt);
+                    CurrPage.DhxScheduler.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
                     AnchorDate := startDate;
                     PushResourceFilterInfo(startDate, endDate);
                     PushDayOffInfo(startDate, endDate);

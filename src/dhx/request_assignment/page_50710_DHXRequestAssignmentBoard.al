@@ -30,6 +30,7 @@ page 50710 "DHX Request Assignment Board"
                         VisualDefaultSettings.GetHolidayColor(),
                         GanttChartDataHandler.GetHolidaysAsJson(Today() - 7, Today() + 400));
                     CurrPage.DhxScheduler.SetColors(ColorsJsonTxt);
+                    CurrPage.DhxScheduler.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
                     // Work-Hour Templates for the "Modify sequence" panel - reuses codeunit 50695's
                     // BuildTemplatesJson as-is (same JSON page 50711 sends to its own add-in). A
                     // one-time load, not part of RefreshPlanningData, since the template list

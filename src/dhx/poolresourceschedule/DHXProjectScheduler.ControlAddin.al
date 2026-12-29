@@ -14,6 +14,7 @@ controladdin DHXPoolResourceScheduleAddin
     Scripts =
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/GlobalFunction.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/poolresourceschedule/wrapper.js';
 
     StartupScript = 'src/dhx/poolresourceschedule/startupScript.js';
@@ -51,4 +52,6 @@ controladdin DHXPoolResourceScheduleAddin
     procedure SetResourceFilterInfo(resNo: Text; resName: Text; periodFrom: Text; periodTo: Text; skillFilter: Text);
     procedure SetBarColors(ColorsJson: Text);
     procedure SetDayOffInfo(weekendColorHex: Text; holidayColorHex: Text; holidaysJsonTxt: Text);
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

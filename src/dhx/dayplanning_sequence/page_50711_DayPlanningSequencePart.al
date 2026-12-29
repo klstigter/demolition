@@ -46,6 +46,7 @@ page 50711 "Day Planning Sequence Part"
                     // Hover/tooltip popup background/font colour - codeunit 50609's
                     // GetTooltipBackgroundColor/GetTooltipFontColor.
                     CurrPage.DhxSequence.SetTooltipColors(VisualDefaultSettings.GetTooltipBackgroundColor(), VisualDefaultSettings.GetTooltipFontColor());
+                    CurrPage.DhxSequence.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
                 end;
 
                 /// <summary>

@@ -312,6 +312,11 @@ page 50654 "Daily Optimizer Setup"
                 {
                     Caption = 'Hover / Tooltip Popup';
 
+                    field("Tooltip Delay (sec.)"; Rec."Tooltip Delay (sec.)")
+                    {
+                        ApplicationArea = All;
+                        ToolTip = 'Seconds the mouse must rest on an item before its tooltip appears in the planning boards. Decimals are allowed down to 0.001 (1 millisecond), e.g. 0.003 for practically immediate. Reopen the board to apply a change.';
+                    }
                     usercontrol(CfTooltipBackgroundColor; DHXColorFieldAddin)
                     {
                         ApplicationArea = All;
@@ -671,6 +676,7 @@ page 50654 "Daily Optimizer Setup"
                         Rec."Bar Font Color" := VisualDefaultSettings.GetDefaultBarFontColor();
                         Rec."Tooltip Background Color" := VisualDefaultSettings.GetDefaultTooltipBackgroundColor();
                         Rec."Tooltip Font Color" := VisualDefaultSettings.GetDefaultTooltipFontColor();
+                        Rec."Tooltip Delay (sec.)" := VisualDefaultSettings.GetDefaultTooltipDelay();
                         Rec."Weekend Color" := VisualDefaultSettings.GetDefaultWeekendColor();
                         Rec."Holiday Color" := VisualDefaultSettings.GetDefaultHolidayColor();
                         Rec."GTB Color" := VisualDefaultSettings.GetDefaultGanttTaskBarColor();
@@ -783,6 +789,10 @@ page 50654 "Daily Optimizer Setup"
         if not Rec.Get() then begin
             Rec.Init();
             Rec.Insert();
+        end;
+        if Rec."Tooltip Delay (sec.)" = 0 then begin
+            Rec."Tooltip Delay (sec.)" := VisualDefaultSettings.GetDefaultTooltipDelay();
+            Rec.Modify();
         end;
     end;
 

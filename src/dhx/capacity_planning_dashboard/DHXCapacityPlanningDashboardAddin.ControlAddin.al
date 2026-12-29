@@ -43,6 +43,7 @@ controladdin DHXCapacityPlanningDashboardAddin
         'src/dhx/dhtmlxscheduler.js',
         'src/dhx/suite.js',
         'src/dhx/GlobalFunction.js',
+        'src/dhx/tooltipDelay.js',
         'src/dhx/capacity_planning_overview/capacityPlanningOverview.js',
         'src/dhx/capacity_planning_dashboard/capacityPlanningDashboard.js',
         'src/dhx/capacity_planning_dashboard/wrapper.js';
@@ -109,4 +110,6 @@ controladdin DHXCapacityPlanningDashboardAddin
     // REMOVED 2026-09-11 - see wrapper.js's own doc comment on why this tile no longer needs it
     // (Section 4's new SQL-aggregated data is small enough company-wide that it never needs paging).
     // page 50722's own controladdin (DHXCapacityPlanningOverviewAddin) keeps these unchanged.
+    // Milliseconds the mouse must rest on an item before its tooltip appears (src/dhx/tooltipDelay.js).
+    procedure SetTooltipDelay(DelayMs: Integer);
 }

@@ -298,6 +298,24 @@ table 50605 "Daily Optimizer Setup"
                 RestoreColorDefaultOnClear(Rec."Tooltip Font Color", xRec."Tooltip Font Color", VisualDefaultSettings.GetDefaultTooltipFontColor());
             end;
         }
+
+        // Seconds the mouse must rest on an item before its hover tooltip appears in the DHX planning
+        // boards. 0 means "not set" (rows created before this field existed).
+        field(89; "Tooltip Delay (sec.)"; Decimal)
+        {
+            Caption = 'Tooltip Delay (sec.)';
+            DataClassification = CustomerContent;
+            InitValue = 1;
+            MinValue = 0;
+            MaxValue = 10;
+            DecimalPlaces = 0 : 3;
+
+            trigger OnValidate()
+            begin
+                if Rec."Tooltip Delay (sec.)" = 0 then
+                    Rec."Tooltip Delay (sec.)" := VisualDefaultSettings.GetDefaultTooltipDelay();
+            end;
+        }
     }
 
     keys

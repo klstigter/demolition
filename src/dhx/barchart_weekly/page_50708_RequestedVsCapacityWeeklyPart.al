@@ -41,6 +41,7 @@ page 50708 "Requested vs Capacity Weekly P"
                 trigger ControlReady()
                 begin
                     ChartReady := true;
+                    CurrPage.DhxBarChart.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
                     RefreshChart();
                 end;
 
@@ -122,8 +123,6 @@ page 50708 "Requested vs Capacity Weekly P"
     end;
 
     local procedure RefreshPeriod()
-    var
-        VisualDefaultSettings: Codeunit "Visual Default Settings";
     begin
         PeriodLabelText := CopyStr(VisualDefaultSettings.FormatWeekPeriodText(PeriodStartDate), 1, MaxStrLen(PeriodLabelText));
 
@@ -164,6 +163,7 @@ page 50708 "Requested vs Capacity Weekly P"
 
     var
         SkillCapacityAnalysisMgt: Codeunit "Skill Capacity Analysis Mgt.";
+        VisualDefaultSettings: Codeunit "Visual Default Settings";
         PeriodStartDate: Date;
         ChartReady: Boolean;
         PeriodLabelText: Text[50];

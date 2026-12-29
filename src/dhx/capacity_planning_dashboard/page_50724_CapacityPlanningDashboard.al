@@ -178,6 +178,7 @@ page 50724 "Capacity Planning Dashboard"
             VisualDefaultSettings.GetTooltipBackgroundColor(),
             VisualDefaultSettings.GetTooltipFontColor());
         CurrPage.DhxCpoDash.SetColors(ColorsJsonTxt);
+        CurrPage.DhxCpoDash.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
     end;
 
     /// <summary>

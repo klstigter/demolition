@@ -98,6 +98,7 @@ page 50621 "DHX Scheduler (Project)"
                         VisualDefaultSettings.GetTooltipBackgroundColor(),
                         VisualDefaultSettings.GetTooltipFontColor());
                     CurrPage.DhxScheduler.SetBarColors(ColorsJsonTxt);
+                    CurrPage.DhxScheduler.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
                     PushDayOffInfo(startDate, endDate);
                     // This scheduler has no separate Capacity bar/event of its own - every bar is
                     // a Day Planning bar and therefore always skill-bearing, so bar text/border
