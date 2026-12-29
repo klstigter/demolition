@@ -1704,7 +1704,8 @@ class CapacityPlanningOverview {
             self.skills.forEach(function (sk) { unassignedBySkill[sk] = 0; });
             let assignedRequest = 0, request = 0;
             (self.db.dayPlanningLines || []).forEach(function (line) {
-                if (hasInspectedWO && line.workOrderNo === woNo) return;
+                // Floating mode: the task's own Day Planning lines are existing request, only its floating slots are new.
+                if (hasInspectedWO && !self.fl && line.workOrderNo === woNo) return;
                 if (self.dplDayIndex(line) !== i) return;
                 const req = Number(line.requestedHours) || 0;
                 const ass = Math.min(req, Number(line.assignedHours) || 0);
@@ -1769,8 +1770,9 @@ class CapacityPlanningOverview {
 
     // The existing chart baseline excludes the inspected work order. Add its current
     // requested hours exactly once, following local placement rather than persisted dates.
+    // Floating mode: the baseline already holds the order's own lines; only the floating slots are added.
     dailyCapacityProjection(baseline, plan = null) {
-        const extra = this.workOrderExtraCurrent();
+        const extra = this.fl ? this.floatNewRequestByDay() : this.workOrderExtraCurrent();
         if (plan?.valid && plan.changed) {
             for (const move of plan.moves) {
                 const { skill } = move.x.seq;

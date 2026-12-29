@@ -512,11 +512,15 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
 
     // ------------------------------------------------------------------ section 3 (graph)
 
+    /// Outstanding floating hours per day and skill, at the slots' current positions.
+    P.floatNewRequestByDay = function () {
+        const items = this.demandOccurrences().map(function (x) { return { index: x.index, skill: x.skill, hours: x.hours }; });
+        return F.newRequestByDay(items, this.dates.length, this.skills);
+    };
+
     wrap('workOrderExtraCurrent', function (orig) {
         const extra = orig.call(this);
-        const items = this.demandOccurrences().map(function (x) { return { index: x.index, skill: x.skill, hours: x.hours }; });
-        const add = F.newRequestByDay(items, this.dates.length, this.skills);
-        add.forEach(function (day, i) {
+        this.floatNewRequestByDay().forEach(function (day, i) {
             Object.keys(day).forEach(function (sk) { if (extra[i]) extra[i][sk] = (extra[i][sk] || 0) + day[sk]; });
         });
         return extra;
