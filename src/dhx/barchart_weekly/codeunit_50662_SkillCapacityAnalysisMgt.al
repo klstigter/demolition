@@ -940,7 +940,7 @@ codeunit 50662 "Skill Capacity Analysis Mgt."
         CurrDate := DateFrom;
         while CurrDate <= DateTo do begin
             CalcAssignedSplitForResourceSet(CurrDate, ResourceSet, SkillCode, DayAssignedInternal, DayAssignedExternal);
-            CalcCapacitySplitForResourceSet(CurrDate, ResourceSet, SkillCode, DayCapacityInternal, DayCapacityExternal, DayCapacityExternalMandatory);
+            CalcCapacitySplitForResourceSet(CurrDate, ResourceSet, DayCapacityInternal, DayCapacityExternal, DayCapacityExternalMandatory);
             AssignedInternal += DayAssignedInternal;
             AssignedExternal += DayAssignedExternal;
             CapacityInternal += DayCapacityInternal;
@@ -997,7 +997,7 @@ codeunit 50662 "Skill Capacity Analysis Mgt."
         CurrDate := DateFrom;
         while CurrDate <= DateTo do begin
             CalcAssignedSplitForResourceSet(CurrDate, ResourceSet, '', DayAssignedInternal, DayAssignedExternal);
-            CalcCapacitySplitForResourceSet(CurrDate, ResourceSet, '', DayCapacityInternal, DayCapacityExternal, DayCapacityExternalMandatory);
+            CalcCapacitySplitForResourceSet(CurrDate, ResourceSet, DayCapacityInternal, DayCapacityExternal, DayCapacityExternalMandatory);
             AssignedInternal += DayAssignedInternal;
             AssignedExternal += DayAssignedExternal;
             CapacityInternal += DayCapacityInternal;
@@ -1065,7 +1065,7 @@ codeunit 50662 "Skill Capacity Analysis Mgt."
     /// just skips any "Resource No." not in ResourceSet when accumulating capacity/assigned
     /// totals.
     /// </summary>
-    local procedure CalcCapacitySplitForResourceSet(PlanDate: Date; var ResourceSet: Dictionary of [Code[20], Boolean]; SkillCode: Code[10]; var InternalCapacity: Decimal; var ExternalCapacity: Decimal; var ExternalCapacity_mandatory: Decimal)
+    local procedure CalcCapacitySplitForResourceSet(PlanDate: Date; var ResourceSet: Dictionary of [Code[20], Boolean]; var InternalCapacity: Decimal; var ExternalCapacity: Decimal; var ExternalCapacity_mandatory: Decimal)
     var
         Resource: Record Resource;
         ResourceCapacityTotals: Dictionary of [Code[20], Decimal];
@@ -1093,11 +1093,10 @@ codeunit 50662 "Skill Capacity Analysis Mgt."
         GResCapacityBuf.Reset();
 
         if ResourceCapacityTotals.Keys().Count > 0 then begin
+            // Free capacity nets ALL assigned hours of the resource, whatever the skill.
             GDayPlanningBuf.Reset();
             GDayPlanningBuf.SetRange("Plan Date", PlanDate);
             GDayPlanningBuf.SetRange(Assigned, true);
-            if SkillCode <> '' then
-                GDayPlanningBuf.SetRange(Skill, SkillCode);
             if GDayPlanningBuf.FindSet() then
                 repeat
                     if ResourceSet.ContainsKey(GDayPlanningBuf."Assigned Resource No.") then begin

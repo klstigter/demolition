@@ -123,6 +123,19 @@ codeunit 60024 "Skill Capacity Chart Tests"
         end;
     end;
 
+    local procedure InsertResourceSkill(ResourceNo: Code[20]; SkillCodeValue: Code[10])
+    var
+        ResourceSkill: Record "Resource Skill";
+    begin
+        if not ResourceSkill.Get(ResourceSkill.Type::Resource, ResourceNo, SkillCodeValue) then begin
+            ResourceSkill.Init();
+            ResourceSkill.Type := ResourceSkill.Type::Resource;
+            ResourceSkill."No." := ResourceNo;
+            ResourceSkill."Skill Code" := SkillCodeValue;
+            ResourceSkill.Insert();
+        end;
+    end;
+
     /// <summary>
     /// Inserts one Day Planning line. AssignedResourceNo blank = unassigned line (the only kind
     /// that can contribute to a skill's "Requested" chart segment - see codeunit 50662).
@@ -954,5 +967,49 @@ codeunit 60024 "Skill Capacity Chart Tests"
             'A skill with zero unassigned Requested Hours must have no Capacity-bar row.');
         AssertIsTrue(not FindAuditRow(AuditBuffer, PeriodStart, Enum::"Day Capacity Chart Bar Type"::Requested, 'SCCTSKG'),
             'A skill with zero unassigned Requested Hours must have no Requested-bar row.');
+    end;
+
+    [Test]
+    procedure GivenMultiSkillResourceFullyAssigned_WhenGetSkillCapacitySplit_ThenOtherSkillHasNoFreeCapacity()
+    var
+        DayPlanning: Record "Day Planning";
+        PeriodStart: Date;
+        AssignedInternal: Decimal;
+        AssignedExternal: Decimal;
+        CapacityInternal: Decimal;
+        CapacityExternal: Decimal;
+        CapacityExternalMandatory: Decimal;
+    begin
+        // [GIVEN] One internal resource holding skills A and B, capacity 8 on Monday, fully
+        // assigned (8 Assigned Hours) on a skill A Day Planning line.
+        Initialize();
+        PeriodStart := GetTestMonday(29);
+        ClearPeriodData(PeriodStart);
+        CreateTestResource('SCCTRMS', false);
+        CreateTestSkillCode('SCCTMSA');
+        CreateTestSkillCode('SCCTMSB');
+        InsertResourceSkill('SCCTRMS', 'SCCTMSA');
+        InsertResourceSkill('SCCTRMS', 'SCCTMSB');
+        InsertResCapacityEntry('SCCTRMS', PeriodStart, 8);
+        InsertDayPlanningLine(PeriodStart, 'SCCTRMS', 8, 'SCCTMSA', 0);
+        DayPlanning.SetRange("Plan Date", PeriodStart);
+        DayPlanning.SetRange("Assigned Resource No.", 'SCCTRMS');
+        DayPlanning.ModifyAll(Assigned, true);
+
+        // [WHEN] The split is requested for skill A.
+        SkillCapacityAnalysisMgt.GetSkillCapacitySplitForRangeWithMandatory('SCCTMSA', PeriodStart, PeriodStart,
+            AssignedInternal, AssignedExternal, CapacityInternal, CapacityExternal, CapacityExternalMandatory);
+
+        // [THEN] The hours count as Assigned on skill A, with nothing left free.
+        AssertAreEqual(8, AssignedInternal, 'Skill A Assigned Internal.');
+        AssertAreEqual(0, CapacityInternal, 'Skill A Free Internal.');
+
+        // [WHEN] The split is requested for skill B.
+        SkillCapacityAnalysisMgt.GetSkillCapacitySplitForRangeWithMandatory('SCCTMSB', PeriodStart, PeriodStart,
+            AssignedInternal, AssignedExternal, CapacityInternal, CapacityExternal, CapacityExternalMandatory);
+
+        // [THEN] Nothing is Assigned on skill B, and the resource is not free for it either.
+        AssertAreEqual(0, AssignedInternal, 'Skill B Assigned Internal.');
+        AssertAreEqual(0, CapacityInternal, 'Skill B Free Internal.');
     end;
 }
