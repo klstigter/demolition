@@ -616,7 +616,7 @@ page 50706 "Resource Scheduler - TimeLine"
     end;
 
     /// <summary>Sets Resource No., Skill, Job No. and Job Task No. filters together (blank = no filter).</summary>
-    procedure SetContextFilters(ResNo: Code[20]; SkillCodeVal: Code[20]; JobNoVal: Code[20]; JobTaskNoVal: Code[20])
+    procedure SetContextFilters(ResNo: Code[20]; SkillCodeVal: Text; JobNoVal: Text; JobTaskNoVal: Text)
     begin
         ResourceFilter := ResNo;
         ResourceNameFilter := '';

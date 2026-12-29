@@ -446,29 +446,43 @@ window.BOOT = function() {
         parentMenu.appendChild(item);
       }
 
-      makeItem(menu, "View", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/View.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceDblClick", [currentResourceId]);
+      // Resource name menu: same items, order and icons as the Capacity Scheduler's resource list
+      // (poolresourceschedule/wrapper.js setupResourceContextMenu).
+      function menuImg(url) {
+        return '<img src="' + url + '" style="width:16px;height:16px;vertical-align:middle;">';
+      }
+      function addSeparator() {
+        var sep = document.createElement("div");
+        sep.className = "ctx-sep";
+        menu.appendChild(sep);
+      }
+      function resourceAction(action) {
+        return function () {
+          Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, action]);
+        };
+      }
+
+      makeItem(menu, "View", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/View.png')), resourceAction("OpenResourceCard"));
+      makeItem(menu, "Skills", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Skill.png')), resourceAction("OpenResourceSkills"));
+      addSeparator();
+      makeItem(menu, "Sequences", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')), resourceAction("OpenSequences"));
+      makeItem(menu, "Assignment Board", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/AssignmentBoard.png')), resourceAction("OpenAssignmentBoard"));
+      addSeparator();
+      makeItem(menu, "Capacity", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Capacity.png')), resourceAction("ShowCapacity"));
+      makeItem(menu, "Set Capacity", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Set_Capacity.png')), resourceAction("OpenSetCapacity"));
+      makeItem(menu, "Absence", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Absence.png')), resourceAction("OpenAbsence"));
+      addSeparator();
+      makeItem(menu, "Resource Scheduler", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/ResourceScheduler.png')), resourceAction("OpenResourceScheduler"));
+      // Own event: the Gantt period spans several weeks, so AL asks which week to open.
+      makeItem(menu, "Resource Calendar", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Calendar.png')), function () {
+        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("onOpenResourceCalendar", [currentResourceId]);
       });
-      makeItem(menu, "Skills", "&#127942;", function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenResourceSkills"]);
-      });
-      makeItem(menu, "Capacity Scheduler", "&#x1F4C6;", function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenCapacityScheduler", [currentResourceId, ""]);
-      });
-      makeItem(menu, "Resource Scheduler", "&#128101;", function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenResourceScheduler"]);
-      });
-      makeItem(menu, "Resource Calendar","&#x1F4C6;", function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("onOpenResourceCalendar", [
-          currentResourceId
-        ]);
-      });
-      makeItem(menu, "Sequences", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenSequences"]);
-      });
-      makeItem(menu, "Assignment Board", '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/AssignmentBoard.png') + '" style="width:18px;height:18px;vertical-align:middle;">', function () {
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnResourceMenuAction", [currentResourceId, "OpenAssignmentBoard"]);
-      });
+      addSeparator();
+      makeItem(menu, "Day Plannings", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Day_Planning.png')), resourceAction("OpenDayPlannings"));
+      addSeparator();
+      makeItem(menu, "Cancel", "&#x2715;", function () { });
+      menu.lastChild.style.color = "#c00"; // red, as in the Capacity Scheduler
+
       makeItem(markerMenu, "Day Plannings", "&#x1F4C5;", function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenResourceLoadDay", [
           currentMarkerResourceId,
@@ -589,6 +603,7 @@ window.BOOT = function() {
           } catch (_) {}
         } else {
           currentResourceId = resCell.getAttribute("data-rid") || "";
+          if (!currentResourceId || currentResourceId === "RES-") return; // "- NONE -" row: no resource -> no menu (as Capacity Scheduler)
           positionMenu(menu, e.clientX, e.clientY);
         }
       }, true);

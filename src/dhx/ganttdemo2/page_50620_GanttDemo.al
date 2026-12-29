@@ -568,7 +568,8 @@ page 50620 "Gantt Demo DHX 2"
                     RefreshResourcePanelIfChanged(BeforeCount, BeforeMax);
                 end;
 
-                // Resource-row menu items Skills / Day Plannings / Sequences, over the Gantt's displayed period.
+                // Resource-row menu (same actions as the Capacity Scheduler), over the Gantt's displayed period and
+                // with the resource panel's applied Job / Job Task / Skill filter.
                 trigger OnResourceMenuAction(resourceId: Text; action: Text)
                 var
                     DHXDataHandler: Codeunit "DHX Data Handler";
@@ -577,17 +578,25 @@ page 50620 "Gantt Demo DHX 2"
                     ResNo: Text;
                     BeforeCount: Integer;
                     BeforeMax: DateTime;
+                    CtxJobFilter: Text;
+                    CtxJobTaskFilter: Text;
+                    CtxSkillFilter: Text;
                 begin
                     if not resourceId.StartsWith('RES-') then
                         exit;
                     ResNo := CopyStr(resourceId, 5);
+                    if ResNo = '' then // "- NONE -" row
+                        exit;
                     GanttChartDataHandler.GetDateRange(Setup, AnchorDate, StartDate, EndDate);
                     GetDayPlanningFingerprint(BeforeCount, BeforeMax);
-                    // Applied Job / Task filter (resource-panel task, else task-list filter) = base filter of the Assignment Board.
-                    if ResourcePanelJobNo <> '' then
-                        DHXDataHandler.ResourceMenu_Run(ResNo, action, StartDate, EndDate, ResourcePanelJobNo, ResourcePanelJobTaskNo)
-                    else
-                        DHXDataHandler.ResourceMenu_Run(ResNo, action, StartDate, EndDate, JobFilter, JobTaskFilter);
+                    // Scope the resource panel is showing ("Show Job Resources" task + children, else the task-list filter).
+                    GetResourcePanelScopeFilters(CtxJobFilter, CtxJobTaskFilter, CtxSkillFilter);
+                    // The Assignment Board takes only one Job / Job Task: use the panel's task, not the children.
+                    if (action = 'OpenAssignmentBoard') and (ResourcePanelJobNo <> '') then begin
+                        CtxJobFilter := ResourcePanelJobNo;
+                        CtxJobTaskFilter := ResourcePanelJobTaskNo;
+                    end;
+                    DHXDataHandler.ResourceMenu_Run(ResNo, action, StartDate, EndDate, CtxJobFilter, CtxJobTaskFilter, CtxSkillFilter);
                     RefreshResourcePanelIfChanged(BeforeCount, BeforeMax);
                 end;
 

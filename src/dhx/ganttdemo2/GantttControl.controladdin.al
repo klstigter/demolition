@@ -9,7 +9,7 @@ controladdin "DHX Gantt Control 2"
     MinimumWidth = 700;
     HorizontalStretch = true;
     HorizontalShrink = true;
-    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Sequence.png', 'images/AssignmentBoard.png', 'images/Set_Capacity.png';
+    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Sequence.png', 'images/AssignmentBoard.png', 'images/Set_Capacity.png', 'images/Skill.png', 'images/Capacity.png', 'images/Absence.png', 'images/ResourceScheduler.png', 'images/Calendar.png', 'images/Day_Planning.png';
     Scripts = 'src/dhx/dhtmlxgantt.js',
               'src/dhx/ganttdemo2/wrapper.js';
 
