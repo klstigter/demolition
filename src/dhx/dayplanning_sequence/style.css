@@ -746,6 +746,16 @@
     margin-top: 8px;
 }
 
+/* Row selected without Modify Sequence: only the month bar shows; clicking a day scrolls the overview. */
+#dpsSequencePanel.dps-indicator-only .dps-sequence-header,
+#dpsSequencePanel.dps-indicator-only .dps-panelactions {
+    display: none;
+}
+
+#dpsSequencePanel.dps-indicator-only .dps-date-selector {
+    margin-top: 0;
+}
+
 .dps-date-selector .dps-range-timeline {
     border: 0;
     border-radius: 0 0 6px 6px;

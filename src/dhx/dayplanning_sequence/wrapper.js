@@ -963,6 +963,7 @@ function wireToolbarAndPanels() {
     $id("dpsCancelPanel").onclick = closeSequencePanel;
     $id("dpsApplySequence").onclick = applySequence;
     $id("dpsDateSelector").onkeydown = function (event) {
+        if (dps_indicatorOnly) return;
         if (event.key !== "Enter" || event.repeat ||
             event.target.closest("button[data-month-direction], input[type=checkbox]")) return;
         if (!hasCompletedSequenceDraft()) return;
@@ -1028,6 +1029,10 @@ function wireToolbarAndPanels() {
         }
         var slot = event.target.closest("button[data-slot-id]");
         var day = event.target.closest("[data-date]");
+        if (dps_indicatorOnly) {
+            if (day) showOverviewDate(day.dataset.date);
+            return;
+        }
         if (event.ctrlKey && (slot || day)) setSequenceDateMode(true);
         if (event.ctrlKey && dps_modifySlots) {
             if (slot) {
@@ -1499,6 +1504,7 @@ function setSequenceHoverDate(date) {
 }
 
 function paintSequenceSelection() {
+    if (dps_indicatorOnly) return;
     var start = dps_rangeDraftStart;
     var end = dps_rangeDraftEnd;
     var hovering = isAwaitingSequenceEnd() && dps_hoverDate;
@@ -1585,15 +1591,26 @@ function paintSequenceSelection() {
 var dps_dataEarliest = "";
 var dps_dataLatest = "";
 var dps_overviewFitted = false;
+var dps_indicatorOnly = false;     // true while the month bar is shown for the selected row without Modify Sequence: Add Month and click-to-scroll, no date selection
 var dps_codeSelectorScroll = null; // selector scrollLeft last set by a refresh or bar click
 
 function fitOverviewToSelector() {
     if (!dps_scheduler_ready || !dps_rangeStart || !dps_rangeEnd) return;
+    // Indicator bar: selecting a row leaves the overview alone; Add Month only ever widens it, so the
+    // other Sequences' bars stay reachable.
+    if (dps_indicatorOnly && !dps_extendedStart && !dps_extendedEnd) return;
     var start = new Date(dps_rangeStart + "T00:00:00");
-    var days = Math.round((new Date(dps_rangeEnd + "T00:00:00") - start) / 86400000) + 1;
+    var end = new Date(dps_rangeEnd + "T00:00:00");
     var min = scheduler.getState().min_date;
+    if (dps_indicatorOnly && min) {
+        var lastShown = new Date(min);
+        lastShown.setDate(lastShown.getDate() + dps_currentTimelineSpanDays - 1);
+        if (min < start) start = new Date(min);
+        if (lastShown > end) end = lastShown;
+    }
+    var days = Math.round((end - start) / 86400000) + 1;
     dps_overviewFitted = true;
-    if (days === dps_currentTimelineSpanDays && min && isoDateOnly(min) === dps_rangeStart) return;
+    if (days === dps_currentTimelineSpanDays && min && isoDateOnly(min) === isoDateOnly(start)) return;
     dps_currentTimelineSpanDays = days;
     scheduler.createTimelineView(buildTimelineViewConfig(days));
     applyDayScaleWeekTemplate();
@@ -1628,6 +1645,18 @@ function syncOverviewToSelector(dateValue) {
     scheduler.matrix.timeline.scrollTo(date);
 }
 
+// Indicator bar click: move the overview to that date, widening it first when the date is outside its span.
+function showOverviewDate(dateValue) {
+    var state = scheduler.getState();
+    var date = new Date(dateValue + "T06:00:00");
+    if (date < state.min_date || date >= state.max_date) {
+        dps_extendedStart = dps_rangeStart;
+        dps_extendedEnd = dps_rangeEnd;
+        fitOverviewToSelector();
+    }
+    syncOverviewToSelector(dateValue);
+}
+
 function ensureSequenceRangeVisible(value) {
     if (!value) return;
     if (value < dps_rangeStart || value > dps_rangeEnd)
@@ -1648,10 +1677,12 @@ function renderSequenceRange(section) {
     timeline.replaceChildren();
     if (!section) return;
 
-    var range = [section.minDate, section.maxDate, dps_extendedStart, dps_extendedEnd,
-        dps_rangeDraftStart, dps_rangeDraftEnd]
-        .concat(Array.from(dps_originalDates), Array.from(dps_draftDates),
-            Array.from(dps_savedWeekdaySkips), Array.from(dps_draftWeekdaySkips)).filter(Boolean).sort();
+    var range = [section.minDate, section.maxDate, dps_extendedStart, dps_extendedEnd];
+    if (!dps_indicatorOnly)
+        range = range.concat(dps_rangeDraftStart, dps_rangeDraftEnd,
+            Array.from(dps_originalDates), Array.from(dps_draftDates),
+            Array.from(dps_savedWeekdaySkips), Array.from(dps_draftWeekdaySkips));
+    range = range.filter(Boolean).sort();
     var first = range[0] || isoDateOnly(new Date());
     var last = range[range.length - 1] || first;
     var firstMonth = new Date(first.slice(0, 7) + "-01T12:00:00");
@@ -1734,6 +1765,7 @@ function renderSequenceRange(section) {
             marker.type = "button";
             marker.className = "dps-range-slot";
             marker.dataset.slotId = String(slot.id);
+            if (dps_indicatorOnly) marker.tabIndex = -1;
             marker.title = label + " · " + times[index];
             marker.setAttribute("aria-label", marker.title);
             marker.style.backgroundColor = section.color || "#008c83";
@@ -1768,12 +1800,26 @@ function sequenceMonthButton(direction) {
     return button;
 }
 
+// No pane open but a row selected: the Modify panel shows only its month bar, as an indicator.
 function setSequencePane(paneId) {
+    var section = dps_sectionsByKey[dps_selectedSectionKey];
+    dps_indicatorOnly = !paneId && Boolean(section);
+    $id("dpsSequencePanel").classList.toggle("dps-indicator-only", dps_indicatorOnly);
     ["dpsSequencePanel", "dpsLinesDialog"].forEach(function (id) {
-        $id(id).classList.toggle("dps-open", id === paneId);
+        $id(id).classList.toggle("dps-open", id === (dps_indicatorOnly ? "dpsSequencePanel" : paneId));
     });
     if (paneId !== "dpsSequencePanel") restoreOverviewSpan();
+    if (dps_indicatorOnly) {
+        $id("dpsDateSelector").hidden = false;
+        renderSequenceRange(section);
+        $id("dpsRangeTimeline").scrollLeft = 0;
+        dps_codeSelectorScroll = 0;
+    }
     renderSequenceOverview();
+}
+
+function isModifyPanelOpen() {
+    return !dps_indicatorOnly && $id("dpsSequencePanel").classList.contains("dps-open");
 }
 
 function renderSequenceOverview() {
@@ -1800,7 +1846,7 @@ function syncOverviewSequenceMarker() {
 // cursor (a double-click's first click must not move it), and the selector goes to that date.
 function selectOverviewSequence(sectionKey, barDate) {
     if (!dps_sectionsByKey[sectionKey] || sectionKey === dps_selectedSectionKey) return;
-    if ($id("dpsSequencePanel").classList.contains("dps-open")) {
+    if (isModifyPanelOpen()) {
         keepCompletedSequenceDraft();
         var position = captureOverviewPosition();
         openSequencePanel(sectionKey, true);
@@ -1813,8 +1859,18 @@ function selectOverviewSequence(sectionKey, barDate) {
     }
     dps_selectedSectionKey = sectionKey;
     syncOverviewSequenceMarker();
-    refreshCommittedSelection();
-    renderSequenceOverview();
+    if ($id("dpsLinesDialog").classList.contains("dps-open")) {
+        refreshCommittedSelection();
+        renderSequenceOverview();
+        return;
+    }
+    var shown = captureOverviewPosition();
+    setSequencePane(null);
+    if (barDate) {
+        ensureSequenceRangeVisible(barDate);
+        dps_codeSelectorScroll = $id("dpsRangeTimeline").scrollLeft;
+    }
+    restoreOverviewPosition(shown);
 }
 
 function openModifySequence() {
@@ -1854,6 +1910,7 @@ function openSequencePanel(sectionKey, switchingSequence) {
     if (!section) return;
 
     hideTooltip();
+    dps_indicatorOnly = false;
     dps_selectedSectionKey = sectionKey;
     syncOverviewSequenceMarker();
     $id("dpsSelectSequenceHint").hidden = true;
@@ -1887,7 +1944,7 @@ function openSequencePanel(sectionKey, switchingSequence) {
     ensureSequenceRangeVisible(selectedDates.sort()[0]);
 }
 function closeSequencePanel() {
-    if ($id("dpsSequencePanel").classList.contains("dps-open")) setSequencePane(null);
+    if (isModifyPanelOpen()) setSequencePane(null);
 }
 var dps_pendingAdd = null;
 
@@ -2280,8 +2337,10 @@ function applySections(sections) {
         dps_selectedSectionKey = null;
         syncOverviewSequenceMarker();
         refreshCommittedSelection();
-        if ($id("dpsSequencePanel").classList.contains("dps-open"))
-            showSequencePrompt();
+        dps_extendedStart = "";
+        dps_extendedEnd = "";
+        if (isModifyPanelOpen()) showSequencePrompt();
+        else if (dps_indicatorOnly) setSequencePane(null);
     }
 
     updateFilterIndicator();
