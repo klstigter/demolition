@@ -2957,6 +2957,19 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
+    /// Same as above, keeping the calling page's applied Job / Job Task / Skill filter (blank = none).
+    /// </summary>
+    procedure OpenResSchedulerTimelineForResource(ResNo: Code[20]; AnchorDate: Date; JobFilterTxt: Text; JobTaskFilterTxt: Text; SkillFilterTxt: Text)
+    var
+        ResCapacityScheduler: Page "Resource Scheduler - TimeLine";
+    begin
+        ResCapacityScheduler.SetContextFilters(ResNo, SkillFilterTxt, JobFilterTxt, JobTaskFilterTxt);
+        if AnchorDate <> 0D then
+            ResCapacityScheduler.SetAnchorDate(AnchorDate);
+        ResCapacityScheduler.RunModal();
+    end;
+
+    /// <summary>
     /// Opens the Resource Scheduler - TimeLine (page 50706) for the Requested Resource No. of the day
     /// planning line linked to the given event ID (format: JobNo|JobTaskNo|DayNo|DayLineNo|ResNo|ResName),
     /// anchored to its Plan Date.
@@ -6124,7 +6137,7 @@ codeunit 50604 "DHX Data Handler"
     /// list came back empty. Page.Run(ObjectId, Record) is the documented, correct way to open a
     /// page bound to a live, marked record variable.
     /// </summary>
-    procedure SkillResScheduler_OpenDayPlanningsForResource(ResNo: Text; StartDate: Date; EndDate: Date)
+    procedure SkillResScheduler_OpenDayPlanningsForResource(ResNo: Text; StartDate: Date; EndDate: Date; JobFilterTxt: Text; JobTaskFilterTxt: Text; SkillFilterTxt: Text)
     var
         DayPlanning: Record "Day Planning";
         ResNoCode: Code[20];
@@ -6139,6 +6152,12 @@ codeunit 50604 "DHX Data Handler"
         DayPlanning.Reset();
         if (StartDate <> 0D) and (EndDate <> 0D) then
             DayPlanning.SetRange("Plan Date", StartDate, EndDate);
+        if JobFilterTxt <> '' then
+            DayPlanning.SetFilter("Job No.", JobFilterTxt);
+        if JobTaskFilterTxt <> '' then
+            DayPlanning.SetFilter("Job Task No.", JobTaskFilterTxt);
+        if SkillFilterTxt <> '' then
+            DayPlanning.SetFilter(Skill, SkillFilterTxt);
         DayPlanning.SetRange("Assigned Resource No.", ResNoCode);
         AppendSystemIds(DayPlanning, IdFilter);
         DayPlanning.SetRange("Assigned Resource No.");
@@ -6177,10 +6196,18 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
-    /// Same as above; JobNo/JobTaskNo = the calling page's applied Job / Job Task filter (blank = none),
-    /// used as the base filter of the Assignment Board.
+    /// Same as above with the calling page's applied Job / Job Task filter, no Skill filter.
     /// </summary>
     procedure ResourceMenu_Run(ResNo: Text; Action: Text; StartDate: Date; EndDate: Date; JobNo: Text; JobTaskNo: Text)
+    begin
+        ResourceMenu_Run(ResNo, Action, StartDate, EndDate, JobNo, JobTaskNo, '');
+    end;
+
+    /// <summary>
+    /// Same as above; JobNo/JobTaskNo/SkillFilter are filter expressions of the calling page (blank = none),
+    /// applied to Day Plannings, Sequences and Resource Scheduler; Job/Task also to the Assignment Board.
+    /// </summary>
+    procedure ResourceMenu_Run(ResNo: Text; Action: Text; StartDate: Date; EndDate: Date; JobNo: Text; JobTaskNo: Text; SkillFilter: Text)
     var
         CapacityScheduler: Page "DHX Scheduler (Pool Resource)";
         ResCalendar: Page "Resource Calendar";
@@ -6197,9 +6224,9 @@ codeunit 50604 "DHX Data Handler"
             'OpenResourceSkills':
                 SkillResScheduler_OpenResourceSkills(ResNo);
             'OpenDayPlannings':
-                SkillResScheduler_OpenDayPlanningsForResource(ResNo, StartDate, EndDate);
+                SkillResScheduler_OpenDayPlanningsForResource(ResNo, StartDate, EndDate, JobNo, JobTaskNo, SkillFilter);
             'OpenSequences':
-                SkillResScheduler_OpenSequencesForResource(ResNo, StartDate, EndDate, JobNo, JobTaskNo);
+                SkillResScheduler_OpenSequencesForResource(ResNo, StartDate, EndDate, JobNo, JobTaskNo, SkillFilter);
             'OpenAssignmentBoard':
                 begin
                     if JobNo <> '' then
@@ -6230,7 +6257,7 @@ codeunit 50604 "DHX Data Handler"
                     CapacityScheduler.RunModal();
                 end;
             'OpenResourceScheduler':
-                OpenResSchedulerTimelineForResource(CopyStr(ResNo, 1, 20), StartDate);
+                OpenResSchedulerTimelineForResource(CopyStr(ResNo, 1, 20), StartDate, JobNo, JobTaskNo, SkillFilter);
             'OpenResourceCalendar':
                 begin
                     if StartDate <> 0D then begin
@@ -6247,9 +6274,9 @@ codeunit 50604 "DHX Data Handler"
     /// Resource-row right-click "Sequences": opens the Day Planning Sequence page (same as the Gantt
     /// "Sequences" item) showing only the sequence rows holding the resource's (Assigned or
     /// Requested) Day Plannings. Follows the caller's filter context: its Job / Job Task filter and
-    /// period (blank / 0D = no Job filter / the default "Open Sequences" period).
+    /// period and Skill filter (blank / 0D = no filter / the default "Open Sequences" period).
     /// </summary>
-    procedure SkillResScheduler_OpenSequencesForResource(ResNo: Text; StartDate: Date; EndDate: Date; JobFilterTxt: Text; JobTaskFilterTxt: Text)
+    procedure SkillResScheduler_OpenSequencesForResource(ResNo: Text; StartDate: Date; EndDate: Date; JobFilterTxt: Text; JobTaskFilterTxt: Text; SkillFilterTxt: Text)
     var
         DayPlanning: Record "Day Planning";
         SequencePage: Page "Day Planning Sequence";
@@ -6264,6 +6291,12 @@ codeunit 50604 "DHX Data Handler"
         ResNoCode := CopyStr(ResNo, 1, MaxStrLen(ResNoCode));
 
         DayPlanning.SetFilter(Skill, '<>%1', '');
+        if SkillFilterTxt <> '' then begin
+            // Separate filter group so it combines with the "has a Skill" filter above instead of replacing it.
+            DayPlanning.FilterGroup(2);
+            DayPlanning.SetFilter(Skill, SkillFilterTxt);
+            DayPlanning.FilterGroup(0);
+        end;
         if (StartDate = 0D) or (EndDate = 0D) then
             SequenceMgt.GetOpenSequencesPeriod(StartDate, EndDate);
         DayPlanning.SetRange("Plan Date", StartDate, EndDate);
@@ -6281,7 +6314,7 @@ codeunit 50604 "DHX Data Handler"
             Message(NoSequencesLbl, ResNoCode);
             exit;
         end;
-        SequencePage.SetScopeFilters(JobFilterTxt, JobTaskFilterTxt, '');
+        SequencePage.SetScopeFilters(JobFilterTxt, JobTaskFilterTxt, SkillFilterTxt);
         SequencePage.SetPeriod(StartDate, EndDate);
         SequencePage.SetResourceContext(ResNoCode, 0D);
         SequencePage.SetHighlightedSections(HighlightKeys);
