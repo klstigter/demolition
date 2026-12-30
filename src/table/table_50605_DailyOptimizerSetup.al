@@ -62,7 +62,7 @@ table 50605 "Daily Optimizer Setup"
         field(32; "Item Category Exposed"; Text[250])
         {
             DataClassification = CustomerContent;
-            Caption = 'Item Category Exposed';
+            Caption = 'Item Categories Exposed';
 
             trigger OnValidate()
             var
