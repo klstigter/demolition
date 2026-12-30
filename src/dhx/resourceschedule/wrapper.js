@@ -774,7 +774,6 @@ function setupContextMenu() {
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenCapacity"><span class="dhx-ctx-icon">&#128202;</span>Capacity</div>' +
         '<div class="dhx-ctx-separator" data-for="event" data-dp="1"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenTask"><span class="dhx-ctx-icon">&#128196;</span>Job Task Card</div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="ShowJobResources"><span class="dhx-ctx-icon">&#128100;</span>Job Task Resources</div>' +
         '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenDayPlanningVisual"><span class="dhx-ctx-icon">&#128248;</span>Job Task Scheduler</div>' +
         '<div class="dhx-ctx-separator" data-for="event" data-dp="1"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-dp="1" data-action="OpenSequences"><span class="dhx-ctx-icon">' + ctxImg('Sequence.png') + '</span>Sequences</div>' +
