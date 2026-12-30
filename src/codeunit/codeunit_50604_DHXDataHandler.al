@@ -4819,20 +4819,52 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
-    /// Task Scheduler section right-click "Show Job Resources": Resource Day Plannings filtered on
-    /// the section's Job (and Job Task when present), no Plan Date filter.
+    /// Task Scheduler section right-click "Show Job Resources": Resource Scheduler - TimeLine filtered
+    /// on the section's Job (and Job Task when present) and its resources that have capacity in the
+    /// shown week, anchored on AnchorDate.
     /// </summary>
-    procedure ShowJobResourcesForSection(SectionId: Text)
+    procedure ShowJobResourcesForSection(SectionId: Text; AnchorDate: Date)
     var
+        DayPlanning: Record "Day Planning";
+        Resource: Record Resource;
+        ResScheduler: Page "Resource Scheduler - TimeLine";
+        Marked: List of [Code[20]];
         Parts: List of [Text];
+        JobNo: Code[20];
         JobTaskNo: Code[20];
+        ResNo: Code[20];
     begin
         Parts := SectionId.Split('|');
         if (Parts.Count() < 1) or (Parts.Get(1) = '') or (Parts.Get(1) = 'nodata') then
             exit;
         if Parts.Count() >= 2 then
             JobTaskNo := CopyStr(Parts.Get(2), 1, MaxStrLen(JobTaskNo));
-        ShowJobResources(CopyStr(Parts.Get(1), 1, 20), JobTaskNo);
+        JobNo := CopyStr(Parts.Get(1), 1, MaxStrLen(JobNo));
+
+        DayPlanning.SetRange("Job No.", JobNo);
+        if JobTaskNo <> '' then
+            DayPlanning.SetRange("Job Task No.", JobTaskNo);
+        DayPlanning.SetLoadFields("Assigned Resource No.", "Requested Resource No.");
+        if DayPlanning.FindSet() then
+            repeat
+                // Same resource rule page 50706 uses to place bars
+                ResNo := DayPlanning."Assigned Resource No.";
+                if ResNo = '' then
+                    ResNo := DayPlanning."Requested Resource No.";
+                if (ResNo <> '') and not Marked.Contains(ResNo) then begin
+                    Marked.Add(ResNo);
+                    if Resource.Get(ResNo) then
+                        Resource.Mark(true);
+                end;
+            until DayPlanning.Next() = 0;
+
+        // Order matters: SetContextFilters overwrites the resource filter set by SetResourceNoFilter
+        ResScheduler.SetContextFilters('', '', JobNo, JobTaskNo);
+        ResScheduler.SetResourceNoFilter(Resource);
+        if AnchorDate <> 0D then
+            ResScheduler.SetAnchorDate(AnchorDate);
+        ResScheduler.SetOnlyWithCapacity(true);
+        ResScheduler.RunModal();
     end;
 
     /// <summary>

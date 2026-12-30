@@ -355,7 +355,7 @@ page 50621 "DHX Scheduler (Project)"
                                 SummaryPage.Run();
                             end;
                         'ShowJobResources':
-                            DHXDataHandler.ShowJobResourcesForSection(sectionId);
+                            DHXDataHandler.ShowJobResourcesForSection(sectionId, AnchorDate);
                         'ShowDayPlanning':
                             DHXDataHandler.OpenDayPlanningForSection(sectionId);
                         'OpenDayPlanningVisual':
@@ -368,11 +368,8 @@ page 50621 "DHX Scheduler (Project)"
                                 RefreshSchedule();
                             end;
                         'AddFilter':
-                            if (SecJobNo <> '') and (SecJobNo <> 'nodata') then begin
-                                jobFilter := SecJobNo;
-                                JobTaskFilter := SecTaskNo;
-                                RefreshSchedule();
-                            end;
+                            if (SecJobNo <> '') and (SecJobNo <> 'nodata') then
+                                RunTaskFilterDialog(SecJobNo, SecTaskNo);
                         'OpenTask':
                             DHXDataHandler.OpenJobTaskCard(sectionId);
                         'NewEvent':
@@ -395,21 +392,8 @@ page 50621 "DHX Scheduler (Project)"
                 #region Task Filter Toolbar
 
                 trigger OnFilterIconClick()
-                var
-                    FilterDlg: Report "Task Scheduler Filter";
-                    NewJobNo: Text;
-                    NewJobTaskNo: Text;
-                    NewSkill: Text;
                 begin
-                    FilterDlg.SetFilter(jobFilter, JobTaskFilter, SkillFilter);
-                    FilterDlg.RunModal();
-                    if FilterDlg.IsConfirmed() then begin
-                        FilterDlg.GetFilter(NewJobNo, NewJobTaskNo, NewSkill);
-                        jobFilter := NewJobNo;
-                        JobTaskFilter := NewJobTaskNo;
-                        SkillFilter := NewSkill;
-                        RefreshSchedule();
-                    end;
+                    RunTaskFilterDialog(jobFilter, JobTaskFilter);
                 end;
 
                 trigger OnClearTaskFilter()
@@ -723,6 +707,24 @@ page 50621 "DHX Scheduler (Project)"
         BGPendingSkillFilter := SkillFilter;
         PendingResultAvailable := false; // any earlier not-yet-delivered result is now stale
         CurrPage.DhxScheduler.NotifySectionsTaskPending(); // (re)start wrapper.js's bounded poll loop - normal synchronous call, safe here
+    end;
+
+    local procedure RunTaskFilterDialog(pJobFilter: Text; pJobTaskFilter: Text)
+    var
+        FilterDlg: Report "Task Scheduler Filter";
+        NewJobNo: Text;
+        NewJobTaskNo: Text;
+        NewSkill: Text;
+    begin
+        FilterDlg.SetFilter(pJobFilter, pJobTaskFilter, SkillFilter);
+        FilterDlg.RunModal();
+        if FilterDlg.IsConfirmed() then begin
+            FilterDlg.GetFilter(NewJobNo, NewJobTaskNo, NewSkill);
+            jobFilter := NewJobNo;
+            JobTaskFilter := NewJobTaskNo;
+            SkillFilter := NewSkill;
+            RefreshSchedule();
+        end;
     end;
 
     local procedure RefreshSchedule()

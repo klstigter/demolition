@@ -236,6 +236,13 @@ report 50609 "Resource Scheduler Filter"
                             exit(false);
                         end;
                     }
+                    field(fldOnlyWithCapacity; OnlyWithCapacity)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Only with Capacity';
+                        ToolTip = 'Specifies that only resources that have capacity in the week shown are listed.';
+                        Visible = ShowOnlyWithCapacity;
+                    }
                 }
                 group(JobFilterGroup)
                 {
@@ -312,6 +319,8 @@ report 50609 "Resource Scheduler Filter"
         ShowJobFilter: Boolean;
         ResourceGroupFilter: Text;
         ShowResourceGroupFilter: Boolean;
+        OnlyWithCapacity: Boolean;
+        ShowOnlyWithCapacity: Boolean;
         Confirmed: Boolean;
 
     /// <summary>
@@ -399,5 +408,26 @@ report 50609 "Resource Scheduler Filter"
     procedure GetResourceGroupFilter(): Text
     begin
         exit(ResourceGroupFilter);
+    end;
+
+    /// <summary>
+    /// Must be called BEFORE RunModal(). Opt-in switch that shows the "Only with Capacity" field
+    /// (used by Page 50706). Hidden by default for the other callers.
+    /// </summary>
+    procedure EnableOnlyWithCapacityFilter()
+    begin
+        ShowOnlyWithCapacity := true;
+    end;
+
+    /// <summary>Must be called BEFORE RunModal(). Pre-fills "Only with Capacity".</summary>
+    procedure SetOnlyWithCapacity(pOnlyWithCapacity: Boolean)
+    begin
+        OnlyWithCapacity := pOnlyWithCapacity;
+    end;
+
+    /// <summary>Must be called AFTER RunModal(), guarded by IsConfirmed().</summary>
+    procedure GetOnlyWithCapacity(): Boolean
+    begin
+        exit(OnlyWithCapacity);
     end;
 }
