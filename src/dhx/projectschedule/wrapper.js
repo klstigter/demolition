@@ -1613,9 +1613,6 @@ function setupContextMenu() {
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenDayPlanning">' +
             '<span class="dhx-ctx-icon">&#128197;</span>Day Plannings</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
-        '<div class="dhx-ctx-item" data-for="event" data-action="ShowJobResources">' +
-            '<span class="dhx-ctx-icon">&#128100;</span>Job Task Resources</div>' +
-        '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenResSchedulerTimeline">' +
             '<span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (Skill)</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
