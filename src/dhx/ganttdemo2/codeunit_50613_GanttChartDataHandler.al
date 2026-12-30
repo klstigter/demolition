@@ -11,6 +11,7 @@ codeunit 50613 "GanttChartDataHandler"
         ScopePairSet: List of [Text];
         InFilterActive: Boolean;
         ScopeUsesPairs: Boolean;
+        ResourceNameCache: Dictionary of [Code[20], Text];
 
     // Resource-panel bars show ALL Day Plannings of a listed resource, but only those matching the
     // active Job/Task/Skill filter (or, task-scoped, the requested "JobNo|JobTaskNo" keys) may count
@@ -1313,6 +1314,9 @@ codeunit 50613 "GanttChartDataHandler"
         JsonObject.Add('assigned_idle_minutes', NonWorkingMinutesAssignedValue);
         JsonObject.Add('assigned_hours', AssignedHoursValue);
         JsonObject.Add('assigned', AssignedValue);
+        JsonObject.Add('assigned_resource_no', AssignedResourceNoValue); // blank or not assigned = grey marker, whatever the Plan Status
+        JsonObject.Add('requested_resource_name', GetResourceName(RequestedResourceNoValue));
+        JsonObject.Add('assigned_resource_name', GetResourceName(AssignedResourceNoValue));
 
         // Resource/Vendor information
         ResourceId := GetResourceId(AssignedResourceNoValue, RequestedResourceNoValue);
@@ -1380,6 +1384,9 @@ codeunit 50613 "GanttChartDataHandler"
         JsonObject.Add('assigned_idle_minutes', DayPlanning."Idle Minutes Assigned");
         JsonObject.Add('assigned_hours', DayPlanning."Assigned Hours");
         JsonObject.Add('assigned', DayPlanning.Assigned);
+        JsonObject.Add('assigned_resource_no', DayPlanning."Assigned Resource No.");
+        JsonObject.Add('requested_resource_name', GetResourceName(DayPlanning."Requested Resource No."));
+        JsonObject.Add('assigned_resource_name', GetResourceName(DayPlanning."Assigned Resource No."));
 
         ResourceId := GetResourceId(DayPlanning."Assigned Resource No.", DayPlanning."Requested Resource No.");
         JsonObject.Add('resource_id', ResourceId);
@@ -1401,6 +1408,23 @@ codeunit 50613 "GanttChartDataHandler"
         if InputTime = 0T then
             exit('');
         FormattedTime := DelChr(Format(InputTime, 0, '<Hours24,2>:<Minutes,2>:<Seconds,2>'), '<>', '');
+    end;
+
+    // Name for the marker tooltip (No. when the name is blank), read once per resource.
+    local procedure GetResourceName(ResourceNo: Code[20]): Text
+    var
+        Resource: Record Resource;
+    begin
+        if ResourceNo = '' then
+            exit('');
+        if not ResourceNameCache.ContainsKey(ResourceNo) then begin
+            Resource.SetLoadFields(Name);
+            if Resource.Get(ResourceNo) and (Resource.Name <> '') then
+                ResourceNameCache.Add(ResourceNo, Resource.Name)
+            else
+                ResourceNameCache.Add(ResourceNo, ResourceNo);
+        end;
+        exit(ResourceNameCache.Get(ResourceNo));
     end;
 
     local procedure GetResourceId(AssignedResourceNo: Code[20]; RequestedResourceNo: Code[20]) ResourceId: Text

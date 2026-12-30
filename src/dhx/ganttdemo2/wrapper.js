@@ -201,7 +201,7 @@ window.BOOT = function() {
 
       // One-time CSS for the Requested/Assigned detail table rendered inside
       // #bc_DayPlanning_tooltip (see _ensureCustomTooltip) — thin grid lines, small font, numeric
-      // columns centered, group headers (Requested/Assigned) spanning their four sub-columns via
+      // columns centered, group headers (Requested/Assigned) spanning their five sub-columns via
       // colspan. Border/header colours below assume the light default background/dark font from
       // codeunit 50609's GetTooltipBackgroundColor/GetTooltipFontColor (previously a hardcoded
       // dark #111 container, hence the original light-on-dark rgba(255,255,255,...) values this
@@ -213,7 +213,7 @@ window.BOOT = function() {
           ".dp-tooltip-table{ border-collapse:collapse; margin-top:6px; font-size:11px; white-space:nowrap; }",
           ".dp-tooltip-table th,.dp-tooltip-table td{ border:1px solid rgba(0,0,0,0.15); padding:2px 6px; text-align:center; }",
           ".dp-tooltip-table thead th{ font-weight:600; color:#2a5daa; background:rgba(0,0,0,0.04); }",
-          ".dp-tooltip-table td:nth-child(1),.dp-tooltip-table td:nth-child(2),.dp-tooltip-table td:nth-child(4){ text-align:left; }",
+          ".dp-tooltip-table td:nth-child(1),.dp-tooltip-table td:nth-child(2),.dp-tooltip-table td:nth-child(4),.dp-tooltip-table td[data-col=\"res\"]{ text-align:left; }",
           // Day Planning already Assigned: one continuous strike-out line across its Requested cells
           ".dp-tooltip-table td.dp-req-struck{ background:linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat; }",
           ".dp-tooltip-table .dp-status-tag{ background:#909090; color:#fff; border-radius:3px; padding:0 4px; font-size:10px; }"
@@ -273,6 +273,9 @@ window.BOOT = function() {
           const status = x.plan_status || "";
           const skill = x.skill ? `${x.skill}` : "";
           const seq = x.sequence_no || "";
+          const escName = v => String(v || "-").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+          const reqRes = escName(x.requested_resource_name);
+          const asgRes = escName(x.assigned_resource_name);
           const reqStart = x.requested_start_time || "-";
           const reqEnd = x.requested_end_time || "-";
           const reqIdle = x.requested_idle_minutes || 0;
@@ -288,8 +291,8 @@ window.BOOT = function() {
             <td>${status}</td>
             <td>${skill}</td>
             <td>${seq}</td>
-            <td${reqCls}>${reqStart}</td><td${reqCls}>${reqEnd}</td><td${reqCls}>${reqIdle}</td><td${reqCls}>${reqHours}</td>
-            <td>${asgStart}</td><td>${asgEnd}</td><td>${asgIdle}</td><td>${asgHours}</td>
+            <td data-col="res"${reqCls}>${reqRes}</td><td${reqCls}>${reqStart}</td><td${reqCls}>${reqEnd}</td><td${reqCls}>${reqIdle}</td><td${reqCls}>${reqHours}</td>
+            <td data-col="res">${asgRes}</td><td>${asgStart}</td><td>${asgEnd}</td><td>${asgIdle}</td><td>${asgHours}</td>
           </tr>`;
         }).join("");
 
@@ -302,12 +305,12 @@ window.BOOT = function() {
                 <th rowspan="2">Status</th>
                 <th rowspan="2">Skill</th>
                 <th rowspan="2">Seq</th>
-                <th colspan="4">Requested</th>
-                <th colspan="4">Assigned</th>
+                <th colspan="5">Requested</th>
+                <th colspan="5">Assigned</th>
               </tr>
               <tr>
-                <th>Start</th><th>End</th><th>Idle</th><th>Hours</th>
-                <th>Start</th><th>End</th><th>Idle</th><th>Hours</th>
+                <th>Resource</th><th>Start</th><th>End</th><th>Idle</th><th>Hours</th>
+                <th>Resource</th><th>Start</th><th>End</th><th>Idle</th><th>Hours</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -2627,6 +2630,13 @@ function LoadResourceCapacity(capacityJsonTxt, replaceAll) {
 }
 window.LoadResourceCapacity = LoadResourceCapacity;
 
+// Grey (request) marker: Plan Status Request, or not Assigned (table 50610 AssignedCheck: resource, times,
+// date and hours) - whatever the Plan Status, such a line must never get the green "ok" colour. The resource
+// is tested too, because the stored Assigned flag can be out of date.
+function _isUnassignedDayPlanning(dt) {
+  return dt.plan_status === "Request" || dt.assigned !== true || !dt.assigned_resource_no;
+}
+
 function calculateResourceLoad(resource, scale) {
   var step = scale.unit; // day
   var timegrid = {};
@@ -2638,7 +2648,7 @@ function calculateResourceLoad(resource, scale) {
     if (!dt) continue;
 
     if (String(dt.resource_id || "") !== String(resource.id || "")) continue;
-    if (dt.plan_status === "Request") continue; // Request tasks shown as grey boxes, not counted in load
+    if (_isUnassignedDayPlanning(dt)) continue; // Request tasks shown as grey boxes, not counted in load
 
     var d = _toGanttDate(dt.work_date);
     if (!d) continue;
@@ -2674,7 +2684,7 @@ var renderResourceLine = function (resource, timeline) {
     var allDTReq = DayPlanningsStore.getItems();
     for (var ri = 0; ri < allDTReq.length; ri++) {
       var rdt = allDTReq[ri];
-      if (!rdt || !rdt.work_date || rdt.plan_status !== "Request") continue;
+      if (!rdt || !rdt.work_date || !_isUnassignedDayPlanning(rdt)) continue;
       if (String(rdt.resource_id || "") !== String(resource.id || "")) continue;
       var rdtDate = gantt.date.date_to_str("%Y-%m-%d")(
         _toGanttDate(rdt.work_date) || new Date(rdt.work_date)
@@ -3284,7 +3294,7 @@ function _ensureCustomTooltip() {
   el.style.zIndex = "999999";
   el.style.display = "none";
   el.style.pointerEvents = "none";
-  el.style.maxWidth = "760px";
+  el.style.maxWidth = "calc(100vw - 16px)"; // wide enough for the Requested/Assigned table incl. Resource names
   el.style.boxSizing = "border-box";
   el.style.overflowX = "auto";
   el.style.padding = "8px 10px";
