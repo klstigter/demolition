@@ -107,6 +107,18 @@ report 50600 "RepairData"
                         Caption = 'Set Plan Status of assigned lines to In Progress';
                         ToolTip = 'Sets Plan Status to In Progress on every assigned Day Planning line with an Assigned Resource that still has In Request, for all projects. Nothing else is changed and no table trigger runs.';
                     }
+                    field(fldFixAssignedFlag; FixAssignedFlag)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Clear Assigned on incomplete lines';
+                        ToolTip = 'Sets Assigned to No on every Day Planning line that is marked as assigned but has no Assigned Resource No., Start Time Assigned, End Time Assigned, Plan Date or Assigned Hours, for all projects. Nothing else is changed (also not Plan Status) and no table trigger runs.';
+                    }
+                    field(fldFixUnassignedPlanStatus; FixUnassignedPlanStatus)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Set Plan Status of unassigned lines to In Request';
+                        ToolTip = 'Sets Plan Status to In Request on every Day Planning line that is In Progress but is not fully assigned (Assigned Resource No., Start Time Assigned, End Time Assigned, Plan Date and Assigned Hours), for all projects. Posted lines are skipped. Nothing else is changed and no table trigger runs.';
+                    }
                 }
             }
         }
@@ -126,7 +138,7 @@ report 50600 "RepairData"
         BlankAccounts: Integer;
         DimDeleted: Integer;
     begin
-        if not (MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim or UndoAcceptTest or FixAssignedPlanStatus) then
+        if not (MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim or UndoAcceptTest or FixAssignedPlanStatus or FixAssignedFlag or FixUnassignedPlanStatus) then
             exit;
         // all questions before the first change, so answering No never leaves a half run
         if DeleteCapacity and GuiAllowed() then
@@ -152,8 +164,12 @@ report 50600 "RepairData"
 
         if UndoAcceptTest then
             UndoAccidentalAcceptTest();
+        if FixAssignedFlag then // before the Plan Status repair, which selects on Assigned
+            ClearAssignedOnIncompleteLines();
         if FixAssignedPlanStatus then
             SetPlanStatusOfAssignedLines();
+        if FixUnassignedPlanStatus then
+            SetPlanStatusOfUnassignedLines();
 
         if MoveAbsence or DeleteCapacity or CreateCapacity or CompleteGenSetup or CompleteVATSetup or DeleteDefaultDim then
             Message(ResultMsg, Moved, Deleted, Created, Skipped, GenCreated, GenUpdated, VATCreated, VATUpdated, BlankAccounts, DimDeleted);
@@ -170,6 +186,8 @@ report 50600 "RepairData"
         DeleteDefaultDim: Boolean;
         UndoAcceptTest: Boolean;
         FixAssignedPlanStatus: Boolean;
+        FixAssignedFlag: Boolean;
+        FixUnassignedPlanStatus: Boolean;
         DeleteDefaultDimQst: Label 'Do you want to delete ALL default dimensions of this company?';
         IncompleteMsg: Label '%1 moved absence(s) have no resource, reason or date. Complete or delete them in the Resource Absence List.', Comment = '%1 = number of absences';
         DeleteCapacityQst: Label 'Do you want to delete ALL resource capacity entries of this company?';
@@ -846,6 +864,61 @@ report 50600 "RepairData"
         LinesChanged := DayPlanning.Count();
         DayPlanning.ModifyAll("Plan Status", DayPlanning."Plan Status"::"In Progress", false);
         Message('%1 assigned Day Planning line(s) set to Plan Status In Progress.', LinesChanged);
+    end;
+
+    /// <summary>
+    /// Current company: Assigned = true without all values table 50610's AssignedCheck requires -> false.
+    /// One pass per required field; a line cleared by one pass is no longer selected by the next.
+    /// </summary>
+    local procedure ClearAssignedOnIncompleteLines()
+    var
+        DayPlanning: Record "Day Planning";
+        LinesChanged: Integer;
+    begin
+        DayPlanning.SetRange("Assigned Resource No.", '');
+        LinesChanged += ClearAssigned(DayPlanning);
+        DayPlanning.SetRange("Start Time Assigned", 0T);
+        LinesChanged += ClearAssigned(DayPlanning);
+        DayPlanning.SetRange("End Time Assigned", 0T);
+        LinesChanged += ClearAssigned(DayPlanning);
+        DayPlanning.SetRange("Plan Date", 0D);
+        LinesChanged += ClearAssigned(DayPlanning);
+        DayPlanning.SetRange("Assigned Hours", 0);
+        LinesChanged += ClearAssigned(DayPlanning);
+        Message('Assigned set to No on %1 incomplete Day Planning line(s).', LinesChanged);
+    end;
+
+    local procedure ClearAssigned(var DayPlanning: Record "Day Planning") LinesChanged: Integer
+    begin
+        DayPlanning.SetRange(Assigned, true);
+        LinesChanged := DayPlanning.Count();
+        if LinesChanged > 0 then
+            DayPlanning.ModifyAll(Assigned, false, false);
+        DayPlanning.Reset();
+    end;
+
+    /// <summary>
+    /// Current company: "Plan Status" = "In Progress" on a line that is not fully assigned -> "In Request".
+    /// Tests the fields, not the stored Assigned flag. Posted lines are skipped. Modify(false): no trigger runs.
+    /// </summary>
+    local procedure SetPlanStatusOfUnassignedLines()
+    var
+        DayPlanning: Record "Day Planning";
+        DayPlanning2: Record "Day Planning";
+        LinesChanged: Integer;
+    begin
+        DayPlanning.SetRange("Plan Status", DayPlanning."Plan Status"::"In Progress");
+        DayPlanning.SetRange(Posted, false);
+        if DayPlanning.FindSet() then
+            repeat
+                if not DayPlanning.IsFullyAssigned() then begin
+                    DayPlanning2 := DayPlanning;
+                    DayPlanning2."Plan Status" := DayPlanning2."Plan Status"::"In Request";
+                    DayPlanning2.Modify(false);
+                    LinesChanged += 1;
+                end;
+            until DayPlanning.Next() = 0;
+        Message('%1 unassigned Day Planning line(s) set to Plan Status In Request.', LinesChanged);
     end;
 
     local procedure DeleteEntries()

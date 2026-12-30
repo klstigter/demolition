@@ -93,6 +93,19 @@ codeunit 60042 "Day Planning Plan Status Tests"
         AssertAreEqual(DayPlanning."Plan Status"::"In Progress", DayPlanning."Plan Status", 'Plan Status');
     end;
 
+    [Test]
+    procedure HoursWithoutResourceIsNotFullyAssigned()
+    var
+        DayPlanning: Record "Day Planning";
+    begin
+        // OnInsert/OnModify set In Progress only when IsFullyAssigned()
+        SetAssignment(DayPlanning);
+        AssertAreEqual(true, DayPlanning.IsFullyAssigned(), 'All fields filled');
+
+        DayPlanning."Assigned Resource No." := '';
+        AssertAreEqual(false, DayPlanning.IsFullyAssigned(), 'No resource');
+    end;
+
     local procedure SetAssignment(var DayPlanning: Record "Day Planning")
     begin
         DayPlanning."Plan Date" := DMY2Date(5, 1, 2026);
