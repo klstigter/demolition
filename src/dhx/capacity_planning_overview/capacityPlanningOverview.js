@@ -573,7 +573,7 @@ class CapacityPlanningOverview {
 
         this.dates = [];
         if (this.startDate && this.endDate) {
-            for (let d = new Date(this.startDate); d <= this.endDate; d = new Date(d.getTime() + 86400000)) this.dates.push(new Date(d));
+            for (let d = new Date(this.startDate); d <= this.endDate; d.setDate(d.getDate() + 1)) this.dates.push(new Date(d));
         }
         // The visible window's own start (dates[0]) doubles as the reference's implicit
         // workday-offset anchor (offset 1 = the first workday at/after StartDate - see codeunit

@@ -103,6 +103,9 @@ controladdin DHXCapacityPlanningOverviewAddin
     // JS-owned "Days to show" input (bindDaysToShowInput in capacityPlanningOverview.js) - lives
     // inside this one component per the single-JS-component architecture, not a native AL field.
     event OnDaysToShowChanged(NumberOfDays: Integer);
+    // Raised by the month strip below the floating requests (Add Month / click on a date outside the
+    // window). StartDateTxt = yyyy-MM-dd.
+    event OnVisibleWindowChanged(StartDateTxt: Text; NumberOfDays: Integer);
     // JS-initiated poll asking "is a background-task result ready yet?" (see page 50722's
     // OnPollOtherWorkOrderDataResult / EnqueueOtherWorkOrderDataBackgroundTask, and codeunit "CPO
     // BG Other WO Data") - a normal synchronous trigger call, so AL answering it with

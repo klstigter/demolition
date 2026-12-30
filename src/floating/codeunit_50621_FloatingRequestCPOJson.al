@@ -8,16 +8,18 @@ codeunit 50621 "Floating Request CPO Json"
     /// floatingSlots[] of a task: every slot (Outstanding and Accepted) as
     /// {id, version, job, task, skill, sequenceNo, relWorkday, requiredHours, requestedDate, dateLocked, earliest, latest,
     ///  reqStart, reqEnd, startLocked, endLocked, windowStart, windowEnd, proposedDate, proposedStart, proposedEnd,
-    ///  proposedHours, status, orderIntakeNo, description, requestedResourceNo, acceptedDayLineNo, mappedDate,
-    ///  warnings:[{code, severity, message}]}. mappedDate = the date a relative slot would get for AnchorDate (empty
+    ///  proposedHours, status, orderIntakeNo, description, requestedResourceNo, requestedResourceName, idleMinutes,
+    ///  acceptedDayLineNo, mappedDate, warnings:[{code, severity, message}]}. mappedDate = the date a relative slot would get for AnchorDate (empty
     /// when AnchorDate is 0D, the slot has no relative position, or it is accepted); nothing is saved.
     /// </summary>
     procedure BuildFloatingSlotsJson(JobNo: Code[20]; JobTaskNo: Code[20]; AnchorDate: Date): Text
     var
         FloatingRequest: Record "Floating Request";
         TempWarning: Record "Floating Request Warning" temporary;
+        Resource: Record Resource;
         FloatingMgt: Codeunit "Floating Request Mgt.";
         Validation: Codeunit "Floating Request Validation";
+        ResourceName: Text;
         Slots: JsonArray;
         Slot: JsonObject;
         Warnings: JsonArray;
@@ -58,6 +60,14 @@ codeunit 50621 "Floating Request CPO Json"
                 Slot.Add('orderIntakeNo', FloatingRequest."Order Intake No.");
                 Slot.Add('description', FloatingRequest.Description);
                 Slot.Add('requestedResourceNo', FloatingRequest."Requested Resource No.");
+                ResourceName := '';
+                if FloatingRequest."Requested Resource No." <> '' then begin
+                    Resource.SetLoadFields(Name);
+                    if Resource.Get(FloatingRequest."Requested Resource No.") then
+                        ResourceName := Resource.Name;
+                end;
+                Slot.Add('requestedResourceName', ResourceName);
+                Slot.Add('idleMinutes', FloatingRequest."Idle Minutes");
                 Slot.Add('acceptedDayLineNo', FloatingRequest."Accepted Day Line No.");
                 if (AnchorDate <> 0D) and (FloatingRequest.Status = FloatingRequest.Status::Outstanding) and (FloatingRequest."Relative Workday No." > 0) then
                     Slot.Add('mappedDate', IsoDate(FloatingMgt.MapRelativeWorkday(AnchorDate, FloatingRequest."Relative Workday No.", TemplateCode)))

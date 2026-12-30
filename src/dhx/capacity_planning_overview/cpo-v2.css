@@ -119,6 +119,23 @@
 
 #cpo-fl-toast{display:none;position:absolute;right:14px;top:56px;z-index:10050;background:#2f5d3a;color:#fff;padding:8px 14px;border-radius:4px;font-size:13px;box-shadow:0 2px 8px #0003}
 
+/* month strip below the floating requests: number of sequences per date (same look as the Sequence add-in) */
+#cpo-fl-months{flex:0 0 auto;display:flex;margin:8px 12px 0;overflow-x:auto;border:1px solid #cbd5e1;border-radius:6px;scrollbar-color:#8793a3 #e7ecf2;font-family:Arial,sans-serif}
+.cpo-fl-calendar{display:grid;flex:none;grid-auto-columns:20px;grid-template-rows:auto auto 39px}
+.cpo-fl-month{grid-row:1;padding:6px 8px;text-align:center;font-size:12px;font-weight:600;border-bottom:1px solid #cbd5e1;border-right:1px solid #aab6c6}
+.cpo-fl-week{grid-row:2;overflow:hidden;padding:2px 0;text-align:center;font-size:10px;white-space:nowrap;border-right:1px solid #cbd5e1}
+.cpo-fl-day{grid-row:3;box-sizing:border-box;width:20px;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-right:1px solid #e1e7ef;background:#fff;color:#555;font:10px/13px Arial,sans-serif;cursor:pointer}
+.cpo-fl-day span{width:100%;background:#fff}
+.cpo-fl-week.cpo-fl-week-odd,.cpo-fl-week-odd span{background:#ece8e2}
+.cpo-fl-day.cpo-fl-week-start{border-left:1px solid #8290a3}
+.cpo-fl-day-weekend{background:var(--cpo-weekend-color,#ffe0e0)}
+.cpo-fl-day-holiday{background:var(--cpo-holiday-color,#fff3cd)}
+.cpo-fl-day b{min-width:14px;box-sizing:border-box;border-radius:2px;background:#0b1f7a;color:#fff;line-height:15px;text-align:center}
+.cpo-fl-day:hover,.cpo-fl-day:focus-visible{outline:2px solid #2457d6;outline-offset:-2px}
+.cpo-fl-day-table td:nth-child(3){text-align:left}
+.dp-tooltip-table.cpo-fl-day-table td:nth-child(4){text-align:center}
+.cpo-fl-add-month{flex:none;align-self:flex-end;margin:5px;padding:5px 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#26364a;font:12px Arial,sans-serif;white-space:nowrap;cursor:pointer}
+
 /* acceptance dialog */
 #cpo-fl-accept-dialog{border:1px solid #8aa0ad;border-radius:6px;padding:0;width:min(760px,92vw);font:13px Arial,sans-serif;color:#263740}
 #cpo-fl-accept-dialog::backdrop{background:#0006}

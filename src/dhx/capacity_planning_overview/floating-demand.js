@@ -152,6 +152,40 @@
         return out;
     };
 
+    /// Date of a slot that counts in the month strip; '' for accepted and undated slots, same as the Total order row.
+    F.stripDate = function (s) { return s.status === 'Accepted' ? '' : F.effectiveDate(s); };
+
+    /// Month strip: the number of sequences with an outstanding slot per date (yyyy-MM-dd).
+    F.sequencesByDate = function (slots) {
+        const byDate = new Map();
+        slots.forEach(function (s) {
+            const date = F.stripDate(s);
+            if (!date) return;
+            if (!byDate.has(date)) byDate.set(date, new Set());
+            byDate.get(date).add(s.seqIndex);
+        });
+        return new Map([...byDate].map(function (e) { return [e[0], e[1].size]; }));
+    };
+
+    /// First and last month (yyyy-MM) of the strip: the months that carry slots, at least two, widened by Add Month.
+    F.monthSpan = function (dates, before, after) {
+        const sorted = dates.slice().sort();
+        const shift = function (month, n) {
+            const total = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + n;
+            return Math.floor(total / 12) + '-' + String(total % 12 + 1).padStart(2, '0');
+        };
+        const first = sorted[0].slice(0, 7);
+        let last = sorted[sorted.length - 1].slice(0, 7);
+        if (first === last) last = shift(last, 1);
+        return { first: shift(first, -before), last: shift(last, after) };
+    };
+
+    /// Visible window (yyyy-MM-dd) widened to include from..to; it never gets narrower.
+    F.widenWindow = function (start, end, from, to) {
+        const first = from < start ? from : start, last = to > end ? to : end;
+        return { start: first, end: last, days: Math.round((Date.parse(last) - Date.parse(first)) / 86400000) + 1 };
+    };
+
     root.CPOFloating = F;
     if (typeof module !== 'undefined' && module.exports) module.exports = F;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -183,6 +217,11 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
             return;
         }
         const slots = json.floatingSlots.map(function (s) { return Object.assign({}, s, { savedProposedDate: s.proposedDate || '', savedSequenceNo: Number(s.sequenceNo) || 0 }); });
+        // a wider window reloads the page data: keep the moves that are shown but not accepted yet
+        (this._flWindowChange ? this._flWindowChange.moves : []).forEach(function (m) {
+            const s = slots.find(function (x) { return x.id === m.id && x.version === m.version && x.status !== 'Accepted'; });
+            if (s) Object.assign(s, m);
+        });
         const seqs = [], seqIndexByKey = {};
         slots.slice().sort(function (a, b) {
             return String(a.skill).localeCompare(String(b.skill)) || (Number(a.sequenceNo) || 0) - (Number(b.sequenceNo) || 0);
@@ -190,7 +229,7 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
             const key = s.skill + '|' + (Number(s.sequenceNo) || 0);
             if (seqIndexByKey[key] === undefined) {
                 seqIndexByKey[key] = seqs.length;
-                seqs.push({ key: key, job: s.job, task: s.task, skill: s.skill, sequenceNo: Number(s.sequenceNo) || 0 });
+                seqs.push({ key: key, job: s.job, task: s.task, skill: s.skill, sequenceNo: Number(s.sequenceNo) || 0, viewNew: !!s.viewNew });
             }
             s.seqIndex = seqIndexByKey[key];
         });
@@ -360,6 +399,7 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
         this.woScheduler.parse(this.demandEvents(this.floatRawEvents()), 'json');
         this.woScheduler.setCurrentView(this.dates[0], 'workorder');
         if (this.woSummaryScheduler) this.woSummaryScheduler.setCurrentView(this.dates[0], 'workordersummary');
+        this.floatRenderMonths();
         this.renderCapacityBars(this.db);
         this.bindScrollSync();
         this.floatBindScrollCarry();
@@ -497,6 +537,7 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
         this.showLoading();
         const done = function () { self.hideLoading(); };
         const failed = function () {
+            self._flWindowChange = null;
             self.hideLoading();
             self.demandMessage = failMessage;
             self.refreshDemandSelection();
@@ -898,6 +939,126 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
         if (!dialog.open) dialog.showModal();
     };
 
+    // ------------------------------------------------------------------ month strip (same as the Sequence add-in)
+
+    /// Calendar strip below the floating requests: each date shows the number of sequences with an outstanding slot.
+    /// It covers every slot, also those outside the visible window.
+    P.floatRenderMonths = function () {
+        let strip = document.getElementById('cpo-fl-months');
+        const counts = F.sequencesByDate(this.fl.slots);
+        const daysInput = document.getElementById('cpo-days-to-show-input');
+        if (daysInput) {
+            daysInput.disabled = counts.size > 0;
+            daysInput.title = counts.size ? 'Set by the month bar below the floating requests: use Add Month or click a date' : '';
+        }
+        if (!counts.size) { if (strip) strip.remove(); return; }
+        if (!strip) {
+            strip = document.createElement('div'); strip.id = 'cpo-fl-months';
+            document.getElementById('cpo-wo-scheduler-wrap').after(strip);
+            strip.addEventListener('click', (e) => {
+                const add = Number(e.target.closest('[data-month-add]')?.dataset.monthAdd);
+                if (add) {
+                    if (add < 0) this._flMonthsBefore = (this._flMonthsBefore || 0) + 1;
+                    else this._flMonthsAfter = (this._flMonthsAfter || 0) + 1;
+                    this.floatRenderMonths();
+                    strip.scrollLeft = add < 0 ? 0 : strip.scrollWidth;
+                    this.floatShowDate((add < 0 ? this._flMonthSpan.first : this._flMonthSpan.last) + '-01');
+                    return;
+                }
+                const date = e.target.closest('[data-date]')?.dataset.date;
+                if (date) this.floatShowDate(date);
+            });
+            this.floatBindMonthTooltip(strip);
+        }
+        const span = F.monthSpan([...counts.keys()], this._flMonthsBefore || 0, this._flMonthsAfter || 0);
+        this._flMonthSpan = span;
+        const date = new Date(span.first + '-01T12:00:00');
+        const months = [], weeks = [], days = [];
+        for (let col = 1; cpoFormatDateOnly(date).slice(0, 7) <= span.last; col++, date.setDate(date.getDate() + 1)) {
+            const iso = cpoFormatDateOnly(date), week = cpoIsoWeekNumber(date), band = week % 2 ? ' cpo-fl-week-odd' : '';
+            if (date.getDate() === 1) months.push({ start: col, text: date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) });
+            if (col === 1 || date.getDay() === 1) weeks.push({ start: col, text: 'Week ' + week, band: band });
+            months[months.length - 1].end = weeks[weeks.length - 1].end = col + 1;
+            const count = counts.get(iso) || 0;
+            const off = cpoIsWeekend(date) ? ' cpo-fl-day-weekend' : cpoIsHoliday(date) ? ' cpo-fl-day-holiday' : '';
+            const title = date.toLocaleDateString(undefined, { dateStyle: 'full' }) + ' \u00B7 Week ' + week + ' \u00B7 ' +
+                (count ? count + (count === 1 ? ' sequence' : ' sequences') : 'No floating requests');
+            days.push('<button type="button" class="cpo-fl-day' + band + off + (date.getDay() === 1 ? ' cpo-fl-week-start' : '') +
+                '" style="grid-column:' + col + '" data-date="' + iso + '"' + (count ? '' : ' title="' + cpoEsc(title) + '"') + ' aria-label="' + cpoEsc(title) + '">' +
+                '<span>' + date.getDate() + '</span>' + (count ? '<b>' + count + '</b>' : '') + '</button>');
+        }
+        const heading = function (cls) {
+            return function (h) { return '<div class="' + cls + (h.band || '') + '" style="grid-column:' + h.start + '/' + h.end + '">' + cpoEsc(h.text) + '</div>'; };
+        };
+        const left = strip.scrollLeft;
+        strip.innerHTML = '<button type="button" class="cpo-fl-add-month" data-month-add="-1" aria-label="Add previous month">\u2190 Add Month</button>' +
+            '<div class="cpo-fl-calendar">' + months.map(heading('cpo-fl-month')).join('') + weeks.map(heading('cpo-fl-week')).join('') + days.join('') + '</div>' +
+            '<button type="button" class="cpo-fl-add-month" data-month-add="1" aria-label="Add next month">Add Month \u2192</button>';
+        strip.scrollLeft = left;
+    };
+
+    /// Tooltip of a counted date: one row per outstanding slot, same table as the Day Planning group tooltip.
+    P.floatDayTooltipHtml = function (iso) {
+        const slots = this.fl.slots.filter(function (s) { return F.stripDate(s) === iso; }).sort(function (a, b) {
+            return String(a.skill).localeCompare(String(b.skill)) || (Number(a.sequenceNo) || 0) - (Number(b.sequenceNo) || 0);
+        });
+        if (!slots.length) return '';
+        // same skill colours (setup) as the slot bars
+        const skillCell = (skill) => {
+            const meta = this.skillMeta(skill);
+            return '<td style="background:' + cpoEsc(meta.light) + (meta.textColor ? ';color:' + cpoEsc(meta.textColor) : '') + '">' + cpoEsc(skill) + '</td>';
+        };
+        return 'Date: ' + iso + '<table class="dp-tooltip-table cpo-fl-day-table"><thead>' +
+            '<tr><th rowspan="2">Project No.</th><th rowspan="2">Task No.</th><th rowspan="2">Skill</th><th rowspan="2">Seq</th><th colspan="5">Requested</th></tr>' +
+            '<tr><th>Resource</th><th>Start</th><th>End</th><th>Idle</th><th>Hours</th></tr></thead><tbody>' +
+            slots.map((s) => '<tr><td>' + cpoEsc(s.job) + '</td><td>' + cpoEsc(s.task) + '</td>' + skillCell(s.skill) + '<td>' + cpoEsc(s.sequenceNo) + '</td>' +
+                '<td data-col="res">' + cpoEsc(s.requestedResourceName || s.requestedResourceNo || '-') + '</td>' +
+                '<td>' + cpoEsc(s.proposedStart || s.reqStart || '-') + '</td><td>' + cpoEsc(s.proposedEnd || s.reqEnd || '-') + '</td>' +
+                '<td>' + (Number(s.idleMinutes) || 0) + '</td><td>' + this.floatHours(s) + '</td></tr>').join('') +
+            '</tbody></table>';
+    };
+
+    P.floatBindMonthTooltip = function (strip) {
+        const tip = document.getElementById('cpo-event-tip');
+        const hide = function () { tip.style.display = 'none'; };
+        let shown = null;
+        strip.addEventListener('mousemove', (e) => {
+            const day = e.target.closest('.cpo-fl-day');
+            if (!day || !day.querySelector('b')) { shown = null; hide(); return; }
+            if (day !== shown) {
+                shown = day;
+                tip.classList.remove('cpo-stats-tip', 'cpo-sequence-summary-tip', 'cpo-fl-slot-tip');
+                tip.classList.add('cpo-group-tip');
+                tip.innerHTML = this.floatDayTooltipHtml(day.dataset.date);
+                tip.style.display = 'block';
+            }
+            const r = tip.getBoundingClientRect();
+            tip.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX + 12)) + 'px';
+            tip.style.top = (e.clientY + 12 + r.height <= window.innerHeight - 8 ? e.clientY + 12 : Math.max(8, e.clientY - r.height - 12)) + 'px';
+        });
+        strip.addEventListener('mouseleave', function () { shown = null; hide(); });
+        strip.addEventListener('click', hide);
+    };
+
+    /// Scrolls the sections to a date of the strip. A date outside the visible window first widens the window to all
+    /// months of the strip (same as the Sequence add-in); applyPlanningData scrolls once the wider data arrived.
+    P.floatShowDate = function (iso) {
+        const idx = this.dayIndex(cpoParseDateOnly(iso));
+        if (idx >= 0 && idx < this.dates.length) {
+            this.demandRestoreScroll(idx * (this.measuredColumnWidth || CapacityPlanningOverview.COLUMN_WIDTH));
+            return;
+        }
+        const last = this._flMonthSpan.last;
+        const w = F.widenWindow(this.floatIso(0), this.floatIso(this.dates.length - 1), this._flMonthSpan.first + '-01',
+            cpoFormatDateOnly(new Date(Number(last.slice(0, 4)), Number(last.slice(5, 7)), 0)));
+        this._flWindowChange = {
+            date: iso,
+            moves: this.fl.slots.filter(function (s) { return (s.proposedDate || '') !== s.savedProposedDate || Number(s.sequenceNo) !== s.savedSequenceNo; })
+                .map((s) => ({ id: s.id, version: s.version, proposedDate: s.proposedDate, sequenceNo: s.sequenceNo, viewNew: !!this.fl.seqs[s.seqIndex].viewNew }))
+        };
+        this.floatInvoke('OnVisibleWindowChanged', [w.start, w.days], 'The visible window was not changed. Review the Business Central message.');
+    };
+
     P.floatToast = function (text) {
         let t = document.getElementById('cpo-fl-toast');
         if (!t) { t = document.createElement('div'); t.id = 'cpo-fl-toast'; t.setAttribute('role', 'status'); document.getElementById(this.containerId).append(t); }
@@ -988,6 +1149,15 @@ if (typeof CapacityPlanningOverview !== 'undefined') (function () {
     const baseApply = P.applyPlanningData;
     P.applyPlanningData = function (json) {
         this.prepareFloating(json);
-        return baseApply.call(this, json);
+        const change = this._flWindowChange;
+        this._flWindowChange = null;
+        baseApply.call(this, json);
+        if (!change || !this.fl) return;
+        const idx = this.dayIndex(cpoParseDateOnly(change.date));
+        if (idx >= 0 && idx < this.dates.length) this.floatShowDate(change.date);
+        if (change.moves.length) {
+            this.demandMessage = 'View only: ' + change.moves.length + ' moved time slot' + (change.moves.length === 1 ? ' is' : 's are') + ' not saved - Accept selected saves the shown placement.';
+            this.refreshDemandSelection();
+        }
     };
 })();

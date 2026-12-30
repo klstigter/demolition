@@ -8960,11 +8960,12 @@ codeunit 50604 "DHX Data Handler"
     /// page 50618's ribbon action) through on every RefreshData call, so these two values stay
     /// constant across this page's own "Days to show"/Reset Position changes by design.
     /// </summary>
-    procedure CPO_BuildPlanningDataJson_Paged(JobNo: Code[20]; JobTaskNo: Code[20]; NumberOfDays: Integer; MaxOtherLines: Integer; var RemainingGroupKeys: Text; RequestedHoursTotal: Decimal; AssignedHoursTotal: Decimal): Text
+    procedure CPO_BuildPlanningDataJson_Paged(JobNo: Code[20]; JobTaskNo: Code[20]; StartDate: Date; NumberOfDays: Integer; MaxOtherLines: Integer; var RemainingGroupKeys: Text; RequestedHoursTotal: Decimal; AssignedHoursTotal: Decimal): Text
     var
         JobTask: Record "Job Task";
         Job: Record Job;
         DayPlanning: Record "Day Planning";
+        FloatingRequest: Record "Floating Request";
         // Job/Job Task description lookup cache for CPO_BuildDayPlanningLineObj's 'projectName'/
         // 'taskName' fields - see that procedure's own doc comment.
         JobDescCache: Dictionary of [Code[20], Text];
@@ -9001,7 +9002,6 @@ codeunit 50604 "DHX Data Handler"
         WorkdayOffset: Integer;
         CurHours: Decimal;
         RunningTotal: Integer;
-        StartDate: Date;
         EndDate: Date;
         JobTaskFound: Boolean;
         OutTxt: Text;
@@ -9030,7 +9030,8 @@ codeunit 50604 "DHX Data Handler"
         end;
         if NumberOfDays <= 0 then
             NumberOfDays := 30;
-        StartDate := Today();
+        if StartDate = 0D then
+            StartDate := Today();
         EndDate := StartDate + NumberOfDays - 1;
 
         RootObj.Add('daysToShow', NumberOfDays);
@@ -9090,6 +9091,20 @@ codeunit 50604 "DHX Data Handler"
             // ---- Pass 3a: cheap, ALWAYS-full scan - complete skills/groups structure. ----
             CPO_ScanOtherWorkOrderGroups(JobNo, JobTaskNo, StartDate, EndDate, ActiveSkillList, OtherSkillList,
                 GroupOrder, GroupSkill, GroupJobNo, GroupJobTaskNo, GroupDescription, GroupLineCount);
+
+            // Skills that exist only on this task's Floating Requests also need their own colour in
+            // skills[]. Appended last so the palette index of the other skills does not change.
+            FloatingRequest.SetCurrentKey("Job No.", "Job Task No.", Skill);
+            FloatingRequest.SetLoadFields(Skill);
+            FloatingRequest.SetRange("Job No.", JobNo);
+            FloatingRequest.SetRange("Job Task No.", JobTaskNo);
+            FloatingRequest.SetFilter(Skill, '<>%1', '');
+            FloatingRequest.SetFilter(Status, '%1|%2', FloatingRequest.Status::Outstanding, FloatingRequest.Status::Accepted);
+            if FloatingRequest.FindSet() then
+                repeat
+                    if not ActiveSkillList.Contains(FloatingRequest.Skill) then
+                        ActiveSkillList.Add(FloatingRequest.Skill);
+                until FloatingRequest.Next() = 0;
 
             // ---- Decide the first page's whole groups (greedy, in first-seen order) vs the
             // remainder - same greedy-until-MaxLines-exceeded shape as ReqAssign_
@@ -9159,7 +9174,7 @@ codeunit 50604 "DHX Data Handler"
     /// Orders' groups named in RemainingGroupKeysJson (the paged builder's own RemainingGroupKeys
     /// out parameter). Runs in the background task's own session, so StartDate/EndDate are passed
     /// in explicitly (formatted text, parsed by the caller) rather than recomputed from
-    /// NumberOfDays/Today() - avoids any midnight-boundary drift between the interactive session's
+    /// its own StartDate/NumberOfDays - avoids any midnight-boundary drift between the interactive session's
     /// window and the background session's own. Returns the resulting JSON array already
     /// serialized to Text (what the Page Background Task stashes into its result Dictionary and the
     /// control add-in's AppendOtherWorkOrderData consumes) - '[]' when RemainingGroupKeysJson is

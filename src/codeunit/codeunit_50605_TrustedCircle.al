@@ -346,6 +346,27 @@ codeunit 50605 "API Record Exposed Mgt."
                     InsertLog(RecRef, PageMetadata.EntitySetName, '', "Update and Delete Log Action"::Insert, 0, '', NewValue);
                 end;
             until APIRecordExposed.Next() = 0;
+
+        if RecRef.Number() = Database::"Job Planning Line" then
+            LogInitialItemLineValues(RecRef);
+    end;
+
+    // With DelayedInsert the item is picked before the first insert, so no modify follows:
+    // log the values of the new line as changes against a blank line.
+    local procedure LogInitialItemLineValues(RecRef: RecordRef)
+    var
+        JobPlanningLine: Record "Job Planning Line";
+        BlankLine: Record "Job Planning Line";
+        OldBlobTexts: Dictionary of [Integer, Text];
+    begin
+        RecRef.SetTable(JobPlanningLine);
+        BlankLine.Init();
+        BlankLine."Job No." := JobPlanningLine."Job No.";
+        BlankLine."Job Task No." := JobPlanningLine."Job Task No.";
+        BlankLine."Line No." := JobPlanningLine."Line No.";
+        BlankLine.Type := JobPlanningLine.Type;
+        BlankLine.SystemId := JobPlanningLine.SystemId;
+        ModifiedFieldLog(BlankLine, RecRef, RecRef.Number(), OldBlobTexts);
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"API Record Exposed Opti", 'R')]

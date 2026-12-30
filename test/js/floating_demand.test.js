@@ -166,7 +166,7 @@ test('acceptance dialog: shortage lines only for days that carry a selected slot
 test('floating events are declared on the control add-in and every raised event exists', () => {
     const al = fs.readFileSync(path.join(dir, 'DHXCapacityPlanningOverviewAddin.ControlAddin.al'), 'utf8');
     const js = fs.readFileSync(path.join(dir, 'floating-demand.js'), 'utf8');
-    for (const ev of ['OnSetAnchorDate', 'OnPreviewAcceptance', 'OnAcceptFloating']) {
+    for (const ev of ['OnVisibleWindowChanged', 'OnSetAnchorDate', 'OnPreviewAcceptance', 'OnAcceptFloating']) {
         assert.match(al, new RegExp('event ' + ev + '\\('), ev + ' declared');
         assert.ok(js.includes("'" + ev + "'"), ev + ' raised');
     }
@@ -197,4 +197,24 @@ test('scrollbar carry keeps the working-day spacing: no gap after a weekend', ()
     const items = [0, 1, 2, 5, 6].map((i) => ({ key: 'k' + i, seqIndex: 0, index: i }));
     const r = F.carryPlan({ items, delta: 3, dateCount: 20, occupied: new Set(), isOff: off });
     assert.deepEqual(items.map((x) => r.get(x.key)), [5, 6, 7, 8, 9]);
+});
+
+test('month strip: counts the sequences with an outstanding slot per date', () => {
+    const s = (seqIndex, proposedDate, over) => Object.assign({ seqIndex, proposedDate, status: 'Outstanding' }, over);
+    const counts = F.sequencesByDate([
+        s(0, '2027-01-04'), s(1, '2027-01-04'), s(2, '2027-01-04'), s(3, '2027-01-04'), s(3, '2027-01-04'),
+        s(0, '2027-01-05', { status: 'Accepted' }), s(1, ''), s(2, '', { mappedDate: '2027-01-18' })
+    ]);
+    assert.deepStrictEqual([...counts], [['2027-01-04', 4], ['2027-01-18', 1]]);
+});
+
+test('month strip: spans the months with slots, at least two, widened by Add Month', () => {
+    assert.deepStrictEqual(F.monthSpan(['2027-01-18', '2027-01-04'], 0, 0), { first: '2027-01', last: '2027-02' });
+    assert.deepStrictEqual(F.monthSpan(['2026-12-29', '2027-02-04'], 0, 0), { first: '2026-12', last: '2027-02' });
+    assert.deepStrictEqual(F.monthSpan(['2027-01-04'], 1, 11), { first: '2026-12', last: '2028-01' });
+});
+
+test('visible window: widens to the months of the strip and never narrows', () => {
+    assert.deepStrictEqual(F.widenWindow('2026-12-30', '2027-01-28', '2027-01-01', '2027-02-28'), { start: '2026-12-30', end: '2027-02-28', days: 61 });
+    assert.deepStrictEqual(F.widenWindow('2026-12-30', '2027-02-28', '2026-12-01', '2027-01-31'), { start: '2026-12-01', end: '2027-02-28', days: 90 });
 });
