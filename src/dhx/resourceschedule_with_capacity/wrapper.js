@@ -1135,7 +1135,7 @@ function setupContextMenu() {
     var viewImg = '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/View.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">';
     menu.innerHTML =
         evItem('dp', 'OpenDayPlanningCard', viewImg, 'View') +
-        evItem('any', 'OpenCapacitySchedulerVisual', '&#128202;', 'Capacity Scheduler') +
+        evItem('any', 'OpenCapacitySchedulerVisual', '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/CapacityScheduler.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', 'Capacity Scheduler') +
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
         evItem('dp', 'OpenTask', '&#128196;', 'Job Task Card') +
         evItem('dp', 'OpenDayPlanningVisual', '&#128248;', 'Job Task Scheduler') +

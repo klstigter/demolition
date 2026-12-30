@@ -488,6 +488,49 @@ page 50620 "Gantt Demo DHX 2"
                     CapacityScheduler.RunModal();
                 end;
 
+                trigger OpenSkillResourceScheduler(pIdList: Text; pTaskDate: Text)
+                var
+                    DayPlanning: Record "Day Planning";
+                    ResScheduler: Page "Resource Scheduler - TimeLine";
+                    Skills: List of [Code[20]];
+                    IdText: Text;
+                    SysId: Guid;
+                    SkillFilterTxt: Text;
+                    WorkDt: Date;
+                    BeforeCount: Integer;
+                    BeforeMax: DateTime;
+                begin
+                    // Resource Scheduler filtered on the Skills of the Day Plannings behind the bar; no resource filter.
+                    GetDayPlanningFingerprint(BeforeCount, BeforeMax);
+                    foreach IdText in pIdList.Split('|') do
+                        if Evaluate(SysId, IdText) then
+                            if DayPlanning.GetBySystemId(SysId) then
+                                if (DayPlanning.Skill <> '') and not Skills.Contains(DayPlanning.Skill) then begin
+                                    Skills.Add(DayPlanning.Skill);
+                                    if SkillFilterTxt <> '' then
+                                        SkillFilterTxt += '|';
+                                    SkillFilterTxt += '''' + Format(DayPlanning.Skill).Replace('''', '''''') + '''';
+                                end;
+                    ResScheduler.OpenSkillFiltered(SkillFilterTxt);
+                    if Evaluate(WorkDt, pTaskDate, 9) then
+                        ResScheduler.SetAnchorDate(WorkDt);
+                    ResScheduler.RunModal();
+                    RefreshResourcePanelIfChanged(BeforeCount, BeforeMax);
+                end;
+
+                trigger OpenDailySkill(pTaskDate: Text)
+                var
+                    DailyAnalysis: Page "Requested vs Capacity Daily";
+                    WorkDt: Date;
+                begin
+                    if not Evaluate(WorkDt, pTaskDate, 9) then
+                        exit;
+                    if WorkDt = 0D then
+                        exit;
+                    DailyAnalysis.SetAnchorDate(WorkDt);
+                    DailyAnalysis.RunModal();
+                end;
+
                 trigger OnLinkCreated(linkData: Text)
                 begin
                     // Fired from dhtmlx when user draws a new dependency arrow
