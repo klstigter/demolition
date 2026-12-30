@@ -43,6 +43,19 @@ page 50722 "Capacity Planning Overview"
                     RefreshData();
                 end;
 
+                trigger OnVisibleWindowChanged(StartDateTxt: Text; NumberOfDays: Integer)
+                var
+                    NewStart: Date;
+                begin
+                    if not Evaluate(NewStart, StartDateTxt, 9) then
+                        exit;
+                    if (NewStart = 0D) or (NumberOfDays <= 0) then
+                        exit;
+                    GWindowStartDate := NewStart;
+                    DaysToShow := NumberOfDays;
+                    RefreshData();
+                end;
+
                 trigger OnRescheduleWorkOrder(DayShift: Integer; PayloadJsonTxt: Text)
                 begin
                     // 2026-09-04: real persistence, replacing what used to be a stub (first a
@@ -301,6 +314,7 @@ page 50722 "Capacity Planning Overview"
         GRequestedHoursTotal: Decimal;
         GAssignedHoursTotal: Decimal;
         DaysToShow: Integer;
+        GWindowStartDate: Date; // first day of the visible window (0D = not set yet, default Today); not persisted
         GAnchorDate: Date; // floating requests: the Workday 1 view reference (default Today); not persisted
         OtherWorkOrderDataTaskId: Integer; // TaskId of the most recently enqueued other-work-order-data background task; OnPageBackgroundTaskCompleted/Error discard any result whose TaskId doesn't match (superseded by a later reload)
         PendingOtherWorkOrderDataJson: Text; // set by OnPageBackgroundTaskCompleted, delivered into the control add-in by OnPollOtherWorkOrderDataResult (see that trigger's comment for why the split is necessary)
@@ -346,6 +360,8 @@ page 50722 "Capacity Planning Overview"
     begin
         if DaysToShow <= 0 then
             DaysToShow := DefaultDaysToShow;
+        if GWindowStartDate = 0D then
+            GWindowStartDate := Today();
     end;
 
     /// <summary>
@@ -369,7 +385,7 @@ page 50722 "Capacity Planning Overview"
             VisualDefaultSettings.GetTooltipFontColor(),
             VisualDefaultSettings.GetWeekendColor(),
             VisualDefaultSettings.GetHolidayColor(),
-            GanttChartDataHandler.GetHolidaysAsJson(Today() - 7, Today() + 400));
+            GanttChartDataHandler.GetHolidaysAsJson(Today() - 400, Today() + 400));
         CurrPage.DhxCpo.SetColors(ColorsJsonTxt);
         CurrPage.DhxCpo.SetTooltipDelay(VisualDefaultSettings.GetTooltipDelayMs());
     end;
@@ -378,7 +394,7 @@ page 50722 "Capacity Planning Overview"
     /// Single shared rebuild-and-push routine, mirroring RefreshPlanningData/RefreshSchedule in
     /// the sibling add-ins - called by ControlReady and the Days-to-show field. Builds the real
     /// payload via codeunit 50604's CPO_BuildPlanningDataJson_Paged (workOrder header + a
-    /// Today()-anchored calendar-day window, DaysToShow long + this WO's own Day Planning lines in
+    /// calendar-day window starting at GWindowStartDate, DaysToShow long + this WO's own Day Planning lines in
     /// full + only the first CPOOtherWorkOrderGroupsPageSize-worth of whole other-Work-Order
     /// Skill/Job/Task groups).
     ///
@@ -414,12 +430,12 @@ page 50722 "Capacity Planning Overview"
         // SetJobTask's own doc comment) - passed through unchanged on every RefreshData call, never
         // recomputed here, so the title-bar audit box stays constant across a Days-to-show change
         // or Reset Position while the rest of the payload still refreshes normally.
-        PlanningDataJson := DHXDataHandler.CPO_BuildPlanningDataJson_Paged(GJobNo, GJobTaskNo, DaysToShow, OtherWorkOrderGroupsPageSize, RemainingGroupKeys, GRequestedHoursTotal, GAssignedHoursTotal);
+        PlanningDataJson := DHXDataHandler.CPO_BuildPlanningDataJson_Paged(GJobNo, GJobTaskNo, GWindowStartDate, DaysToShow, OtherWorkOrderGroupsPageSize, RemainingGroupKeys, GRequestedHoursTotal, GAssignedHoursTotal);
         // Floating requests (pass 2): section 2 shows the floating slots of this task plus the proposed-hours
         // overlay for the visible window; the actual Day Planning payload above is unchanged.
         if GAnchorDate = 0D then
             GAnchorDate := Today();
-        FloatingJson.AppendFloatingData(PlanningDataJson, GJobNo, GJobTaskNo, GAnchorDate, Today(), Today() + DaysToShow - 1);
+        FloatingJson.AppendFloatingData(PlanningDataJson, GJobNo, GJobTaskNo, GAnchorDate, GWindowStartDate, GWindowStartDate + DaysToShow - 1);
         CurrPage.DhxCpo.SetPlanningData(PlanningDataJson);
 
         EnqueueOtherWorkOrderDataBackgroundTask(RemainingGroupKeys);
@@ -497,7 +513,7 @@ page 50722 "Capacity Planning Overview"
         // that ambiguous proposal rather than silently moving the wrong day planning.
         DayPlanning.SetRange("Job No.", GJobNo);
         DayPlanning.SetRange("Job Task No.", GJobTaskNo);
-        DayPlanning.SetRange("Plan Date", Today(), Today() + DaysToShow - 1);
+        DayPlanning.SetRange("Plan Date", GWindowStartDate, GWindowStartDate + DaysToShow - 1);
         if DayPlanning.FindSet(true) then
             repeat
                 if Date2DWY(DayPlanning."Plan Date", 1) in [6, 7] then
@@ -603,7 +619,7 @@ page 50722 "Capacity Planning Overview"
         if RemainingGroupKeys = '' then
             exit; // everything already fit on the first page - nothing to background-load
 
-        StartDate := Today();
+        StartDate := GWindowStartDate;
         EndDate := StartDate + DaysToShow - 1;
 
         TaskParameters.Add('JobNo', GJobNo);
