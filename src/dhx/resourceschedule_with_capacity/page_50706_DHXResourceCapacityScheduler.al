@@ -278,6 +278,8 @@ page 50706 "Resource Scheduler - TimeLine"
                     FilterDlg.SetFilter(ResourceFilter, ResourceNameFilter, SkillFilter);
                     FilterDlg.EnableJobFilter();
                     FilterDlg.SetJobFilter(JobFilter, JobTaskFilter);
+                    FilterDlg.EnableOnlyWithCapacityFilter();
+                    FilterDlg.SetOnlyWithCapacity(OnlyWithCapacity);
                     FilterDlg.RunModal();
                     if FilterDlg.IsConfirmed() then begin
                         FilterDlg.GetFilter(NewResNoFilter, NewResNameFilter, NewSkillFilter);
@@ -292,6 +294,7 @@ page 50706 "Resource Scheduler - TimeLine"
                         FilterDlg.GetJobFilter(NewJobFilter, NewJobTaskFilter);
                         JobFilter := NewJobFilter;
                         JobTaskFilter := NewJobTaskFilter;
+                        OnlyWithCapacity := FilterDlg.GetOnlyWithCapacity();
                         // Narrowing by Job typically leaves most resources with zero matching Day
                         // Planning bars - force "Hide no event resources" on so the tree isn't mostly
                         // empty rows. Only forced ON when a job filter becomes active; clearing the
@@ -310,6 +313,7 @@ page 50706 "Resource Scheduler - TimeLine"
                     ResourceFilter := '';
                     ResourceNameFilter := '';
                     ResourceGroupFilter := '';
+                    OnlyWithCapacity := false;
                     SkillFilter := '';
                     JobFilter := '';
                     JobTaskFilter := '';
@@ -537,6 +541,7 @@ page 50706 "Resource Scheduler - TimeLine"
         ResourceFilter: Text;
         ResourceNameFilter: Text;
         ResourceGroupFilter: Text;
+        OnlyWithCapacity: Boolean;
         SkillFilter: Text;
         JobFilter: Text;
         JobTaskFilter: Text;
@@ -563,19 +568,28 @@ page 50706 "Resource Scheduler - TimeLine"
 
     /// <summary>
     /// Resource filter handed to the data builders: ResourceFilter as-is, or - when a Resource
-    /// Group filter is set - the resources in that group (and in ResourceFilter) as an OR-list.
+    /// Group filter or "only with capacity" is set - the matching resources (within ResourceFilter)
+    /// as an OR-list. "Only with capacity" means total capacity > 0 in the shown week.
     /// </summary>
     local procedure GetDataResourceFilter(): Text
     var
         Resource: Record Resource;
         NewFilter: Text;
+        StartDate: Date;
+        EndDate: Date;
     begin
-        if ResourceGroupFilter = '' then
+        if (ResourceGroupFilter = '') and not OnlyWithCapacity then
             exit(ResourceFilter);
         Resource.SetLoadFields("No.");
         if ResourceFilter <> '' then
             Resource.SetFilter("No.", ResourceFilter);
-        Resource.SetFilter("Resource Group No.", ResourceGroupFilter);
+        if ResourceGroupFilter <> '' then
+            Resource.SetFilter("Resource Group No.", ResourceGroupFilter);
+        if OnlyWithCapacity then begin
+            DHXDataHandler.GetWeekPeriodDates(AnchorDate, StartDate, EndDate);
+            Resource.SetRange("Date Filter", StartDate, EndDate);
+            Resource.SetFilter(Capacity, '>0');
+        end;
         if Resource.FindSet() then
             repeat
                 if NewFilter <> '' then
@@ -627,6 +641,14 @@ page 50706 "Resource Scheduler - TimeLine"
             SkillFilter := SkillCodeVal;
         JobFilter := JobNoVal;
         JobTaskFilter := JobTaskNoVal;
+    end;
+
+    /// <summary>
+    /// Limits the listed resources to those with capacity in the shown week.
+    /// </summary>
+    procedure SetOnlyWithCapacity(NewOnlyWithCapacity: Boolean)
+    begin
+        OnlyWithCapacity := NewOnlyWithCapacity;
     end;
 
     procedure SetAnchorDate(NewAnchorDate: Date)
@@ -697,6 +719,8 @@ page 50706 "Resource Scheduler - TimeLine"
             ResNameLbl += StrSubstNo(' (name filter: %1)', ResourceNameFilter);
         if SkillFilter <> '' then
             ResNameLbl += StrSubstNo(' (skill filter: %1)', SkillFilter);
+        if OnlyWithCapacity then
+            ResNameLbl += ' (only with capacity)';
         if (JobFilter <> '') or (JobTaskFilter <> '') then
             ResNameLbl += StrSubstNo(' (job filter: %1 %2)', PlanningUtils.GetJobFilterCaption(JobFilter), PlanningUtils.GetJobTaskFilterCaption(JobFilter, JobTaskFilter));
         CurrPage.DhxScheduler.SetResourceFilterInfo(
