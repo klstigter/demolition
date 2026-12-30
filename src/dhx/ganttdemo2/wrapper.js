@@ -483,7 +483,7 @@ window.BOOT = function() {
       makeItem(menu, "Cancel", "&#x2715;", function () { });
       menu.lastChild.style.color = "#c00"; // red, as in the Capacity Scheduler
 
-      makeItem(markerMenu, "Day Plannings", "&#x1F4C5;", function () {
+      makeItem(markerMenu, "Day Plannings", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Day_Planning.png')), function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenResourceLoadDay", [
           currentMarkerResourceId,
           currentMarkerWorkDate,
@@ -491,22 +491,31 @@ window.BOOT = function() {
           currentMarkerIdList
         ]);
       });
-      makeItem(markerMenu, "Sequences", "&#x1F4CB;", function () {
+      makeItem(markerMenu, "Sequences", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')), function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenSequences", [currentMarkerIdList]);
       });
 
-      makeItem(markerMenu, "Capacity Scheduler", "&#x1F4C6;", function () {
+      makeItem(markerMenu, "Capacity Scheduler", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/CapacityScheduler.png')), function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenCapacityScheduler", [
           currentMarkerResourceId,
           currentMarkerWorkDate
         ]);
       });
 
-      makeItem(markerMenu, "Capacity", "&#x1F4CA;", function () {
+      makeItem(markerMenu, "Capacity", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Capacity.png')), function () {
         // Only the resource of the right-clicked panel row
         var id = String(currentMarkerResourceId || "");
         if (id.indexOf("RES-") !== 0 || id === "RES-") return;
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenResourceCapacity", [id.substring(4)]);
+      });
+
+      // Week of the clicked day, filtered on the skill(s) of the bar's Day Plannings (not on the resource).
+      makeItem(markerMenu, "Resource Scheduler", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/ResourceScheduler.png')), function () {
+        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenSkillResourceScheduler", [currentMarkerIdList, currentMarkerWorkDate]);
+      });
+
+      makeItem(markerMenu, "Daily Skill", menuImg(Microsoft.Dynamics.NAV.GetImageResource('images/Skill.png')), function () {
+        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OpenDailySkill", [currentMarkerWorkDate]);
       });
 
       // ── Empty resource timeline cell menu ──

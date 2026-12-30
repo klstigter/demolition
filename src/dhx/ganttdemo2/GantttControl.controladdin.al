@@ -9,7 +9,7 @@ controladdin "DHX Gantt Control 2"
     MinimumWidth = 700;
     HorizontalStretch = true;
     HorizontalShrink = true;
-    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Sequence.png', 'images/AssignmentBoard.png', 'images/Set_Capacity.png', 'images/Skill.png', 'images/Capacity.png', 'images/Absence.png', 'images/ResourceScheduler.png', 'images/Calendar.png', 'images/Day_Planning.png';
+    Images = 'images/filter_image.png', 'images/Remove_Filter_image.png', 'images/View.png', 'images/Sequence.png', 'images/AssignmentBoard.png', 'images/Set_Capacity.png', 'images/Skill.png', 'images/Capacity.png', 'images/Absence.png', 'images/ResourceScheduler.png', 'images/Calendar.png', 'images/Day_Planning.png', 'images/CapacityScheduler.png';
     Scripts = 'src/dhx/dhtmlxgantt.js',
               'src/dhx/tooltipDelay.js',
               'src/dhx/ganttdemo2/wrapper.js';
@@ -30,6 +30,8 @@ controladdin "DHX Gantt Control 2"
     event OpenSequences(idList: Text);
     event OpenResourceCapacity(resourceList: Text);
     event OpenCapacityScheduler(resourceId: Text; taskDate: Text);
+    event OpenSkillResourceScheduler(idList: Text; taskDate: Text);
+    event OpenDailySkill(taskDate: Text);
     event OnLinkCreated(linkData: Text);
     event OnLinkDeleted(linkData: Text);
     event OnShowResourcesForTask(taskId: Text; childrenJson: Text; periodFrom: Text; periodTo: Text);

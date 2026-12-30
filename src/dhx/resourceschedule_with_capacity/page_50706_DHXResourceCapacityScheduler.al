@@ -560,7 +560,7 @@ page 50706 "Resource Scheduler - TimeLine"
     /// applies either way; only the grouping (by Skill branch vs. by Resource Group branch)
     /// differs.
     /// </summary>
-    procedure OpenSkillFiltered(SkillCodeVal: Code[20])
+    procedure OpenSkillFiltered(SkillCodeVal: Text)
     begin
         SkillFilter := SkillCodeVal;
         ResourceFilter := '';
