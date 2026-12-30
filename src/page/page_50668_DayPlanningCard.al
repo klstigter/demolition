@@ -128,32 +128,6 @@ page 50668 "Day Planning Card Opt"
 
             }
 
-            group(Realized)
-            {
-                Editable = IsPlannerOwned;
-                field("Realized Hours"; Rec."Realized Hours")
-                {
-                    ApplicationArea = All;
-                    StyleExpr = OwnerStyle;
-                }
-                field("Start Time Realized"; Rec."Start Time Realized")
-                {
-                    ApplicationArea = All;
-                    StyleExpr = OwnerStyle;
-                }
-                field("End Time Realized"; Rec."End Time Realized")
-                {
-                    ApplicationArea = All;
-                    StyleExpr = OwnerStyle;
-                }
-                field(Posted; Rec.Posted)
-                {
-                    ApplicationArea = All;
-                    Editable = false;
-                    StyleExpr = OwnerStyle;
-                }
-            }
-
             Group(Resource)
             {
                 Editable = IsPlannerOwned;
@@ -263,6 +237,32 @@ page 50668 "Day Planning Card Opt"
                         if IsPlannerOwned then
                             Rec.SetLongDescription(Html);
                     end;
+                }
+            }
+
+            group(Realized)
+            {
+                Editable = IsPlannerOwned;
+                field("Start Time Realized"; Rec."Start Time Realized")
+                {
+                    ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
+                }
+                field("End Time Realized"; Rec."End Time Realized")
+                {
+                    ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
+                }
+                field("Realized Hours"; Rec."Realized Hours")
+                {
+                    ApplicationArea = All;
+                    StyleExpr = OwnerStyle;
+                }
+                field(Posted; Rec.Posted)
+                {
+                    ApplicationArea = All;
+                    Editable = false;
+                    StyleExpr = OwnerStyle;
                 }
             }
 
