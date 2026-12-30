@@ -26,6 +26,7 @@ var dps_sectionsByKey = {};        // key -> section object, for quick lookup (M
 var dps_skills = [];               // [{code, description, color}]
 var dps_templates = [];            // [{code, description, activeWeekdays: "1|2|3|4|5"}]
 var dps_selectedSectionKey = null;
+var DPS_CREATED_STATUS = "Sequence created.";
 var dps_eventExclusionsDraft = {}; // New sequence dialog: same, for its own exclude-day grid
 var dps_holidays = {};              // { "YYYY-MM-DD": "Description" } - Base Calendar day-off/
                                      // public-holiday exceptions, same source + shape as
@@ -1004,13 +1005,7 @@ function wireToolbarAndPanels() {
     };
     $id("dpsWeekPattern").oninput = updateExecuteState;
     $id("dpsSeqTemplate").onchange = updateSequenceRange;
-    $id("dpsClearDates").onclick = function () {
-        clearSequenceDraft();
-        dps_originalDates.clear();
-        dps_savedWeekdaySkips.clear();
-        dps_excludedSlots.clear();
-        refreshCommittedSelection();
-    };
+    $id("dpsClearDates").onclick = clearSequenceSelection;
     var timeline = $id("dpsRangeTimeline");
     var overviewSyncTimer = 0;
     timeline.addEventListener("scroll", function () {
@@ -1061,6 +1056,11 @@ function wireToolbarAndPanels() {
     };
     $id("dpsCloseLinesDialog").onclick = closeLinesDialog;
     $id("dpsCancelLines").onclick = closeLinesDialog;
+    $id("dpsLinesDialog").addEventListener("input", newSequenceEdited);
+    $id("dpsLinesDialog").addEventListener("change", newSequenceEdited);
+    $id("dpsLinesDialog").addEventListener("click", function (e) {
+        if (e.target.closest(".dps-daytoggle:not(:disabled)")) newSequenceEdited();
+    });
     $id("dpsCreateLines").onclick = createLines;
     $id("dpsPickProject").onclick = function () {
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnLookupNewSequenceContext", [false, ""]);
@@ -1269,6 +1269,14 @@ function clearSequenceDraft() {
     dps_hoverDate = "";
     dps_rangeDraftStart = "";
     dps_rangeDraftEnd = "";
+}
+
+function clearSequenceSelection() {
+    clearSequenceDraft();
+    dps_originalDates.clear();
+    dps_savedWeekdaySkips.clear();
+    dps_excludedSlots.clear();
+    refreshCommittedSelection();
 }
 
 function isSequenceSlotPicked(id) {
@@ -1853,8 +1861,12 @@ function syncOverviewSequenceMarker() {
 // barDate: set when a bar was clicked - the overview then stays put, so the bar remains under the
 // cursor (a double-click's first click must not move it), and the selector goes to that date.
 function selectOverviewSequence(sectionKey, barDate) {
-    if (!dps_sectionsByKey[sectionKey] || sectionKey === dps_selectedSectionKey) return;
-    if (isModifyPanelOpen()) {
+    // After a create the New sequence pane is done: any row click (also the selected row) leaves it.
+    var created = isSequenceCreated();
+    if (!dps_sectionsByKey[sectionKey] || (sectionKey === dps_selectedSectionKey && !created)) return;
+    var modifying = isModifyPanelOpen();
+    // Modify was opened without a row ("Select a Sequence..."): this click picks the row to modify.
+    if (modifying && !dps_sectionsByKey[dps_selectedSectionKey]) {
         keepCompletedSequenceDraft();
         var position = captureOverviewPosition();
         openSequencePanel(sectionKey, true);
@@ -1867,7 +1879,9 @@ function selectOverviewSequence(sectionKey, barDate) {
     }
     dps_selectedSectionKey = sectionKey;
     syncOverviewSequenceMarker();
-    if ($id("dpsLinesDialog").classList.contains("dps-open")) {
+    // Another row clicked while modifying: the pane closes below; its dates must not carry over to this row.
+    if (modifying) clearSequenceSelection();
+    if (!created && $id("dpsLinesDialog").classList.contains("dps-open")) {
         refreshCommittedSelection();
         renderSequenceOverview();
         return;
@@ -2000,6 +2014,7 @@ function SequenceExecuted() {
 // ---- New sequence dialog ----
 // Called from AL (page 50712) after the Project/Task assist-edit lookup returns.
 function SetNewSequenceContext(projectNo, taskNo) {
+    newSequenceEdited();
     dps_ctxJobNo = projectNo || "";
     dps_ctxJobTaskNo = taskNo || "";
     $id("dpsNewProject").value = projectNo;
@@ -2013,6 +2028,7 @@ function SetNewSequenceResourceContext(resourceNo) {
     dps_ctxResourceNo = resourceNo || "";
 }
 function SetNewSequenceResource(resourceNo) {
+    newSequenceEdited();
     $id("dpsNewResource").value = resourceNo || "";
 }
 
@@ -2043,6 +2059,14 @@ function openLinesDialog() {
 
     $id("dpsCreateStatus").textContent = "";
     setSequencePane("dpsLinesDialog");
+}
+// True from a successful Create until the user starts filling in the next sequence.
+function isSequenceCreated() {
+    return $id("dpsLinesDialog").classList.contains("dps-open") &&
+        $id("dpsCreateStatus").textContent === DPS_CREATED_STATUS;
+}
+function newSequenceEdited() {
+    if (isSequenceCreated()) $id("dpsCreateStatus").textContent = "";
 }
 function closeLinesDialog() {
     if ($id("dpsLinesDialog").classList.contains("dps-open")) setSequencePane(null);
@@ -2245,7 +2269,7 @@ function RefreshTimeline(sectionsJson, eventsJson, anchorDate, latestDate) {
             restoreOverviewPosition(position);
         var status = $id("dpsCreateStatus");
         if (status && status.textContent === "Creating...") {
-            status.textContent = "Sequence created.";   // pane stays open so the user can create more
+            status.textContent = DPS_CREATED_STATUS;   // pane stays open so the user can create more
         }
     } catch (e) {
         console.log("Day Planning Sequence RefreshTimeline error:", e);
