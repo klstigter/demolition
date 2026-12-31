@@ -283,6 +283,8 @@ page 50706 "Resource Scheduler - TimeLine"
                     FilterDlg.SetJobFilter(JobFilter, JobTaskFilter);
                     FilterDlg.EnableOnlyWithCapacityFilter();
                     FilterDlg.SetOnlyWithCapacity(OnlyWithCapacity);
+                    FilterDlg.EnableResourceTypeFilters();
+                    FilterDlg.SetResourceTypeFilters(PoolResourceNoFilter, MandatorySchedulingFilter, IsPoolFilter, IsPoolMemberFilter, IsExternalFilter, IsForemanFilter);
                     FilterDlg.RunModal();
                     if FilterDlg.IsConfirmed() then begin
                         FilterDlg.GetFilter(NewResNoFilter, NewResNameFilter, NewSkillFilter);
@@ -299,6 +301,7 @@ page 50706 "Resource Scheduler - TimeLine"
                         JobTaskFilter := NewJobTaskFilter;
                         OnlyWithCapacity := FilterDlg.GetOnlyWithCapacity();
                         HideEmptyByCapacity := OnlyWithCapacity;
+                        FilterDlg.GetResourceTypeFilters(PoolResourceNoFilter, MandatorySchedulingFilter, IsPoolFilter, IsPoolMemberFilter, IsExternalFilter, IsForemanFilter);
                         // Narrowing by Job typically leaves most resources with zero matching Day
                         // Planning bars - force "Hide no event resources" on so the tree isn't mostly
                         // empty rows. Only forced ON when a job filter becomes active; clearing the
@@ -320,6 +323,12 @@ page 50706 "Resource Scheduler - TimeLine"
                     ResourceGroupFilter := '';
                     OnlyWithCapacity := false;
                     HideEmptyByCapacity := false;
+                    PoolResourceNoFilter := '';
+                    MandatorySchedulingFilter := MandatorySchedulingFilter::" ";
+                    IsPoolFilter := IsPoolFilter::" ";
+                    IsPoolMemberFilter := IsPoolMemberFilter::" ";
+                    IsExternalFilter := IsExternalFilter::" ";
+                    IsForemanFilter := IsForemanFilter::" ";
                     SkillFilter := '';
                     JobFilter := '';
                     JobTaskFilter := '';
@@ -557,6 +566,12 @@ page 50706 "Resource Scheduler - TimeLine"
         ResourceNameFilter: Text;
         ResourceGroupFilter: Text;
         OnlyWithCapacity: Boolean;
+        PoolResourceNoFilter: Text;
+        MandatorySchedulingFilter: Option " ",Yes,No;
+        IsPoolFilter: Option " ",Yes,No;
+        IsPoolMemberFilter: Option " ",Yes,No;
+        IsExternalFilter: Option " ",Yes,No;
+        IsForemanFilter: Option " ",Yes,No;
         SkillFilter: Text;
         JobFilter: Text;
         JobTaskFilter: Text;
@@ -584,8 +599,9 @@ page 50706 "Resource Scheduler - TimeLine"
 
     /// <summary>
     /// Resource filter handed to the data builders: ResourceFilter as-is, or - when a Resource
-    /// Group filter or "only with capacity" is set - the matching resources (within ResourceFilter)
-    /// as an OR-list. "Only with capacity" means total capacity > 0 in the shown week.
+    /// Group, "only with capacity", Pool Resource No. or resource type (Mandatory Scheduling, Is
+    /// Pool, Is Pool Member, Is External, Is Foreman) filter is set - the matching resources
+    /// (within ResourceFilter) as an OR-list. "Only with capacity" means total capacity > 0 in the shown week.
     /// </summary>
     local procedure GetDataResourceFilter(): Text
     var
@@ -594,13 +610,25 @@ page 50706 "Resource Scheduler - TimeLine"
         StartDate: Date;
         EndDate: Date;
     begin
-        if (ResourceGroupFilter = '') and not OnlyWithCapacity then
+        if (ResourceGroupFilter = '') and not OnlyWithCapacity and not HasResourceTypeFilter() then
             exit(ResourceFilter);
         Resource.SetLoadFields("No.");
         if ResourceFilter <> '' then
             Resource.SetFilter("No.", ResourceFilter);
         if ResourceGroupFilter <> '' then
             Resource.SetFilter("Resource Group No.", ResourceGroupFilter);
+        if PoolResourceNoFilter <> '' then
+            Resource.SetFilter("Pool Resource No.", PoolResourceNoFilter);
+        if MandatorySchedulingFilter <> MandatorySchedulingFilter::" " then
+            Resource.SetRange("Mandatory Schedulling", MandatorySchedulingFilter = MandatorySchedulingFilter::Yes);
+        if IsPoolFilter <> IsPoolFilter::" " then
+            Resource.SetRange("Is Pool", IsPoolFilter = IsPoolFilter::Yes);
+        if IsPoolMemberFilter <> IsPoolMemberFilter::" " then
+            Resource.SetRange("Is Pool Member", IsPoolMemberFilter = IsPoolMemberFilter::Yes);
+        if IsExternalFilter <> IsExternalFilter::" " then
+            Resource.SetRange("Is External", IsExternalFilter = IsExternalFilter::Yes);
+        if IsForemanFilter <> IsForemanFilter::" " then
+            Resource.SetRange("Is Foreman", IsForemanFilter = IsForemanFilter::Yes);
         if OnlyWithCapacity then begin
             DHXDataHandler.GetWeekPeriodDates(AnchorDate, StartDate, EndDate);
             Resource.SetRange("Date Filter", StartDate, EndDate);
@@ -615,6 +643,16 @@ page 50706 "Resource Scheduler - TimeLine"
         if NewFilter = '' then
             exit('''''');
         exit(NewFilter);
+    end;
+
+    local procedure HasResourceTypeFilter(): Boolean
+    begin
+        exit((PoolResourceNoFilter <> '') or
+            (MandatorySchedulingFilter <> MandatorySchedulingFilter::" ") or
+            (IsPoolFilter <> IsPoolFilter::" ") or
+            (IsPoolMemberFilter <> IsPoolMemberFilter::" ") or
+            (IsExternalFilter <> IsExternalFilter::" ") or
+            (IsForemanFilter <> IsForemanFilter::" "));
     end;
 
     /// <summary>Filters the scheduler to a single Resource No. only (no Skill filter).</summary>
@@ -740,6 +778,13 @@ page 50706 "Resource Scheduler - TimeLine"
             ResNameLbl += StrSubstNo(' (skill filter: %1)', SkillFilter);
         if OnlyWithCapacity then
             ResNameLbl += ' (only with capacity)';
+        if PoolResourceNoFilter <> '' then
+            ResNameLbl += StrSubstNo(' (pool resource filter: %1)', PoolResourceNoFilter);
+        AppendOptionFilterInfo(ResNameLbl, 'mandatory scheduling', MandatorySchedulingFilter);
+        AppendOptionFilterInfo(ResNameLbl, 'is pool', IsPoolFilter);
+        AppendOptionFilterInfo(ResNameLbl, 'is pool member', IsPoolMemberFilter);
+        AppendOptionFilterInfo(ResNameLbl, 'is external', IsExternalFilter);
+        AppendOptionFilterInfo(ResNameLbl, 'is foreman', IsForemanFilter);
         if (JobFilter <> '') or (JobTaskFilter <> '') then
             ResNameLbl += StrSubstNo(' (job filter: %1 %2)', PlanningUtils.GetJobFilterCaption(JobFilter), PlanningUtils.GetJobTaskFilterCaption(JobFilter, JobTaskFilter));
         CurrPage.DhxScheduler.SetResourceFilterInfo(
@@ -748,6 +793,12 @@ page 50706 "Resource Scheduler - TimeLine"
             Format(startDate, 0, '<Year4>-<Month,2>-<Day,2>'),
             Format(endDate, 0, '<Year4>-<Month,2>-<Day,2>'),
             SkillFilter);
+    end;
+
+    local procedure AppendOptionFilterInfo(var Info: Text; FilterName: Text; FilterValue: Option " ",Yes,No)
+    begin
+        if FilterValue <> FilterValue::" " then
+            Info += StrSubstNo(' (%1: %2)', FilterName, Format(FilterValue));
     end;
 
     /// <summary>
