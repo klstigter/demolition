@@ -31,7 +31,6 @@ permissionset 50600 Demolition
         tabledata "Floating Request Warning" = RIMD,
         table "Floating Request" = X,
         table "Floating Request Warning" = X,
-        codeunit "Depth Pricing Mgt." = X,
         codeunit "Floating Request Mgt." = X,
         codeunit "Floating Request Validation" = X,
         codeunit "Floating Request Acceptance" = X,

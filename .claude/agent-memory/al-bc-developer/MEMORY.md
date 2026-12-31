@@ -50,4 +50,3 @@
 - [CPO Dashboard week-period nav (2026-09-29)](project_cpo_dashboard_weekperiod_nav_2026-09-29.md) — page 50724 "Days to show" input replaced by week bar; CPO_BuildDashboardDataJson now takes (StartDate, NumberOfDays); page 50722 untouched
 - [Resource Absence own table (2026-12-08)](project_resource_absence_table_2026-12-08.md) — table 50745, no posting; never rename/remove existing API properties
 - [Floating Requests pass 1 (2026-12-22)](project_floating_requests_pass1_2026-12-22.md) — AL objects/IDs, tests live in main app test/, AL no-short-circuit + asserterror rollback gotchas
-- [Depth pricing + job line xRec reload trap](depth_pricing_and_job_line_xrec_reload.md) — API validate of price on unsaved line creates bogus discount; use RevalidateUnitPrice
