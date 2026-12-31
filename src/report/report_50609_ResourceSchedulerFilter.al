@@ -243,6 +243,72 @@ report 50609 "Resource Scheduler Filter"
                         ToolTip = 'Specifies that only resources that have capacity in the week shown are listed.';
                         Visible = ShowOnlyWithCapacity;
                     }
+                    field(fldPoolResourceNo; PoolResourceNoFilter)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Pool Resource No.';
+                        ToolTip = 'Specifies the filter to apply on Pool Resource No. Standard filter syntax is supported (e.g. wildcards, ranges, OR-lists), or use the lookup to multi-select pool resources. Blank shows all.';
+                        TableRelation = Resource where("Is Pool" = const(true));
+                        Visible = ShowResourceTypeFilters;
+
+                        trigger OnLookup(var Text: Text): Boolean
+                        var
+                            Resource: Record Resource;
+                            ResourceList: Page "Resource List";
+                            SelectionFilterManagement: Codeunit SelectionFilterManagement;
+                        begin
+                            Resource.SetRange("Is Pool", true);
+                            Resource.SetFilter("No.", PoolResourceNoFilter);
+                            ResourceList.SetTableView(Resource);
+                            ResourceList.LookupMode(true);
+                            if ResourceList.RunModal() = Action::LookupOK then begin
+                                ResourceList.SetSelectionFilter(Resource);
+                                Text := SelectionFilterManagement.GetSelectionFilterForResource(Resource);
+                                exit(true);
+                            end;
+                            exit(false);
+                        end;
+                    }
+                    field(fldMandatoryScheduling; MandatorySchedulingFilter)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Mandatory Scheduling';
+                        ToolTip = 'Specifies whether to list only resources that are set to mandatory scheduling (Yes) or that are not (No). Blank shows all.';
+                        OptionCaption = ' ,Yes,No';
+                        Visible = ShowResourceTypeFilters;
+                    }
+                    field(fldIsPool; IsPoolFilter)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Is Pool';
+                        ToolTip = 'Specifies whether to list only resources that are pool resources (Yes) or that are not (No). Blank shows all.';
+                        OptionCaption = ' ,Yes,No';
+                        Visible = ShowResourceTypeFilters;
+                    }
+                    field(fldIsPoolMember; IsPoolMemberFilter)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Is Pool Member';
+                        ToolTip = 'Specifies whether to list only resources that are members of a pool (Yes) or that are not (No). Blank shows all.';
+                        OptionCaption = ' ,Yes,No';
+                        Visible = ShowResourceTypeFilters;
+                    }
+                    field(fldIsExternal; IsExternalFilter)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Is External';
+                        ToolTip = 'Specifies whether to list only resources that are external (Yes) or that are not (No). Blank shows all.';
+                        OptionCaption = ' ,Yes,No';
+                        Visible = ShowResourceTypeFilters;
+                    }
+                    field(fldIsForeman; IsForemanFilter)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Is Foreman';
+                        ToolTip = 'Specifies whether to list only resources that are foremen (Yes) or that are not (No). Blank shows all.';
+                        OptionCaption = ' ,Yes,No';
+                        Visible = ShowResourceTypeFilters;
+                    }
                 }
                 group(JobFilterGroup)
                 {
@@ -322,6 +388,13 @@ report 50609 "Resource Scheduler Filter"
         OnlyWithCapacity: Boolean;
         ShowOnlyWithCapacity: Boolean;
         Confirmed: Boolean;
+        PoolResourceNoFilter: Text;
+        MandatorySchedulingFilter: Option " ",Yes,No;
+        IsPoolFilter: Option " ",Yes,No;
+        IsPoolMemberFilter: Option " ",Yes,No;
+        IsExternalFilter: Option " ",Yes,No;
+        IsForemanFilter: Option " ",Yes,No;
+        ShowResourceTypeFilters: Boolean;
 
     /// <summary>
     /// Must be called BEFORE RunModal(). Pre-fills the request page with the caller's
@@ -429,5 +502,36 @@ report 50609 "Resource Scheduler Filter"
     procedure GetOnlyWithCapacity(): Boolean
     begin
         exit(OnlyWithCapacity);
+    end;
+
+    /// <summary>
+    /// Must be called BEFORE RunModal(). Opt-in switch that shows the Pool Resource No. and
+    /// resource type fields (used by Page 50706). Hidden by default for the other callers.
+    /// </summary>
+    procedure EnableResourceTypeFilters()
+    begin
+        ShowResourceTypeFilters := true;
+    end;
+
+    /// <summary>Must be called BEFORE RunModal(). Pre-fills the Pool Resource No. and resource type filters.</summary>
+    procedure SetResourceTypeFilters(pPoolResourceNoFilter: Text; pMandatoryScheduling: Option " ",Yes,No; pIsPool: Option " ",Yes,No; pIsPoolMember: Option " ",Yes,No; pIsExternal: Option " ",Yes,No; pIsForeman: Option " ",Yes,No)
+    begin
+        PoolResourceNoFilter := pPoolResourceNoFilter;
+        MandatorySchedulingFilter := pMandatoryScheduling;
+        IsPoolFilter := pIsPool;
+        IsPoolMemberFilter := pIsPoolMember;
+        IsExternalFilter := pIsExternal;
+        IsForemanFilter := pIsForeman;
+    end;
+
+    /// <summary>Must be called AFTER RunModal(), guarded by IsConfirmed().</summary>
+    procedure GetResourceTypeFilters(var pPoolResourceNoFilter: Text; var pMandatoryScheduling: Option " ",Yes,No; var pIsPool: Option " ",Yes,No; var pIsPoolMember: Option " ",Yes,No; var pIsExternal: Option " ",Yes,No; var pIsForeman: Option " ",Yes,No)
+    begin
+        pPoolResourceNoFilter := PoolResourceNoFilter;
+        pMandatoryScheduling := MandatorySchedulingFilter;
+        pIsPool := IsPoolFilter;
+        pIsPoolMember := IsPoolMemberFilter;
+        pIsExternal := IsExternalFilter;
+        pIsForeman := IsForemanFilter;
     end;
 }
