@@ -132,6 +132,9 @@ page 50706 "Resource Scheduler - TimeLine"
                     end;
                     CurrPage.DhxScheduler.LoadCapacity(CapacityJsonTxt);
                     CurrPage.DhxScheduler.LoadData(EventsJsonTxt);
+                    // After the events are loaded: the add-in decides "empty" from them
+                    if HideNoEventResourcesFlag then
+                        CurrPage.DhxScheduler.SetHideNoEventResources(true);
                 end;
 
                 #endregion Init and Load Data on Control Ready
@@ -295,12 +298,14 @@ page 50706 "Resource Scheduler - TimeLine"
                         JobFilter := NewJobFilter;
                         JobTaskFilter := NewJobTaskFilter;
                         OnlyWithCapacity := FilterDlg.GetOnlyWithCapacity();
+                        HideEmptyByCapacity := OnlyWithCapacity;
                         // Narrowing by Job typically leaves most resources with zero matching Day
                         // Planning bars - force "Hide no event resources" on so the tree isn't mostly
                         // empty rows. Only forced ON when a job filter becomes active; clearing the
                         // job filter (here or via OnClearResourceFilter) does NOT force it back off -
                         // that stays a manual user toggle via the existing Hide/Show actions.
-                        if (JobFilter <> '') or (JobTaskFilter <> '') then begin
+                        // "Only with capacity" hides empty resources too, so the button must say "Show empty".
+                        if (JobFilter <> '') or (JobTaskFilter <> '') or OnlyWithCapacity then begin
                             HideNoEventResourcesFlag := true;
                             CurrPage.DhxScheduler.SetHideNoEventResources(true);
                         end;
@@ -314,6 +319,7 @@ page 50706 "Resource Scheduler - TimeLine"
                     ResourceNameFilter := '';
                     ResourceGroupFilter := '';
                     OnlyWithCapacity := false;
+                    HideEmptyByCapacity := false;
                     SkillFilter := '';
                     JobFilter := '';
                     JobTaskFilter := '';
@@ -494,6 +500,10 @@ page 50706 "Resource Scheduler - TimeLine"
                     begin
                         HideNoEventResourcesFlag := true;
                         CurrPage.DhxScheduler.SetHideNoEventResources(true);
+                        if HideEmptyByCapacity then begin
+                            OnlyWithCapacity := true;
+                            RefreshSchedule();
+                        end;
                     end;
                 }
                 action(ShowNoEventResourcesAct)
@@ -506,6 +516,11 @@ page 50706 "Resource Scheduler - TimeLine"
                     begin
                         HideNoEventResourcesFlag := false;
                         CurrPage.DhxScheduler.SetHideNoEventResources(false);
+                        // Resources without capacity were never loaded - reload to show them
+                        if OnlyWithCapacity then begin
+                            OnlyWithCapacity := false;
+                            RefreshSchedule();
+                        end;
                     end;
                 }
             }
@@ -548,6 +563,7 @@ page 50706 "Resource Scheduler - TimeLine"
         ShowCapacityFlag: Boolean;
         ShowDayPlanningFlag: Boolean;
         HideNoEventResourcesFlag: Boolean;
+        HideEmptyByCapacity: Boolean; // "Hide empty" re-applies OnlyWithCapacity
 
     /// <summary>
     /// External entry point for opening this page pre-filtered by Skill (left resource panel
@@ -644,11 +660,14 @@ page 50706 "Resource Scheduler - TimeLine"
     end;
 
     /// <summary>
-    /// Limits the listed resources to those with capacity in the shown week.
+    /// Limits the listed resources to those with capacity in the shown week. The page then opens
+    /// with "Show empty" available, which lists the resources without capacity as well.
     /// </summary>
     procedure SetOnlyWithCapacity(NewOnlyWithCapacity: Boolean)
     begin
         OnlyWithCapacity := NewOnlyWithCapacity;
+        HideEmptyByCapacity := NewOnlyWithCapacity;
+        HideNoEventResourcesFlag := NewOnlyWithCapacity;
     end;
 
     procedure SetAnchorDate(NewAnchorDate: Date)

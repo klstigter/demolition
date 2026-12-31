@@ -1039,7 +1039,7 @@ window.BOOT = function() {
           ? { label: "Hide Resource Panel", icon: "&#x1F465;", cls: "ctx-hide-resources" }
           : { label: "Show Resource Panel", icon: "&#x1F465;", cls: "ctx-show-resources" },
         { sep: true },
-        { label: "Day Planning",        icon: "&#x1F4C5;", cls: "ctx-open-DayPlanning" },
+        { label: "Day Planning",        icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Day_Planning.png')+'" style="width:18px;height:18px;vertical-align:middle;">', cls: "ctx-open-DayPlanning" },
         { label: "Task Scheduler",  icon: "&#x1F4C5;", cls: "ctx-open-DayPlanningvisual" },
         { label: "Sequence",             icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png')+'" style="width:18px;height:18px;vertical-align:middle;">', cls: "ctx-open-sequence" },
         { label: "Assignment Board",     icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/AssignmentBoard.png')+'" style="width:18px;height:18px;vertical-align:middle;">', cls: "ctx-open-assignment" },

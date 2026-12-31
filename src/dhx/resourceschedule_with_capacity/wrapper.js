@@ -1140,7 +1140,7 @@ function setupContextMenu() {
         evItem('dp', 'OpenTask', '&#128196;', 'Job Task Card') +
         evItem('dp', 'OpenDayPlanningVisual', '&#128248;', 'Job Task Scheduler') +
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
-        evItem('dp', 'OpenResSchedulerTimeline', '&#128101;', 'Resource Scheduler (Skill)') +
+        evItem('dp', 'OpenResSchedulerTimeline', '<img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/ResourceScheduler.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', 'Resource Scheduler (Skill)') +
         '<div class="dhx-ctx-separator" data-ev="dp"></div>' +
         evItem('dp', 'OpenSequences', '<img src="' + Microsoft.Dynamics.NAV.GetImageResource('images/Sequence.png') + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', 'Sequences') +
         resItem('OpenResourceCard', 'View.png', 'View') +

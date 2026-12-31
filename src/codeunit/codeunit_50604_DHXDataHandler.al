@@ -4819,7 +4819,7 @@ codeunit 50604 "DHX Data Handler"
     end;
 
     /// <summary>
-    /// Task Scheduler section right-click "Show Job Resources": Resource Scheduler - TimeLine filtered
+    /// Task Scheduler section right-click "Resource Scheduler": Resource Scheduler - TimeLine filtered
     /// on the section's Job (and Job Task when present) and its resources that have capacity in the
     /// shown week, anchored on AnchorDate.
     /// </summary>
