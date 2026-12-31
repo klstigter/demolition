@@ -119,34 +119,21 @@ pageextension 50608 "Job Planning Lines Opt." extends "Job Planning Lines"
                 ApplicationArea = Jobs;
                 Caption = 'Calculate Sales Price';
                 Image = Price;
-                ToolTip = 'Recalculates Unit Price and Unit Cost for the selected Project Planning Line(s) of resource lines from the current Resource Price List setup, and the Unit Price of item lines with a depth that are not transferred to an invoice. Use this for lines that were created before the correct price list was in place.';
+                ToolTip = 'Recalculates Unit Price and Unit Cost for the selected Project Planning Line(s) from the current Resource Price List setup. Use this for lines that were created before the correct price list was in place.';
 
                 trigger OnAction()
                 var
                     JobPlanningLineSelection: Record "Job Planning Line";
                     ProcessedCount: Integer;
                     SkippedCount: Integer;
-                    DepthPricingMgt: Codeunit "Depth Pricing Mgt.";
-                    DepthPricing: Boolean;
-                    Recalculate: Boolean;
-                    ResultMsg: Label '%1 Project Planning Line(s) recalculated. %2 line(s) skipped: they are not resource lines or item lines with a depth that can be recalculated.';
+                    ResultMsg: Label '%1 Project Planning Line(s) recalculated. %2 line(s) skipped because they are not Type = Resource.';
                 begin
-                    DepthPricing := DepthPricingMgt.IsEnabled();
                     JobPlanningLineSelection.Copy(Rec);
                     CurrPage.SetSelectionFilter(JobPlanningLineSelection);
                     if JobPlanningLineSelection.FindSet(true) then
                         repeat
-                            Recalculate := JobPlanningLineSelection.Type = JobPlanningLineSelection.Type::Resource;
-                            if Recalculate then
-                                JobPlanningLineSelection.UpdateAllAmounts()
-                            else
-                                if DepthPricing and (JobPlanningLineSelection.Type = JobPlanningLineSelection.Type::Item) and (JobPlanningLineSelection.Depth <> 0) then begin
-                                    JobPlanningLineSelection.CalcFields("Qty. Transferred to Invoice");
-                                    Recalculate := JobPlanningLineSelection."Qty. Transferred to Invoice" = 0;
-                                    if Recalculate then
-                                        JobPlanningLineSelection.UpdatePriceByDepth();
-                                end;
-                            if Recalculate then begin
+                            if JobPlanningLineSelection.Type = JobPlanningLineSelection.Type::Resource then begin
+                                JobPlanningLineSelection.UpdateAllAmounts();
                                 JobPlanningLineSelection.Modify(true);
                                 ProcessedCount += 1;
                             end else

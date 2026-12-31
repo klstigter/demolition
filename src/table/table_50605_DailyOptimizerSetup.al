@@ -72,11 +72,6 @@ table 50605 "Daily Optimizer Setup"
                     ItemCategory.SetFilter(Code, Rec."Item Category Exposed");
             end;
         }
-        field(36; "Use Depth Pricing"; Boolean)
-        {
-            DataClassification = CustomerContent;
-            Caption = 'Use Depth Pricing';
-        }
         field(50; "Resource Scheduler - List Type"; Option)
         {
             Caption = 'Resource Scheduler - List Type';

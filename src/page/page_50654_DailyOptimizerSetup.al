@@ -39,11 +39,6 @@ page 50654 "Daily Optimizer Setup"
                     ApplicationArea = All;
                     ToolTip = 'Specifies whether Modify Sequence skips the confirmation when the selected resource does not have the sequence skill.';
                 }
-                field("Use Depth Pricing"; Rec."Use Depth Pricing")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies whether project lines use the sales price list line with exactly the same depth. If no line has that depth, or when this is off, only price lines without a depth are used.';
-                }
             }
             group(Integration)
             {
