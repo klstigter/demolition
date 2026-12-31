@@ -1117,35 +1117,6 @@ page 50618 "Opti Job Task Card"
                               order(descending);
                 ToolTip = 'View the posted project ledger entries for this project and project task.';
             }
-            action(ShowSummary)
-            {
-                ApplicationArea = All;
-                Caption = 'Show Summary';
-                Image = ViewDetails;
-                ToolTip = 'View the day planning summary for this project task.';
-                trigger OnAction()
-                var
-                    SummaryPage: Page "Summary View";
-                begin
-                    SummaryPage.LoadDataSet(Rec."Job No.", Rec."Job Task No.");
-                    SummaryPage.SetJobAndJobTaskVisibility(false);
-                    SummaryPage.Run();
-                end;
-            }
-            action(ShowSkillHoursSummary)
-            {
-                ApplicationArea = All;
-                Caption = 'Skill Hours Summary';
-                Image = ResourceGroup;
-                ToolTip = 'View requested hours per skill code, year and week for this project task.';
-                trigger OnAction()
-                var
-                    SkillHoursPage: Page "Skill Hours Summary";
-                begin
-                    SkillHoursPage.LoadContext(Rec."Job No.", Rec."Job Task No.");
-                    SkillHoursPage.Run();
-                end;
-            }
             group(ActionGroupFS)
             {
                 Caption = 'Dynamics 365 Field Service';
@@ -1344,12 +1315,6 @@ page 50618 "Opti Job Task Card"
                 {
                 }
                 actionref(ShowJobLedgerEntries_Promoted; ShowJobLedgerEntries)
-                {
-                }
-                actionref(ShowSummary_Promoted; ShowSummary)
-                {
-                }
-                actionref(ShowSkillHoursSummary_Promoted; ShowSkillHoursSummary)
                 {
                 }
 
