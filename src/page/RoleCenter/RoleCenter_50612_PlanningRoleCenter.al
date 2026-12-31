@@ -298,7 +298,7 @@ page 50612 "Planning Role Center"
                 }
                 action("WorkOrderItemPricing")
                 {
-                    Caption = 'Work Order Item Pricing';
+                    Caption = 'Item Pricing';
                     Image = SalesPrices;
                     ApplicationArea = All;
                     RunObject = page "Sales Price Lists";

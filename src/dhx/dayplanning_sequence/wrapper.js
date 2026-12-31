@@ -662,7 +662,7 @@ function attachScaleInteraction() {
                 rowItems.push({ icon: img("Job.png"), text: "Project", fn: function () { dpsInvoke("OnOpenProject", [section.jobNo]); } });
                 rowItems.push({ icon: img("Task.png"), text: "Project Task", fn: function () { dpsInvoke("OnOpenProjectTask", [section.jobNo, section.jobTaskNo || ""]); } });
             }
-            rowItems.push({ icon: "&#128101;", text: "Assignment Board", fn: function () { dpsInvoke("OnOpenAssignmentBoard", [section.jobNo, section.jobTaskNo || ""]); } });
+            rowItems.push({ icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource("images/AssignmentBoard.png")+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', text: "Assignment Board", fn: function () { dpsInvoke("OnOpenAssignmentBoard", [section.jobNo, section.jobTaskNo || ""]); } });
             showRowContextMenu(e.clientX, e.clientY, rowItems);
             return;
         }
@@ -676,17 +676,17 @@ function attachScaleInteraction() {
         var sep = { sep: true };
         showRowContextMenu(e.clientX, e.clientY, [
             { icon: '<img src="' + Microsoft.Dynamics.NAV.GetImageResource("images/View.png") + '" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', text: "View", fn: act("OpenDayPlanningCard") },
-            { icon: "&#128197;", text: "Day Plannings", fn: act("OpenDayPlanning") },
-            { icon: "&#128202;", text: "Capacity", fn: act("OpenCapacity") },
+            { icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource("images/Day_Planning.png")+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', text: "Day Plannings", fn: act("OpenDayPlanning") },
+            { icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource("images/Capacity.png")+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', text: "Capacity", fn: act("OpenCapacity") },
             sep,
             { icon: "&#128196;", text: "Job Task Card", fn: act("OpenTask") },
             { icon: "&#128100;", text: "Job Task Resources", fn: act("ShowJobResources") },
             { icon: "&#128248;", text: "Job Task Scheduler", fn: act("OpenDayPlanningVisual") },
             sep,
-            { icon: "&#128101;", text: "Resource Scheduler", fn: act("OpenResSchedulerTimeline") },
+            { icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource("images/ResourceScheduler.png")+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', text: "Resource Scheduler", fn: act("OpenResSchedulerTimeline") },
             sep,
-            { icon: "&#128101;", text: "Resource Scheduler (assigned)", fn: act("OpenResourceSchedulerAssigned") },
-            { icon: "&#128101;", text: "Resource Scheduler (Requested)", fn: act("OpenResourceSchedulerRequested") },
+            { icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource("images/ResourceScheduler.png")+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', text: "Resource Scheduler (assigned)", fn: act("OpenResourceSchedulerAssigned") },
+            { icon: '<img src="'+Microsoft.Dynamics.NAV.GetImageResource("images/ResourceScheduler.png")+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;">', text: "Resource Scheduler (Requested)", fn: act("OpenResourceSchedulerRequested") },
             { icon: "&#128100;", text: "Resource Card (assigned)", fn: act("OpenAssignedResourceCard") },
             { icon: "&#128100;", text: "Resource Card (Requested)", fn: act("OpenRequestedResourceCard") },
             sep,

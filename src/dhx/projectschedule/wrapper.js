@@ -1603,7 +1603,7 @@ function setupContextMenu() {
         // '<div class="dhx-ctx-item" data-for="section" data-action="ShowSummary">' +
         //     '<span class="dhx-ctx-icon">&#x1F4C4;</span>Summary</div>' +
         '<div class="dhx-ctx-item" data-for="section" data-action="ShowJobResources">' +
-            '<span class="dhx-ctx-icon">&#x1F465;</span>Show Job Resources</div>' +
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/ResourceScheduler.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Resource Scheduler</div>' +
         '<div class="dhx-ctx-separator" data-for="section"></div>' +
         '<div class="dhx-ctx-item" data-for="section" data-action="AddFilter">' +
             '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/filter_image.png')+'" style="width:20px;height:20px;vertical-align:middle;"></span>Add Filter</div>' +
@@ -1611,15 +1611,15 @@ function setupContextMenu() {
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenDayPlanningCard">' +
             '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/View.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>View</div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenDayPlanning">' +
-            '<span class="dhx-ctx-icon">&#128197;</span>Day Plannings</div>' +
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/Day_Planning.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Day Plannings</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenResSchedulerTimeline">' +
-            '<span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (Skill)</div>' +
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/ResourceScheduler.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Resource Scheduler (Skill)</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenResourceSchedulerAssigned">' +
-            '<span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (assigned)</div>' +        
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/ResourceScheduler.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Resource Scheduler (assigned)</div>' +        
         '<div class="dhx-ctx-item" data-for="event" data-action="OpenResourceSchedulerRequested">' +
-            '<span class="dhx-ctx-icon">&#128101;</span>Resource Scheduler (Requested)</div>' +
+            '<span class="dhx-ctx-icon"><img src="'+Microsoft.Dynamics.NAV.GetImageResource('images/ResourceScheduler.png')+'" style="width:16px;height:16px;vertical-align:middle;pointer-events:none;"></span>Resource Scheduler (Requested)</div>' +
         '<div class="dhx-ctx-separator" data-for="event"></div>' +
         '<div class="dhx-ctx-item ctx-cancel" data-action="Cancel">' +
             '<span class="dhx-ctx-icon">&#10005;</span>Cancel</div>';
