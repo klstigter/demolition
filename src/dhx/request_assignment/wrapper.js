@@ -1149,6 +1149,12 @@ function requestTooltipHtml(line) {
     </table>`;
 }
 
+// Hours assigned to the line's resource. assignedHours is not refreshed after an assignment made on
+// this board, so fall back to the slot length.
+function lineAssignedHours(line) {
+  return line.assignedResource ? Number(line.assignedHours) || Number(line.assignedDuration) || 0 : 0;
+}
+
 // Sequences list hover card: same content as the Sequence add-in's row card (showSectionTooltip).
 function sequenceCardHtml(sequenceKey) {
   const lines = sequenceAllLines(sequenceKey);
@@ -1165,9 +1171,7 @@ function sequenceCardHtml(sequenceKey) {
 
   lines.forEach(line => {
     rowFor(line.requestedResource, line.requestedResourceName).requested += Number(line.requestedHours) || 0;
-    // assignedHours is not refreshed after an assignment made on this board, so fall back to the slot length.
-    rowFor(line.assignedResource, findResource(line.assignedResource)?.label).assigned +=
-      line.assignedResource ? Number(line.assignedHours) || Number(line.assignedDuration) || 0 : 0;
+    rowFor(line.assignedResource, findResource(line.assignedResource)?.label).assigned += lineAssignedHours(line);
   });
 
   const list = [...rows.values()];
@@ -1237,6 +1241,183 @@ function moveRequestTooltip(clientX, clientY) {
 
   requestDetailTooltip.style.top =
     `${Math.max(6, top)}px`;
+}
+
+// Details popup (double-click on a row of the Sequences or Resource list), same layout as the Day
+// Planning Sequence add-in's openSequenceDetails (dayplanning_sequence/wrapper.js). Lists the Day
+// Planning lines loaded on the board.
+// fields/summary: [label, value]; columns: { label, cls, value(line) }.
+function openDetailsDialog({ parent, title, subtitle, fields, summary, columns, lines, emptyText }) {
+  hideRequestTooltip();
+  hideAssignmentDetailTooltip();
+  hideResourceSkillWarningTooltip();
+  hideSlotContextMenu();
+
+  let dialog = document.getElementById("rasDetails");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "rasDetails";
+    dialog.setAttribute("aria-labelledby", "rasDetailsTitle");
+    // Keys pressed in the popup (Escape, Ctrl+Z) must not reach the board behind it.
+    dialog.addEventListener("keydown", event => event.stopPropagation());
+    document.body.appendChild(dialog);
+  }
+
+  const cls = column => (column.cls ? ` class="${column.cls}"` : "");
+  const field = ([label, value]) => `<div><span>${label}</span><strong>${escapeHtml(value)}</strong></div>`;
+  const body = lines
+    .map(line => `<tr>${columns.map(c => `<td${cls(c)}>${escapeHtml(c.value(line))}</td>`).join("")}</tr>`)
+    .join("") || `<tr><td colspan="${columns.length}">${emptyText}</td></tr>`;
+
+  dialog.innerHTML = `
+    <header class="ras-details-header">
+      <div>
+        <div class="ras-details-parent">${parent}</div>
+        <h2 id="rasDetailsTitle">${title}</h2>
+        <div class="ras-details-subtitle">${escapeHtml(subtitle)}</div>
+      </div>
+      <form method="dialog"><button type="submit" class="ras-details-back" autofocus>Back to planning</button></form>
+    </header>
+    <div class="ras-details-context">${fields.map(field).join("")}</div>
+    <div class="ras-details-summary">${summary.map(field).join("")}</div>
+    <div class="ras-details-list-title"><h3>Time slots</h3><span>Day Planning lines in the loaded period</span></div>
+    <div class="ras-details-table-wrap" tabindex="0" role="region" aria-label="Scrollable time slots">
+      <table class="ras-details-table">
+        <thead><tr>${columns.map(c => `<th${cls(c)}>${c.label}</th>`).join("")}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>`;
+  if (!dialog.open) dialog.showModal();
+}
+
+const DETAILS_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DETAILS_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+function detailsShortDate(date) {
+  return `${date.getDate()}-${DETAILS_MONTHS[date.getMonth()]}-${String(date.getFullYear()).slice(-2)}`;
+}
+
+function detailsLongDate(line) {
+  return line ? `${DETAILS_WEEKDAYS[line.date.getDay()]} ${detailsShortDate(line.date)}` : "—";
+}
+
+function detailsHours(lines, hoursOf) {
+  return ttNum(lines.reduce((sum, line) => sum + hoursOf(line), 0), "h");
+}
+
+const lineRequestedHours = line => Number(line.requestedHours) || 0;
+
+const DETAILS_DATE_COLUMNS = [
+  { label: "Date", cls: "ras-details-nowrap", value: line => detailsShortDate(line.date) },
+  { label: "Weekday", value: line => DETAILS_WEEKDAYS[line.date.getDay()] },
+  { label: "Week No.", cls: "ras-details-week", value: line => isoWeekNumber(line.date) }
+];
+const DETAILS_HOURS_COLUMNS = [
+  { label: "Requested", cls: "ras-details-num", value: line => ttNum(lineRequestedHours(line), "h") },
+  { label: "Assigned", cls: "ras-details-num", value: line => ttNum(lineAssignedHours(line), "h") }
+];
+const DETAILS_STATUS_COLUMN = { label: "Status", cls: "ras-details-nowrap", value: line => String(line.planStatus || "").trim() || "—" };
+
+function openSequenceDetails(sequenceKey) {
+  const lines = sequenceAllLines(sequenceKey)
+    .sort((a, b) => a.date - b.date || requestBarSpan(a).start - requestBarSpan(b).start);
+  const first = lines[0];
+  if (!first) return;
+
+  const requested = lines.reduce((sum, line) => sum + lineRequestedHours(line), 0);
+  const assigned = lines.reduce((sum, line) => sum + lineAssignedHours(line), 0);
+
+  openDetailsDialog({
+    parent: "Request",
+    title: "Sequence details",
+    subtitle: `${first.requiredSkill} · Sequence ${first.seq}`,
+    fields: [
+      ["Job", `${first.projectId} · ${first.projectName || ""}`],
+      ["Task", `${first.taskId} · ${first.taskName || ""}`],
+      ["First date", detailsLongDate(first)],
+      ["Last date", detailsLongDate(lines[lines.length - 1])]
+    ],
+    summary: [
+      ["Time slots", lines.length],
+      ["Requested hours", ttNum(requested, "h")],
+      ["Assigned hours", ttNum(assigned, "h")],
+      ["Outstanding hours", ttNum(Math.max(0, requested - assigned), "h")]
+    ],
+    columns: [
+      ...DETAILS_DATE_COLUMNS,
+      {
+        label: "Time",
+        cls: "ras-details-nowrap",
+        value: line => {
+          const span = requestBarSpan(line);
+          return Number(span.duration) > 0 ? formatPlannerTimeRange(Number(span.start), Number(span.duration)) : "—";
+        }
+      },
+      ...DETAILS_HOURS_COLUMNS,
+      {
+        label: "Resource",
+        value: line => line.assignedResource
+          ? findResource(line.assignedResource)?.label || line.assignedResource
+          : "Unassigned"
+      },
+      DETAILS_STATUS_COLUMN
+    ],
+    lines,
+    emptyText: "No time slots in this sequence."
+  });
+}
+
+function openResourceDetails(resourceId) {
+  const resource = findResource(resourceId);
+  if (!resource) return;
+
+  const lines = dayTaskLines
+    .filter(line => line.assignedResource === resourceId)
+    .sort((a, b) => a.date - b.date || a.assignedStart - b.assignedStart);
+
+  openDetailsDialog({
+    parent: "Assignment",
+    title: "Assignment details",
+    subtitle: resource.label || resourceId,
+    fields: [
+      ["Resource", `${resourceId} · ${resource.label || ""}`],
+      ["Skills", resource.skills.join(" | ") || "—"],
+      ["First date", detailsLongDate(lines[0])],
+      ["Last date", detailsLongDate(lines[lines.length - 1])]
+    ],
+    summary: [
+      ["Time slots", lines.length],
+      ["Sequences", new Set(lines.map(line => line.sequenceKey)).size],
+      ["Requested hours", detailsHours(lines, lineRequestedHours)],
+      ["Assigned hours", detailsHours(lines, lineAssignedHours)]
+    ],
+    columns: [
+      ...DETAILS_DATE_COLUMNS,
+      {
+        label: "Time",
+        cls: "ras-details-nowrap",
+        value: line => Number(line.assignedDuration) > 0
+          ? formatPlannerTimeRange(Number(line.assignedStart), Number(line.assignedDuration))
+          : "—"
+      },
+      { label: "Job", value: line => `${line.projectId} · ${line.projectName || ""}` },
+      { label: "Task", value: line => `${line.taskId} · ${line.taskName || ""}` },
+      { label: "Skill", value: line => line.requiredSkill || "—" },
+      { label: "Seq.", cls: "ras-details-week", value: line => line.seq },
+      ...DETAILS_HOURS_COLUMNS,
+      DETAILS_STATUS_COLUMN
+    ],
+    lines,
+    emptyText: "No time slots assigned to this resource."
+  });
+}
+
+// Runs a Resource-list single-click action only when no second click follows, so that a
+// double-click opens the details popup instead.
+function deferResourceClick(event, action) {
+  clearTimeout(resourceClickTimer);
+  if (event.detail > 1) return;
+  resourceClickTimer = setTimeout(action, 400);
 }
 
 function showRequestTooltip(line, clientX, clientY) {
@@ -2955,6 +3136,9 @@ function applyPlanningSetup() {
 }
 
 let contextMenuTarget = null;
+let lastSequenceTap = null; // {sequenceKey, time, x, y} of the previous click on a Sequences-list row (double-click detection)
+let sequenceDetailsOnPointerUp = null; // sequence whose details popup opens when the 2nd click is released
+let resourceClickTimer = 0; // pending single-click action on the Resource list, see deferResourceClick()
 let lastBarTap = null; // {lineId, time} of the previous plain click on a request bar (double-click detection)
 
 function showSimplePopup(message) {
@@ -6654,12 +6838,10 @@ window.BOOT = function BOOT() {
     return;
   }
 
+  // A single click on a resource name does nothing (and must not assign the selected lines):
+  // double-click opens the assignment details popup, right-click > View opens the Resource Card.
   document.getElementById("resourceScheduler").addEventListener("click", event => {
-    const resourceTarget = event.target.closest("[data-resource-click]");
-    if (!resourceTarget) return;
-
-    event.stopPropagation();
-    Microsoft.Dynamics.NAV.InvokeExtensibilityMethod("OnOpenResourceCard", [resourceTarget.dataset.resourceClick]);
+    if (event.target.closest("[data-resource-click]")) event.stopPropagation();
   }, true);
 
   document.getElementById("requestScheduler").addEventListener("click", event => {
@@ -6687,6 +6869,8 @@ window.BOOT = function BOOT() {
 
       const sequenceKey =
         sequenceTarget.dataset.sequenceSelect;
+
+      lastSequenceTap = { sequenceKey, time: event.timeStamp, x: event.clientX, y: event.clientY };
 
       selectedLineIds.clear();
 
@@ -6881,9 +7065,17 @@ window.BOOT = function BOOT() {
     });
   }, true);
 
+  // Double-click a Resource-list row = assignment details popup.
   // Double-click an assigned bar = context menu "View" (opens the Day Planning card).
   // (Request-board bars are handled in the pointerup handler below via lastBarTap.)
   document.getElementById("resourceScheduler").addEventListener("dblclick", event => {
+    const resourceCell = event.target.closest(".resource-cell");
+    if (resourceCell && !event.target.closest("button")) {
+      clearTimeout(resourceClickTimer);
+      openResourceDetails(resourceCell.querySelector("[data-resource-click]").dataset.resourceClick);
+      return;
+    }
+
     if (!event.target.closest(".dhx_cal_event, .dhx_cal_event_line")) return;
     const line = assignmentLineFromPointerTarget(event.target);
     if (!line?.id) return;
@@ -7097,6 +7289,26 @@ window.BOOT = function BOOT() {
   // listeners are on the same #requestScheduler element - prevents the event from ever reaching
   // this element's own bubble-phase listeners. Removed rather than kept as unreachable
   // duplicate logic.
+
+  // Double-click a Sequences-list row = sequence details popup. Detected by hand like lastBarTap
+  // below, because the first click redraws the list. Opened on release, so the second click does
+  // not select and redraw again.
+  document.addEventListener("pointerdown", event => {
+    const tap = lastSequenceTap;
+    lastSequenceTap = null;
+    sequenceDetailsOnPointerUp = null;
+    if (!tap || event.button !== 0 || transferAnimating) return;
+    if (event.timeStamp - tap.time >= 700 ||
+        Math.hypot(event.clientX - tap.x, event.clientY - tap.y) >= 8) return;
+    event.stopImmediatePropagation();
+    sequenceDetailsOnPointerUp = tap.sequenceKey;
+  }, true);
+
+  document.addEventListener("pointerup", () => {
+    const sequenceKey = sequenceDetailsOnPointerUp;
+    sequenceDetailsOnPointerUp = null;
+    if (sequenceKey) openSequenceDetails(sequenceKey);
+  }, true);
 
   document.addEventListener("pointerdown", event => {
     const handle = event.target.closest(".seq-drag");
@@ -7385,6 +7597,11 @@ window.BOOT = function BOOT() {
 
     const resourceId = resourceFromPointer(event.clientY, event.clientX);
     if (!resourceId) return;
+
+    if (event.target.closest(".resource-cell")) {
+      deferResourceClick(event, () => assignSelected(lines, resourceId));
+      return;
+    }
 
     assignSelected(lines, resourceId);
   });

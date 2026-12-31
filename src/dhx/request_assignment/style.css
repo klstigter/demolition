@@ -3316,3 +3316,41 @@ body:has(#slotContextMenu:not([hidden])) .resource-skill-warning-tooltip { displ
   justify-content: flex-start !important;
   text-align: left !important;
 }
+
+/* Details popup (double-click on a row of the Sequences or Resource list) - same look as
+   #dpsSequenceDetails (src/dhx/dayplanning_sequence/style.css). */
+#rasDetails { box-sizing: border-box; width: min(1160px, calc(100vw - 38px)); max-width: none; max-height: calc(100vh - 44px); padding: 0; overflow: hidden; border: 1px solid #b7c7ce; border-radius: 6px; background: #fff; color: #273b48; box-shadow: 0 15px 55px #192d4860; font: 14px/1.45 Arial, sans-serif; }
+#rasDetails[open] { display: flex; flex-direction: column; }
+#rasDetails[open] > :not(.ras-details-table-wrap) { flex: 0 0 auto; }
+#rasDetails::backdrop { background: #23384765; }
+.ras-details-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 19px 24px; background: #f5f8f9; border-bottom: 1px solid #d7e2e6; }
+.ras-details-header h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; color: #244756; }
+.ras-details-header form { margin: 0; }
+.ras-details-parent { margin-bottom: 4px; font-size: 12px; color: #607480; }
+.ras-details-subtitle { margin-top: 5px; color: #36596b; }
+.ras-details-back { padding: 8px 14px; border: 1px solid #a8bcc6; border-radius: 3px; background: #fff; color: #27495c; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ras-details-back:hover { background: #e8f2f5; }
+.ras-details-context { display: grid; grid-template-columns: 1fr 1.6fr; gap: 15px 24px; padding: 20px 24px 16px; }
+.ras-details-context span, .ras-details-summary span { display: block; margin-bottom: 3px; font-size: 12px; color: #63737e; }
+.ras-details-context strong { display: block; font-weight: 500; }
+.ras-details-summary { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 24px 18px; border: 1px solid #dbe4e8; border-radius: 3px; background: #f7f9fa; }
+.ras-details-summary > div { padding: 11px 15px; border-right: 1px solid #dbe4e8; }
+.ras-details-summary > div:last-child { border-right: 0; }
+.ras-details-summary strong { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ras-details-list-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px 8px; }
+.ras-details-list-title h3 { margin: 0; font-size: 16px; font-weight: 600; color: #365464; }
+.ras-details-list-title span { font-size: 12px; color: #8e692f; }
+.ras-details-table-wrap { flex: 0 1 auto; min-height: 0; max-height: 52vh; margin: 0 24px 24px; overflow: auto; border: 1px solid #dbe4e8; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.ras-details-table { width: 100%; min-width: 930px; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ras-details-table th, .ras-details-table td { padding: 9px 11px; border-bottom: 1px solid #e1e7ea; text-align: left; vertical-align: top; }
+.ras-details-table th { font-size: 12px; font-weight: 600; white-space: nowrap; color: #3b5665; background: #eef3f5; }
+.ras-details-table thead { position: sticky; top: 0; z-index: 2; }
+.ras-details-table tbody tr:nth-child(even) { background: #fafcfd; }
+.ras-details-table tbody tr:hover { background: #edf5f8; }
+.ras-details-table .ras-details-num { text-align: right; white-space: nowrap; }
+.ras-details-table .ras-details-nowrap { white-space: nowrap; }
+.ras-details-table .ras-details-week { text-align: center; }
+@media (max-height: 500px) {
+    #rasDetails[open] { display: block; overflow-y: auto; }
+    .ras-details-table-wrap { max-height: 60vh; min-height: 100px; }
+}
