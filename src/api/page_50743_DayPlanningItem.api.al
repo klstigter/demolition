@@ -129,6 +129,7 @@ page 50743 "DayPlanningItemApi Opt"
                     trigger OnValidate()
                     begin
                         SentFields.Add('unitPrice');
+                        SentUnitPrice := Rec."Unit Price";
                     end;
                 }
                 field(lineAmount; Rec."Line Amount")
@@ -142,6 +143,9 @@ page 50743 "DayPlanningItemApi Opt"
                     trigger OnValidate()
                     begin
                         SentFields.Add('depth');
+                        // Later fields of a PATCH must not read the repriced amounts as a manual discount
+                        if IsDepthPriced() then
+                            Rec.AlignAmountsWithSaved();
                     end;
                 }
             }
@@ -169,6 +173,9 @@ page 50743 "DayPlanningItemApi Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
+        // A depth sent after unitPrice has repriced the line: the sent price wins
+        if SentFields.Contains('unitPrice') then
+            Rec."Unit Price" := SentUnitPrice;
         IncomingRequestLogger.LogRecordWithMapAndExtra('POST', Page::"DayPlanningItemApi Opt", 'dayPlanningItems', Rec, GetPayloadFieldMap(), SentFields, GetLogExtra());
         BuildNewLine();
         Clear(SentFields);
@@ -180,6 +187,13 @@ page 50743 "DayPlanningItemApi Opt"
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
+        // A sent depth reprices the line: a sent unitPrice wins, whatever the payload order
+        if SentFields.Contains('depth') then
+            if IsDepthPriced() then
+                if SentFields.Contains('unitPrice') then
+                    Rec.RevalidateUnitPrice(SentUnitPrice)
+                else
+                    Rec.RevalidateUnitPrice(Rec."Unit Price");
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
         IncomingRequestLogger.LogRecordWithMapAndExtra('PATCH/PUT', Page::"DayPlanningItemApi Opt", 'dayPlanningItems', Rec, GetPayloadFieldMap(), SentFields, GetLogExtra());
         Clear(SentFields);
@@ -194,6 +208,13 @@ page 50743 "DayPlanningItemApi Opt"
         IncomingRequestLogger.LogRecord('DELETE', Page::"DayPlanningItemApi Opt", 'dayPlanningItems', Rec);
         IncomingRequestLogger.MarkCompleted(Page::"DayPlanningItemApi Opt", 'DELETE');
         exit(true);
+    end;
+
+    local procedure IsDepthPriced(): Boolean
+    var
+        DepthPricingMgt: Codeunit "Depth Pricing Mgt.";
+    begin
+        exit(DepthPricingMgt.IsEnabled());
     end;
 
     local procedure ApplyDayPlanningSystemId()
@@ -238,6 +259,8 @@ page 50743 "DayPlanningItemApi Opt"
         Rec."Line No." := LineNo;
         Rec.SetUpNewLine(PreviousLine);
         Rec.Type := Rec.Type::Item;
+        // Before "No." and Quantity, so their price lookup sees the depth
+        Rec.Depth := Incoming.Depth;
         // Planned items are Billable lines by default.
         Rec.Validate("Line Type", Rec."Line Type"::Billable);
         if DayPlanning."Plan Date" <> 0D then
@@ -255,7 +278,6 @@ page 50743 "DayPlanningItemApi Opt"
             Rec.Validate("Unit Price", Incoming."Unit Price");
         if SentFields.Contains('description') then
             Rec.Description := Incoming.Description;
-        Rec.Depth := Incoming.Depth;
         Rec."Day Planning Line No." := DayPlanning."Day Line No.";
         DayPlanningSystemId := DayPlanning.SystemId;
     end;
@@ -287,4 +309,5 @@ page 50743 "DayPlanningItemApi Opt"
     var
         DayPlanningSystemId: Guid;
         SentFields: List of [Text];
+        SentUnitPrice: Decimal;
 }

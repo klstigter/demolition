@@ -178,6 +178,9 @@ page 50623 "Job Journal Line API Opt."
                     trigger OnValidate()
                     begin
                         SentFields.Add('depth');
+                        // Later fields of a PATCH must not read the repriced amounts as a manual discount
+                        if IsDepthPriced() then
+                            Rec.AlignAmountsWithSaved();
                     end;
                 }
                 field(unitCost; Rec."Unit Cost")
@@ -218,6 +221,7 @@ page 50623 "Job Journal Line API Opt."
                     trigger OnValidate()
                     begin
                         SentFields.Add('unitPrice');
+                        SentUnitPrice := Rec."Unit Price";
                     end;
                 }
                 field(lineAmount; Rec."Line Amount")
@@ -234,6 +238,7 @@ page 50623 "Job Journal Line API Opt."
                     trigger OnValidate()
                     begin
                         SentFields.Add('lineDiscountAmount');
+                        SentDiscountAmount := Rec."Line Discount Amount";
                     end;
                 }
                 field(lineDiscountPercentage; Rec."Line Discount %")
@@ -242,6 +247,7 @@ page 50623 "Job Journal Line API Opt."
                     trigger OnValidate()
                     begin
                         SentFields.Add('lineDiscountPercentage');
+                        SentDiscountPct := Rec."Line Discount %";
                     end;
                 }
                 field(genBusPostingGroup; Rec."Gen. Bus. Posting Group")
@@ -346,6 +352,10 @@ page 50623 "Job Journal Line API Opt."
     var
         IncomingRequestLogger: Codeunit "Incoming Request Logger";
     begin
+        // A sent depth reprices the line: a sent price or discount wins, whatever the payload order
+        if SentFields.Contains('depth') then
+            if IsDepthPriced() then
+                ApplySentPriceAndDiscount();
         // AL cannot tell PATCH from PUT; both are logged as PATCH/PUT.
         IncomingRequestLogger.LogRecordWithMap('PATCH/PUT', Page::"Job Journal Line API Opt.", 'JobJournalLines', Rec, GetPayloadFieldMap(), SentFields);
         Clear(SentFields);
@@ -372,6 +382,13 @@ page 50623 "Job Journal Line API Opt."
         InvoiceAPIMgt: Codeunit "Invoice API Mgt. Opt.";
         RethrowLbl: Label '%1', Locked = true;
     begin
+        // SentFields is cleared below, TryInsertJournalLine needs these
+        // A unitPrice of 0 counts as not sent: some callers always send it
+        UnitPriceSent := SentFields.Contains('unitPrice') and (SentUnitPrice <> 0);
+        DepthSent := SentFields.Contains('depth');
+        // A depth sent after unitPrice has repriced the line: keep the sent price
+        if UnitPriceSent then
+            Rec."Unit Price" := SentUnitPrice;
         // triggerPost and DayPlanningSystemId are page variables, not fields of Rec: add them to the log explicitly.
         if SentFields.Contains('triggerPost') then
             LogExtra.Add('triggerPost', TriggerPost);
@@ -517,6 +534,8 @@ page 50623 "Job Journal Line API Opt."
         Rec."Shortcut Dimension 2 Code" := TempLine."Shortcut Dimension 2 Code";
         Rec."Gen. Bus. Posting Group" := TempLine."Gen. Bus. Posting Group";
         Rec."Gen. Prod. Posting Group" := TempLine."Gen. Prod. Posting Group";
+        // Before Quantity, so its price lookup sees the depth
+        Rec.Depth := TempLine.Depth;
         // Planned item line sent by the caller: link this journal line to it, so posting consumes it (Job Usage Link)
         // instead of creating a new Job Planning Line.
         Rec."Job Planning Line No." := 0;
@@ -569,18 +588,26 @@ page 50623 "Job Journal Line API Opt."
             // the posted quantity on top of the planned one
             JobPlanningLine."Remaining Qty." := JobPlanningLine.Quantity;
             JobPlanningLine."Remaining Qty. (Base)" := JobPlanningLine."Quantity (Base)";
-            JobPlanningLine.Depth := TempLine.Depth;
+            if not DepthSent then
+                JobPlanningLine.Depth := TempLine.Depth;
             if JobPlanningLine."Document No." <> TempLine."Document No." then
                 JobPlanningLine.Validate("Document No.", TempLine."Document No.");
             JobPlanningLine.UpdateQtyToTransfer();
             JobPlanningLine.UpdateQtyToInvoice();
             JobPlanningLine.Modify();
+            // Another actual depth than planned: reprice the planned line by it (after Modify, on a saved line)
+            if DepthSent and (JobPlanningLine.Depth <> TempLine.Depth) then begin
+                JobPlanningLine.Validate(Depth, TempLine.Depth);
+                JobPlanningLine.Modify();
+            end;
             Rec.Validate("Job Planning Line No.", JobPlanningLine."Line No.");
         end;
         // Quantity must go through Validate (last, after unit of measure, cost and price are set): it fills
         // "Quantity (Base)" and the total cost / line amount that the posting needs.
         Rec.Validate(Quantity, TempLine.Quantity);
-        Rec.Depth := TempLine.Depth;
+        // Quantity has looked the price up again: a sent unitPrice is kept
+        if UnitPriceSent then
+            Rec.RevalidateUnitPrice(TempLine."Unit Price");
         Rec."Approved Project Manager" := TempLine."Approved Project Manager";
 
         // Validation
@@ -613,7 +640,37 @@ page 50623 "Job Journal Line API Opt."
         DayPlanningSystemId: Text[50];
         DayPlanningItemSystemId: Text[50];
         TriggerPost: Boolean;
+        UnitPriceSent: Boolean;
+        DepthSent: Boolean;
+        SentUnitPrice: Decimal;
+        SentDiscountPct: Decimal;
+        SentDiscountAmount: Decimal;
         PostedDayPlannings: Record "Day Planning" temporary;
+
+    local procedure ApplySentPriceAndDiscount()
+    var
+        NewUnitPrice: Decimal;
+    begin
+        NewUnitPrice := Rec."Unit Price";
+        if SentFields.Contains('unitPrice') then
+            NewUnitPrice := SentUnitPrice;
+        // The amount is recalculated from the percentage, so a sent amount is turned into its percentage
+        if SentFields.Contains('lineDiscountPercentage') then
+            Rec."Line Discount %" := SentDiscountPct
+        else
+            if SentFields.Contains('lineDiscountAmount') and (Rec.Quantity * NewUnitPrice <> 0) then
+                Rec."Line Discount %" := Round(SentDiscountAmount / (Rec.Quantity * NewUnitPrice) * 100, 0.00001);
+        Rec.RevalidateUnitPrice(NewUnitPrice);
+    end;
+
+    local procedure IsDepthPriced(): Boolean
+    var
+        DepthPricingMgt: Codeunit "Depth Pricing Mgt.";
+    begin
+        if Rec.Type <> Rec.Type::Item then
+            exit(false);
+        exit(DepthPricingMgt.IsEnabled());
+    end;
 
     // Day Plannings (distinct) of the Resource lines of the batch, read before posting: posting deletes the journal lines
     local procedure CollectBatchDayPlannings(TemplateName: Code[10]; BatchName: Code[10])
